@@ -304,7 +304,8 @@
     "logoutConfirmDescription": "ستحتاج إلى تسجيل الدخول مرة أخرى للوصول إلى {orgName}.",
     "logoutConfirmAction": "تسجيل الخروج",
     "policies": "السياسات",
-    "whatsNew": "ما الجديد"
+    "whatsNew": "ما الجديد",
+    "foundIn": "ورد في {files}"
   },
   "tour": {
     "next": "التالي",
@@ -957,7 +958,8 @@
       "badgeFailure": "عطل",
       "badgeSop": "إجراء تشغيل",
       "badgeTest": "اختبار",
-      "badgeDocument": "مستند"
+      "badgeDocument": "مستند",
+      "foundIn": "ورد في {files}"
     },
     "tagPage": {
       "eyebrow": "موسوم بـ",

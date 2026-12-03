@@ -2,11 +2,14 @@ import logging
 import re
 from datetime import timedelta
 
+from django.conf import settings
+from django.db import connection
 from django.utils import timezone
 
 from audit.services import log_action
 from billing.services import check_storage_limit
 
+from . import text_extraction
 from .models import StoredFile
 
 logger = logging.getLogger(__name__)
@@ -28,17 +31,100 @@ _DOWNLOAD_URL_RE = re.compile(
 
 def upload_file(*, uploaded_file, required_permission: str, actor, request=None) -> StoredFile:
     check_storage_limit(actor.organization, uploaded_file.size)
+    content_type = uploaded_file.content_type or ""
     stored_file = StoredFile.objects.create(
         organization=actor.organization,
         file=uploaded_file,
         original_filename=uploaded_file.name,
-        content_type=uploaded_file.content_type or "",
+        content_type=content_type,
         size=uploaded_file.size,
         uploaded_by=actor,
         required_permission=required_permission,
+        text_status=initial_text_status(filename=uploaded_file.name, content_type=content_type),
     )
     log_action(actor=actor, action="file.upload", target=stored_file, request=request)
+    # A PENDING file is picked up by the extract-pending-file-text background job
+    # (extract_pending_files below) - not queued here, so a burst of uploads can't
+    # start a burst of parsers.
     return stored_file
+
+
+def initial_text_status(*, filename: str, content_type: str) -> str:
+    """PENDING for a file text extraction handles, SKIPPED for anything else."""
+    if text_extraction.is_extractable(filename=filename, content_type=content_type):
+        return StoredFile.TextStatus.PENDING
+    return StoredFile.TextStatus.SKIPPED
+
+
+# Arbitrary constant naming the Postgres advisory lock extract_pending_files holds.
+_EXTRACTION_LOCK_KEY = 7_204_311_001
+
+
+def extract_pending_files(limit: int | None = None) -> int:
+    """Extracts the text of up to `limit` (default FILE_TEXT_BATCH_SIZE) PENDING files,
+    oldest first, one at a time. Returns how many were processed.
+
+    Run by the extract-pending-file-text beat job, so text extraction costs at most
+    one parser process on the whole instance at any moment, however many PDFs are
+    uploaded at once - a burst just waits a few more minutes. The same job works
+    through files uploaded before text extraction existed (they start PENDING).
+    A Postgres advisory lock keeps runs from overlapping, across all workers.
+    """
+    limit = settings.FILE_TEXT_BATCH_SIZE if limit is None else limit
+    with connection.cursor() as cursor:
+        cursor.execute("SELECT pg_try_advisory_lock(%s)", [_EXTRACTION_LOCK_KEY])
+        if not cursor.fetchone()[0]:
+            return 0  # the previous run is still going
+    try:
+        skip_unextractable_pending_files()
+        batch = list(
+            StoredFile.objects.filter(text_status=StoredFile.TextStatus.PENDING)
+            .only("id", "file", "original_filename", "content_type", "size")
+            .order_by("created_at")[:limit]
+        )
+        for stored_file in batch:
+            extract_stored_file_text(stored_file)
+        return len(batch)
+    finally:
+        with connection.cursor() as cursor:
+            cursor.execute("SELECT pg_advisory_unlock(%s)", [_EXTRACTION_LOCK_KEY])
+
+
+def skip_unextractable_pending_files() -> int:
+    """Settles PENDING files of types extraction doesn't handle (the migration starts
+    every existing file as PENDING) so the job doesn't look at them again."""
+    return (
+        StoredFile.objects.filter(text_status=StoredFile.TextStatus.PENDING)
+        .exclude(text_extraction.extractable_files_q())
+        .update(text_status=StoredFile.TextStatus.SKIPPED)
+    )
+
+
+def extract_stored_file_text(stored_file: StoredFile) -> str:
+    """Reads the file, extracts its text (in a sandboxed process - see
+    text_extraction) and stores the result. Returns the new text_status."""
+    limit = settings.FILE_TEXT_MAX_FILE_MB * 1024 * 1024
+    if stored_file.size > limit:
+        result = text_extraction.ExtractionResult(StoredFile.TextStatus.SKIPPED)
+    else:
+        try:
+            with stored_file.file.open("rb") as handle:
+                data = handle.read(limit + 1)
+        except OSError:
+            logger.warning("Text extraction: can't read file %s from storage", stored_file.pk)
+            result = text_extraction.ExtractionResult(StoredFile.TextStatus.FAILED)
+        else:
+            result = text_extraction.extract_text(
+                data, filename=stored_file.original_filename, content_type=stored_file.content_type
+            )
+    # update(), not save(): the row may have been edited or deleted while the
+    # extraction ran, and this must neither overwrite other fields nor resurrect it.
+    StoredFile.objects.filter(pk=stored_file.pk).update(
+        extracted_text=result.text,
+        text_status=result.status,
+        text_extracted_at=timezone.now(),
+    )
+    return result.status
 
 
 def delete_file(*, stored_file: StoredFile, actor, request=None) -> None:

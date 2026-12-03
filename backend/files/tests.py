@@ -1,8 +1,11 @@
 import io
+import subprocess
+from io import StringIO
 from unittest import mock
 
 from django.core.files.uploadedfile import SimpleUploadedFile
-from django.test import SimpleTestCase, override_settings
+from django.core.management import call_command
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 from PIL import Image
 from rest_framework import status
@@ -13,8 +16,9 @@ from accounts.models import User
 from core.testing import create_test_organization
 from rbac.models import Role
 
-from . import services, thumbnails
+from . import services, text_extraction, thumbnails
 from .models import StoredFile
+from .testing import make_pdf
 from .validation import validate_upload
 
 
@@ -304,3 +308,255 @@ class ThumbnailTests(APITestCase):
             response = self._get(stored_file, "sm")
         self.assertEqual(response["Content-Type"], "image/png")
         services.delete_file(stored_file=stored_file, actor=self.user)
+
+
+class TextExtractionTests(SimpleTestCase):
+    """The parser runs in a separate, resource-limited process; every way a PDF can
+    go wrong ends as a status on the file, never an exception in the caller."""
+
+    def test_extracts_text_from_every_page(self):
+        result = text_extraction.extract_pdf_text(make_pdf("Servo torque table", "Battery cell datasheet"))
+
+        self.assertEqual(result.status, "DONE")
+        self.assertIn("Servo torque table", result.text)
+        self.assertIn("Battery cell datasheet", result.text)
+
+    def test_pdf_without_a_text_layer_is_empty(self):
+        self.assertEqual(text_extraction.extract_pdf_text(make_pdf()).status, "EMPTY")
+
+    def test_garbage_and_truncated_files_fail(self):
+        self.assertEqual(text_extraction.extract_pdf_text(b"%PDF-1.7 not really").status, "FAILED")
+        self.assertEqual(text_extraction.extract_pdf_text(make_pdf("Cut short")[:200]).status, "FAILED")
+
+    def test_password_protected_pdf_is_skipped_not_cracked(self):
+        result = text_extraction.extract_pdf_text(make_pdf("Top secret wing loads", password="hunter2"))
+
+        self.assertEqual(result, text_extraction.ExtractionResult("SKIPPED"))
+
+    def test_decompression_bomb_fails(self):
+        # ~30 KB on disk, 40 MB once inflated - over the worker's 20 MB per-stream cap.
+        bomb = make_pdf(content=b" " * 40_000_000, flate=True)
+        self.assertLess(len(bomb), 100_000)
+
+        self.assertEqual(text_extraction.extract_pdf_text(bomb).status, "FAILED")
+
+    @override_settings(FILE_TEXT_MEMORY_MB=16)
+    def test_memory_limit_is_enforced_on_the_parser_process(self):
+        # 16 MB isn't even enough to start Python: the OS limit kills it, and the
+        # caller (this process) is unaffected.
+        self.assertEqual(text_extraction.extract_pdf_text(make_pdf("Hello")).status, "FAILED")
+
+    def test_timeout_fails(self):
+        with mock.patch.object(subprocess, "run", side_effect=subprocess.TimeoutExpired("python", 60)):
+            self.assertEqual(text_extraction.extract_pdf_text(make_pdf("Hello")).status, "FAILED")
+
+    def test_parser_process_does_not_see_server_secrets(self):
+        with mock.patch.object(subprocess, "run", wraps=subprocess.run) as run:
+            text_extraction.extract_pdf_text(make_pdf("Hello"))
+
+        env = run.call_args.kwargs["env"]
+        self.assertNotIn("DATABASE_URL", env)
+        self.assertNotIn("SECRET_KEY", env)
+        self.assertIn("-I", run.call_args.args[0])
+
+    @override_settings(FILE_TEXT_MAX_CHARS=50)
+    def test_text_is_capped(self):
+        result = text_extraction.extract_pdf_text(make_pdf("A" * 40, "B" * 40, "C" * 40))
+
+        self.assertEqual(result.status, "DONE")
+        self.assertLessEqual(len(result.text), 50)
+
+    @override_settings(FILE_TEXT_MAX_PAGES=1)
+    def test_page_cap(self):
+        result = text_extraction.extract_pdf_text(make_pdf("First page", "Second page"))
+
+        self.assertIn("First page", result.text)
+        self.assertNotIn("Second page", result.text)
+
+    @override_settings(FILE_TEXT_MAX_FILE_MB=0)
+    def test_files_over_the_size_cap_are_skipped(self):
+        result = text_extraction.extract_text(make_pdf("Hi"), filename="a.pdf", content_type="application/pdf")
+
+        self.assertEqual(result.status, "SKIPPED")
+
+    def test_non_pdf_types_are_skipped(self):
+        result = text_extraction.extract_text(b"plain", filename="notes.txt", content_type="text/plain")
+
+        self.assertEqual(result.status, "SKIPPED")
+
+    def test_clean_text_normalizes_arabic_presentation_forms_and_strips_control_chars(self):
+        # U+FEDF U+FEE0 is how many PDFs store the shaped Arabic "لل"; NUL can't go
+        # into a Postgres text column at all.
+        cleaned = text_extraction.clean_text("\ufedf\ufee0\x00 \ufb01le\x07   end\n\n\n\nnext")
+
+        self.assertEqual(cleaned, "\u0644\u0644 file end\n\nnext")
+
+
+class UploadTextExtractionTests(APITestCase):
+    """Uploading only marks a PDF PENDING; the background job extracts it later."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.organization = create_test_organization()
+
+    def setUp(self):
+        user = User.objects.create_user(email="pdf@example.com", password="password123", organization=self.organization)
+        Role.objects.get(organization=self.organization, name="Member").user_roles.create(user=user)
+        self.access = self.client.post(
+            reverse("auth-login"), {"email": "pdf@example.com", "password": "password123"}, format="json"
+        ).data["access"]
+
+    def _upload(self, name, data):
+        response = self.client.post(
+            reverse("files-upload"),
+            {"file": SimpleUploadedFile(name, data)},
+            format="multipart",
+            HTTP_AUTHORIZATION=f"Bearer {self.access}",
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        return response
+
+    def test_upload_waits_for_the_background_job(self):
+        with mock.patch.object(text_extraction, "extract_pdf_text") as extract:
+            response = self._upload("datasheet.pdf", make_pdf("Brushless motor KV rating"))
+        extract.assert_not_called()  # never parsed during the request
+        stored = StoredFile.objects.get(pk=response.data["id"])
+        self.assertEqual(stored.text_status, StoredFile.TextStatus.PENDING)
+
+        from .tasks import extract_pending_file_text
+
+        self.assertEqual(extract_pending_file_text(), 1)
+
+        stored.refresh_from_db()
+        self.assertEqual(stored.text_status, StoredFile.TextStatus.DONE)
+        self.assertIn("Brushless motor KV rating", stored.extracted_text)
+        self.assertIsNotNone(stored.text_extracted_at)
+
+    def test_other_uploads_are_skipped(self):
+        response = self._upload("notes.txt", b"just notes")
+
+        self.assertEqual(StoredFile.objects.get(pk=response.data["id"]).text_status, StoredFile.TextStatus.SKIPPED)
+
+    def test_extracted_text_is_not_exposed_by_the_upload_api(self):
+        self.assertNotIn("extracted_text", self._upload("a.pdf", make_pdf("Hidden words")).data)
+
+
+class PendingExtractionJobTests(TestCase):
+    """The background job: small batches, oldest first, one parser at a time."""
+
+    @classmethod
+    def setUpTestData(cls):
+        cls.organization = create_test_organization()
+
+    def _file(self, name, data=None, content_type="application/pdf"):
+        data = make_pdf(f"Contents of {name}") if data is None else data
+        return StoredFile.objects.create(
+            organization=self.organization,
+            file=SimpleUploadedFile(name, data),
+            original_filename=name,
+            content_type=content_type,
+            size=len(data),
+        )
+
+    def _statuses(self, *files):
+        return [StoredFile.objects.get(pk=f.pk).text_status for f in files]
+
+    @override_settings(FILE_TEXT_BATCH_SIZE=2)
+    def test_takes_a_small_batch_oldest_first(self):
+        files = [self._file(f"{i}.pdf") for i in range(3)]
+
+        self.assertEqual(services.extract_pending_files(), 2)
+        self.assertEqual(self._statuses(*files), ["DONE", "DONE", "PENDING"])
+
+        self.assertEqual(services.extract_pending_files(), 1)
+        self.assertEqual(services.extract_pending_files(), 0)
+
+    def test_files_are_parsed_one_at_a_time(self):
+        self._file("a.pdf")
+        self._file("b.pdf")
+        running = []
+
+        def fake_extract(data):
+            running.append(1)
+            self.assertEqual(len(running), 1)
+            running.pop()
+            return text_extraction.ExtractionResult("DONE", "x")
+
+        with mock.patch.object(text_extraction, "extract_pdf_text", side_effect=fake_extract) as extract:
+            services.extract_pending_files()
+        self.assertEqual(extract.call_count, 2)
+
+    def test_a_run_does_nothing_while_another_holds_the_lock(self):
+        pdf = self._file("locked.pdf")
+        from django.db import connections
+
+        # A second connection takes the lock, like a run still going on another worker.
+        other = connections.create_connection("default")
+        try:
+            with other.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_lock(%s)", [services._EXTRACTION_LOCK_KEY])
+            self.assertEqual(services.extract_pending_files(), 0)
+            self.assertEqual(self._statuses(pdf), ["PENDING"])
+        finally:
+            other.close()  # releases the lock
+
+        self.assertEqual(services.extract_pending_files(), 1)
+
+    def test_pending_non_pdfs_are_settled_and_failures_not_retried(self):
+        txt = self._file("old.txt", b"notes", "text/plain")
+        broken = self._file("broken.pdf", b"%PDF-1.7 garbage")
+
+        services.extract_pending_files()
+        self.assertEqual(self._statuses(txt, broken), ["SKIPPED", "FAILED"])
+
+        with mock.patch.object(text_extraction, "extract_pdf_text") as extract:
+            services.extract_pending_files()
+        extract.assert_not_called()
+
+    def test_file_deleted_mid_batch_is_not_resurrected(self):
+        pdf = self._file("gone.pdf")
+
+        def delete_then_extract(data):
+            StoredFile.objects.filter(pk=pdf.pk).delete()
+            return text_extraction.ExtractionResult("DONE", "x")
+
+        with mock.patch.object(text_extraction, "extract_pdf_text", side_effect=delete_then_extract):
+            services.extract_pending_files()
+        self.assertFalse(StoredFile.objects.filter(pk=pdf.pk).exists())
+
+
+class ExtractFileTextCommandTests(TestCase):
+    @classmethod
+    def setUpTestData(cls):
+        cls.organization = create_test_organization()
+
+    def _file(self, name, data, content_type):
+        return StoredFile.objects.create(
+            organization=self.organization,
+            file=SimpleUploadedFile(name, data),
+            original_filename=name,
+            content_type=content_type,
+            size=len(data),
+        )
+
+    @override_settings(FILE_TEXT_BATCH_SIZE=1)
+    def test_now_works_through_every_pending_file(self):
+        pdfs = [self._file(f"{i}.pdf", make_pdf(f"Legacy report {i}"), "application/pdf") for i in range(3)]
+
+        call_command("extract_file_text", "--now", stdout=StringIO())
+
+        for pdf in pdfs:
+            pdf.refresh_from_db()
+            self.assertEqual(pdf.text_status, StoredFile.TextStatus.DONE)
+
+    def test_all_marks_pdfs_for_re_extraction_only(self):
+        pdf = self._file("done.pdf", make_pdf("Fresh"), "application/pdf")
+        txt = self._file("a.txt", b"x", "text/plain")
+        StoredFile.objects.update(text_status=StoredFile.TextStatus.DONE)
+
+        call_command("extract_file_text", "--all", stdout=StringIO())
+
+        pdf.refresh_from_db()
+        txt.refresh_from_db()
+        self.assertEqual(pdf.text_status, StoredFile.TextStatus.PENDING)
+        self.assertEqual(txt.text_status, StoredFile.TextStatus.DONE)

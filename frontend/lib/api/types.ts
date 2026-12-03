@@ -318,7 +318,14 @@ export interface ProjectLinkPayload extends CreationExtrasPayload {
   project_id?: string | null;
 }
 
-export type SearchResult = { type: RelatableType; id: string; title: string; excerpt: string };
+export type SearchResult = {
+  type: RelatableType;
+  id: string;
+  title: string;
+  excerpt: string;
+  /** Attached files (PDFs) whose text matched the query - untrusted names, render as text. */
+  matched_files?: string[];
+};
 
 export interface KnowledgeRelation {
   id: string;

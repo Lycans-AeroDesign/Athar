@@ -304,7 +304,8 @@
     "logoutConfirmDescription": "You'll need to log in again to access {orgName}.",
     "logoutConfirmAction": "Log out",
     "policies": "Policies",
-    "whatsNew": "What's new"
+    "whatsNew": "What's new",
+    "foundIn": "Found in {files}"
   },
   "tour": {
     "next": "Next",
@@ -957,7 +958,8 @@
       "badgeFailure": "Failure",
       "badgeSop": "SOP",
       "badgeTest": "Test",
-      "badgeDocument": "Document"
+      "badgeDocument": "Document",
+      "foundIn": "Found in {files}"
     },
     "tagPage": {
       "eyebrow": "Tagged",

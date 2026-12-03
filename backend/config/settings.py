@@ -240,6 +240,20 @@ UPLOAD_EXTRA_EXTENSIONS = env.list("UPLOAD_EXTRA_EXTENSIONS", default=[])
 # above this are rejected by nginx anyway, so keep nginx's client_max_body_size
 # for /api/ (nginx/templates/*.conf.template) at least this big.
 MAX_ORG_UPLOAD_SIZE_CEILING_MB = env.int("MAX_ORG_UPLOAD_SIZE_CEILING_MB", default=20)
+
+# Text extraction from uploaded PDFs (files/text_extraction.py), so attachments are
+# searchable. Every PDF is treated as hostile: each one is parsed in a separate
+# process with these OS-enforced limits, and anything that trips one is marked FAILED.
+FILE_TEXT_MAX_FILE_MB = env.int("FILE_TEXT_MAX_FILE_MB", default=50)  # larger files are skipped
+FILE_TEXT_MAX_PAGES = env.int("FILE_TEXT_MAX_PAGES", default=500)  # pages read per file
+FILE_TEXT_MAX_CHARS = env.int("FILE_TEXT_MAX_CHARS", default=200_000)  # stays well under Postgres' 1 MB tsvector cap
+FILE_TEXT_TIMEOUT_SECONDS = env.int("FILE_TEXT_TIMEOUT_SECONDS", default=60)  # wall clock and CPU time
+FILE_TEXT_MEMORY_MB = env.int("FILE_TEXT_MEMORY_MB", default=512)  # address-space cap for the parser process
+# Uploads don't trigger extraction directly: a background job takes this many PENDING
+# files every FILE_TEXT_BATCH_INTERVAL_SECONDS and does them one by one (never two at
+# once on the whole instance). 10 a minute = 600 PDFs an hour.
+FILE_TEXT_BATCH_SIZE = env.int("FILE_TEXT_BATCH_SIZE", default=10)
+FILE_TEXT_BATCH_INTERVAL_SECONDS = env.int("FILE_TEXT_BATCH_INTERVAL_SECONDS", default=60)
 # Much larger cap for restore uploads (backups/views.py RestoreJobUploadView); nginx's
 # body-size limit for that route must be at least this.
 BACKUP_UPLOAD_MAX_SIZE_MB = env.int("BACKUP_UPLOAD_MAX_SIZE_MB", default=5120)
@@ -385,6 +399,12 @@ CELERY_TASK_EAGER_PROPAGATES = True
 # jobs. Hourly comfortably beats StoredFile's 24h grace period
 # (files/services.py's UNCONFIRMED_FILE_GRACE_PERIOD).
 CELERY_BEAT_SCHEDULE = {
+    "extract-pending-file-text": {
+        "task": "files.tasks.extract_pending_file_text",
+        "schedule": float(FILE_TEXT_BATCH_INTERVAL_SECONDS),
+        # A run that piles up behind a long backup is dropped, not run late in a burst.
+        "options": {"expires": FILE_TEXT_BATCH_INTERVAL_SECONDS},
+    },
     "delete-unconfirmed-files": {
         "task": "files.tasks.delete_unconfirmed_files",
         "schedule": 3600.0,

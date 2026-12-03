@@ -68,6 +68,7 @@ from django.utils.text import slugify
 from accounts.models import InvitationCode, User
 from audit.models import AuditLog
 from files.models import StoredFile
+from files.services import initial_text_status
 from knowledge.models import (
     Answer,
     Article,
@@ -876,6 +877,9 @@ def _restore_files(ctx: _RestoreContext, zf: zipfile.ZipFile) -> dict[uuid.UUID,
             uploaded_by_id=ctx.user_id(row["uploaded_by_id"]),
             required_permission=row["required_permission"],
             confirmed_at=confirmed_at,
+            # Extracted text isn't in the archive (it's derived data): PENDING files are
+            # re-extracted by the background job once the restore commits.
+            text_status=initial_text_status(filename=row["original_filename"], content_type=row["content_type"]),
         )
         # The bytes live at files/<id>/<original_filename> in the archive
         # (see services._write_files) - find it by prefix rather than

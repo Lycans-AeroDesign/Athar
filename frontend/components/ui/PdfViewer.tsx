@@ -53,6 +53,9 @@ function PdfJsViewer({ url, title, className }: PdfViewerProps) {
       const pdfjs = await import("pdfjs-dist");
       pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/build/pdf.worker.min.mjs", import.meta.url).toString();
 
+      // The PDF is untrusted and renders on the app's origin. pdf.js 6 has no eval
+      // code path at all (the font compiler behind CVE-2024-4367 and its
+      // isEvalSupported switch are gone) - keep pdfjs-dist at 6.x or later.
       const task = pdfjs.getDocument({ url });
       destroy = () => void task.destroy();
       const doc = await task.promise;

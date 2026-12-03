@@ -269,11 +269,14 @@ class SearchView(APIView):
         responses={
             200: OpenApiResponse(
                 description=(
-                    "{'tag': {id, name} | null, 'results': [{type, id, title, excerpt}, ...], 'has_more': bool, "
+                    "{'tag': {id, name} | null, 'results': [{type, id, title, excerpt, matched_files}, ...], "
+                    "'has_more': bool, "
                     "'counts': {article, question, project, component, failure, sop, test, document: int}} - counts "
                     "reflect the query/tag across every type regardless of ?type=, so the UI can show "
                     "per-type totals for a filter list. ?counts=false skips them ('counts' is null) - for "
-                    "dropdowns/pickers that only need results."
+                    "dropdowns/pickers that only need results. matched_files lists up to 3 attached files "
+                    "(PDFs) whose text matched ?q= and that the caller may download - empty when the match "
+                    "was only on the record's own fields."
                 )
             ),
             400: BAD_REQUEST,
@@ -322,7 +325,7 @@ class SearchView(APIView):
                     return visible_queryset.none()
                 queryset = queryset.filter(tags=tag)
             if query:
-                queryset = search.search_filter(queryset, query, type_name)
+                queryset = search.search_filter(queryset, query, type_name, user=request.user)
             return queryset
 
         article_matches = matches_for("article", services.visible_articles_for(request.user))
@@ -365,7 +368,9 @@ class SearchView(APIView):
             page_qs = matches.order_by(*order).only("id", "updated_at", title_field, *excerpt_fields)
             rows = list(page_qs[offset : offset + 21])
             has_more = has_more or len(rows) > 20
-            for row in rows[:20]:
+            rows = rows[:20]
+            file_names = search.matched_file_names(type_name, [row.id for row in rows], query, request.user)
+            for row in rows:
                 excerpt = excerpt_source(row) if callable(excerpt_source) else getattr(row, excerpt_source, "")
                 results.append(
                     {
@@ -373,6 +378,7 @@ class SearchView(APIView):
                         "id": str(row.id),
                         "title": getattr(row, title_field),
                         "excerpt": search.plain_text_excerpt(excerpt),
+                        "matched_files": file_names.get(str(row.id), []),
                     }
                 )
 
@@ -1388,7 +1394,7 @@ class ProjectListCreateView(APIView):
             queryset = queryset.filter(status=status_param)
         query = request.query_params.get("q", "").strip()
         if query:
-            queryset = search.search_filter(queryset, query, "project")
+            queryset = search.search_filter(queryset, query, "project", user=request.user)
         # Per-card counts and collaborators are worked out for the whole page at
         # once by ProjectCardSerializer's list serializer (needs the request's user).
         return paginated_response(request, queryset, ProjectCardSerializer, context={"request": request})
@@ -1575,7 +1581,7 @@ def _filter_and_order_components(queryset, request):
         queryset = queryset.filter(stock_status__in=[value.strip() for value in stock_statuses])
     query = request.query_params.get("q", "").strip()
     if query:
-        queryset = search.search_filter(queryset, query, "component")
+        queryset = search.search_filter(queryset, query, "component", user=request.user)
     return apply_ordering(queryset, request, COMPONENT_ORDERING_FIELDS)
 
 
@@ -2036,7 +2042,7 @@ class FailureListCreateView(APIView):
             queryset = queryset.filter(status=status_param)
         query = request.query_params.get("q", "").strip()
         if query:
-            queryset = search.search_filter(queryset, query, "failure")
+            queryset = search.search_filter(queryset, query, "failure", user=request.user)
         queryset = apply_ordering(queryset, request, FAILURE_ORDERING_FIELDS)
         return paginated_response(request, queryset.defer(*_LIST_DEFERRED_FIELDS["failure"]), FailureListSerializer)
 
@@ -2184,7 +2190,7 @@ class SopListCreateView(APIView):
             queryset = queryset.filter(mandatory=True)
         query = request.query_params.get("q", "").strip()
         if query:
-            queryset = search.search_filter(queryset, query, "sop")
+            queryset = search.search_filter(queryset, query, "sop", user=request.user)
         return paginated_response(request, queryset.defer(*_LIST_DEFERRED_FIELDS["sop"]), SopListSerializer)
 
     @extend_schema(
@@ -2346,7 +2352,7 @@ class TestListCreateView(APIView):
             queryset = queryset.filter(pass_fail=pass_fail)
         query = request.query_params.get("q", "").strip()
         if query:
-            queryset = search.search_filter(queryset, query, "test")
+            queryset = search.search_filter(queryset, query, "test", user=request.user)
         queryset = apply_ordering(queryset, request, TEST_ORDERING_FIELDS)
         return paginated_response(request, queryset.defer(*_LIST_DEFERRED_FIELDS["test"]), TestListSerializer)
 
@@ -2515,7 +2521,7 @@ class DocumentListCreateView(APIView):
             queryset = queryset.filter(category_id=category)
         query = request.query_params.get("q", "").strip()
         if query:
-            queryset = search.search_filter(queryset, query, "document")
+            queryset = search.search_filter(queryset, query, "document", user=request.user)
         queryset = apply_ordering(queryset, request, DOCUMENT_ORDERING_FIELDS)
         return paginated_response(request, queryset.defer(*_LIST_DEFERRED_FIELDS["document"]), DocumentListSerializer)
 

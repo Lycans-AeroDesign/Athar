@@ -15,7 +15,9 @@ from rest_framework.test import APITestCase
 from accounts.models import User
 from audit.models import AuditLog
 from core.testing import RoleLoginMixin, create_test_organization
+from files import services as file_services
 from files.models import StoredFile
+from files.testing import make_pdf
 from rbac.models import Role
 
 from . import services, trash
@@ -1031,6 +1033,133 @@ class SearchQueryBudgetTests(KnowledgeTestCase):
         # Skipping counts removes the 8 COUNT queries.
         self.assertEqual(full - quick, 8)
         self.assertLessEqual(quick, 15, f"dropdown search ran {quick} queries")
+
+
+class FileTextSearchTests(KnowledgeTestCase):
+    """Records are found by the text of their attached PDFs - only by people allowed to
+    download those files, and only while the file is still attached."""
+
+    def setUp(self):
+        _, self.head_access = self._login_with_role("pdfhead@example.com", "Subteam Head")
+        _, self.member_access = self._login_with_role("pdfmember@example.com", "Member")
+
+    def _upload_pdf(self, text, name="datasheet.pdf"):
+        response = self.client.post(
+            reverse("files-upload"),
+            {"file": SimpleUploadedFile(name, make_pdf(text))},
+            format="multipart",
+            **self._auth(self.head_access),
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        file_services.extract_pending_files()  # what the background job does
+        return response.data["id"]
+
+    def _published_article(self, title, content="Body"):
+        article = self.client.post(
+            reverse("knowledge-article-list-create"),
+            {"title": title, "content": content},
+            format="json",
+            **self._auth(self.head_access),
+        ).data
+        self.client.post(reverse("knowledge-article-submit", args=[article["id"]]), **self._auth(self.head_access))
+        self.client.post(reverse("knowledge-article-publish", args=[article["id"]]), **self._auth(self.head_access))
+        return article
+
+    def _attach(self, article_id, file_id):
+        response = self.client.post(
+            reverse("knowledge-article-attachment-list", args=[article_id]),
+            {"file_id": file_id},
+            format="json",
+            **self._auth(self.head_access),
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        return response.data["id"]
+
+    def _search(self, query, access=None):
+        response = self.client.get(
+            reverse("knowledge-search"), {"q": query}, **self._auth(access or self.member_access)
+        )
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        return response.data
+
+    def test_record_is_found_by_its_attached_pdf_and_names_the_file(self):
+        article = self._published_article("Motor notes")
+        self._attach(article["id"], self._upload_pdf("Quixotron thrust curve at sea level", "thrust.pdf"))
+
+        data = self._search("quixotron")
+
+        result = next(r for r in data["results"] if r["id"] == article["id"])
+        self.assertEqual(result["matched_files"], ["thrust.pdf"])
+        self.assertEqual(data["counts"]["article"], 1)
+
+    def test_own_field_matches_carry_no_file_names_and_rank_first(self):
+        by_pdf = self._published_article("Bench log")
+        self._attach(by_pdf["id"], self._upload_pdf("Zephyrine servo bench log"))
+        by_title = self._published_article("Zephyrine servo guide")
+
+        results = [r for r in self._search("zephyrine")["results"] if r["type"] == "article"]
+
+        self.assertEqual([r["id"] for r in results], [by_title["id"], by_pdf["id"]])
+        self.assertEqual(results[0]["matched_files"], [])
+
+    def test_files_the_user_cannot_download_do_not_match(self):
+        article = self._published_article("Restricted notes")
+        file_id = self._upload_pdf("Glimmerflux supplier pricing")
+        self._attach(article["id"], file_id)
+        StoredFile.objects.filter(pk=file_id).update(required_permission="platform.not_granted")
+
+        self.assertNotIn(article["id"], {r["id"] for r in self._search("glimmerflux")["results"]})
+
+    def test_record_visibility_still_applies(self):
+        draft = self.client.post(
+            reverse("knowledge-article-list-create"),
+            {"title": "Unpublished", "content": "Body"},
+            format="json",
+            **self._auth(self.head_access),
+        ).data
+        self._attach(draft["id"], self._upload_pdf("Vortigrade draft calculations"))
+
+        self.assertNotIn(draft["id"], {r["id"] for r in self._search("vortigrade")["results"]})
+
+    def test_removing_the_attachment_stops_the_match(self):
+        article = self._published_article("Removed attachment")
+        attachment_id = self._attach(article["id"], self._upload_pdf("Brambleshift wiring harness"))
+        self.client.delete(
+            reverse("knowledge-article-attachment-detail", args=[article["id"], attachment_id]),
+            **self._auth(self.head_access),
+        )
+
+        self.assertNotIn(article["id"], {r["id"] for r in self._search("brambleshift")["results"]})
+
+    def test_script_text_in_a_pdf_comes_back_as_plain_data(self):
+        article = self._published_article("Hostile file")
+        self._attach(article["id"], self._upload_pdf("Snarkwell <script>alert(1)</script>", "x<img src=x>.pdf"))
+
+        result = next(r for r in self._search("snarkwell")["results"] if r["id"] == article["id"])
+        # The record's own excerpt is returned, never text from the PDF; the file name is
+        # plain JSON data that the frontend renders as text.
+        self.assertNotIn("script", result["excerpt"])
+        self.assertEqual(result["matched_files"], ["x<img src=x>.pdf"])
+
+    def test_engineering_list_search_matches_attached_pdfs(self):
+        project = self.client.post(
+            reverse("knowledge-project-list-create"),
+            {"name": "Airframe"},
+            format="json",
+            **self._auth(self.head_access),
+        ).data
+        response = self.client.post(
+            reverse("knowledge-project-attachment-list", args=[project["id"]]),
+            {"file_id": self._upload_pdf("Wobbleforge spar load test")},
+            format="json",
+            **self._auth(self.head_access),
+        )
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+
+        response = self.client.get(
+            reverse("knowledge-project-list-create"), {"q": "wobbleforge"}, **self._auth(self.head_access)
+        )
+        self.assertEqual([p["id"] for p in response.data["results"]], [project["id"]])
 
 
 class SearchTests(KnowledgeTestCase):

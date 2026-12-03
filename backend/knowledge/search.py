@@ -7,11 +7,19 @@ Each searchable model stores its search document in two generated columns
 (search_columns() below), each with a GIN index (search_indexes()), so a
 search is an index lookup rather than re-tokenizing every row's full text
 on every query. Postgres keeps both columns up to date on every write.
-Deliberately free of model imports, so models.py can import it.
+Deliberately free of model imports, so models.py can import it (models used by the
+file-text matching below are looked up lazily through the app registry).
+
+Records also match on the text of their attached files (StoredFile.extracted_text,
+see files/text_extraction.py) - an indexed EXISTS over the file's own text_vector,
+so the text isn't copied onto each record and attaching or removing a file is
+reflected immediately. Search still goes through the record, so its visibility
+rules apply unchanged.
 """
 
 import re
 
+from django.apps import apps
 from django.contrib.postgres.indexes import GinIndex, OpClass
 from django.contrib.postgres.search import (
     SearchQuery,
@@ -20,7 +28,7 @@ from django.contrib.postgres.search import (
     SearchVectorField,
     TrigramWordSimilarity,
 )
-from django.db.models import F, GeneratedField, Q, QuerySet, TextField, Value
+from django.db.models import Exists, F, GeneratedField, OuterRef, Q, QuerySet, TextField, Value
 from django.db.models.functions import Concat
 
 # 'simple' tokenizes on whitespace/punctuation with no stemming or stopwords. Content is
@@ -51,6 +59,19 @@ SEARCH_FIELDS: dict[str, tuple[str, tuple[str, ...]]] = {
 # pg_trgm.word_similarity_threshold on every connection (config/settings.py DATABASES),
 # which the indexable %> operator compares against.
 TRIGRAM_THRESHOLD = 0.4
+
+# model_name -> (attachment model, its FK to the owning record): types whose attached
+# files' text counts as a match. Document has a single `file` FK instead (see below).
+ATTACHMENT_SOURCES: dict[str, tuple[str, str]] = {
+    "article": ("knowledge.ArticleAttachment", "article"),
+    "question": ("knowledge.QuestionAttachment", "question"),
+    "project": ("knowledge.ProjectAttachment", "project"),
+    "component": ("knowledge.ComponentAttachment", "component"),
+    "failure": ("knowledge.FailureAttachment", "failure"),
+    "sop": ("knowledge.SopAttachment", "sop"),
+    "test": ("knowledge.TestAttachment", "test"),
+}
+FILE_TEXT_TYPES = frozenset({*ATTACHMENT_SOURCES, "document"})
 
 
 def _concat_fields(fields: tuple[str, ...]):
@@ -104,7 +125,30 @@ def search_indexes(prefix: str) -> list[GinIndex]:
     ]
 
 
-def search_filter(queryset: QuerySet, query: str, model_name: str) -> QuerySet:
+def _ts_query(query: str) -> SearchQuery:
+    return SearchQuery(query, config=SEARCH_CONFIG, search_type="websearch")
+
+
+def _readable_files(user, ts_query: SearchQuery) -> QuerySet:
+    """Files whose text matches, limited to those `user` may download. Without the
+    permission check a user could learn what a file says by probing search, even
+    though they can't open it."""
+    StoredFile = apps.get_model("files", "StoredFile")
+    return StoredFile.objects.filter(text_vector=ts_query, required_permission__in=user.permission_codenames())
+
+
+def _file_text_match(model_name: str, ts_query: SearchQuery, user):
+    if user is None or model_name not in FILE_TEXT_TYPES:
+        return None
+    files = _readable_files(user, ts_query)
+    if model_name == "document":
+        return Exists(files.filter(pk=OuterRef("file_id")))
+    model_label, owner_field = ATTACHMENT_SOURCES[model_name]
+    attachments = apps.get_model(model_label).objects.filter(**{owner_field: OuterRef("pk")}, file__in=files)
+    return Exists(attachments)
+
+
+def search_filter(queryset: QuerySet, query: str, model_name: str, user=None) -> QuerySet:
     """Filters `queryset` to rows matching `query`, annotating `rank`
     (full-text relevance) and `similarity` (trigram word-similarity against
     every searched field) so callers can order by relevance, or ignore both
@@ -115,13 +159,46 @@ def search_filter(queryset: QuerySet, query: str, model_name: str) -> QuerySet:
     for "Processing" the way `icontains` implicitly did, so trigram
     word-similarity across the same fields is kept as a fallback for
     exactly that case.
-    """
-    ts_query = SearchQuery(query, config=SEARCH_CONFIG, search_type="websearch")
 
-    return queryset.annotate(
-        rank=SearchRank(F("search_vector"), ts_query),
-        similarity=TrigramWordSimilarity(query, F("search_text")),
-    ).filter(Q(search_vector=ts_query) | Q(search_text__trigram_word_similar=query))
+    Given `user`, a record also matches when one of its attached files' extracted
+    text does (full-text only) and that user may download the file. Such a match
+    adds nothing to `rank`, so records matching on their own fields sort first.
+    """
+    ts_query = _ts_query(query)
+    matches = Q(search_vector=ts_query) | Q(search_text__trigram_word_similar=query)
+    annotations = {
+        "rank": SearchRank(F("search_vector"), ts_query),
+        "similarity": TrigramWordSimilarity(query, F("search_text")),
+    }
+    file_match = _file_text_match(model_name, ts_query, user)
+    if file_match is not None:
+        annotations["file_text_match"] = file_match
+        matches |= Q(file_text_match=True)
+    return queryset.annotate(**annotations).filter(matches)
+
+
+def matched_file_names(model_name: str, record_ids: list, query: str, user, limit: int = 3) -> dict[str, list[str]]:
+    """For search results: record id -> names of its attached files whose text matches
+    `query` (only files `user` may download), at most `limit` each. One query per type."""
+    if not (record_ids and query) or user is None or model_name not in FILE_TEXT_TYPES:
+        return {}
+    files = _readable_files(user, _ts_query(query))
+    if model_name == "document":
+        rows = files.filter(documents__id__in=record_ids).values_list("documents__id", "original_filename")
+    else:
+        model_label, owner_field = ATTACHMENT_SOURCES[model_name]
+        rows = (
+            apps.get_model(model_label)
+            .objects.filter(**{f"{owner_field}_id__in": record_ids}, file__in=files)
+            .order_by("created_at")
+            .values_list(f"{owner_field}_id", "file__original_filename")
+        )
+    names: dict[str, list[str]] = {}
+    for record_id, filename in rows:
+        bucket = names.setdefault(str(record_id), [])
+        if filename not in bucket and len(bucket) < limit:
+            bucket.append(filename)
+    return names
 
 
 # Ordered: fenced code first (its contents aren't prose), then images before

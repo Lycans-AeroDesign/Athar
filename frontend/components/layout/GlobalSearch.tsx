@@ -325,6 +325,12 @@ export function GlobalSearch() {
                           {result.excerpt}
                         </span>
                       )}
+                      {result.matched_files && result.matched_files.length > 0 && (
+                        <span className="flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant">
+                          <Icon name="attach_file" size={14} className="shrink-0" />
+                          <span className="truncate">{t("foundIn", { files: result.matched_files.join(", ") })}</span>
+                        </span>
+                      )}
                     </span>
                   </button>
                 </li>
