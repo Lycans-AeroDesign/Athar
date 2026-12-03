@@ -1,3 +1,15 @@
+## [1.40.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.39.0...v1.40.0) (2026-12-03)
+
+### Features
+
+* **auth:** refresh the login, register and password reset pages ([7692c7d](https://github.com/Lycans-AeroDesign/Athar/commit/7692c7d15958f9b02bc22b54bca00de9c57146a1))
+* **search:** find records by the text inside their attached PDFs ([a398585](https://github.com/Lycans-AeroDesign/Athar/commit/a398585acf38d1161a390f7fbafe180c10962af2))
+
+### Bug Fixes
+
+* **deps:** patch vulnerable frontend dependencies ([1b58997](https://github.com/Lycans-AeroDesign/Athar/commit/1b58997de494fbe5071a1a4cfe4477cde0730acd))
+* **search:** satisfy pyrefly in PDF text extraction ([18679d5](https://github.com/Lycans-AeroDesign/Athar/commit/18679d5f2215e52caad0bdc7bc5904f53dbc8887))
+
 ## [1.39.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.38.0...v1.39.0) (2026-11-19)
 
 ### Features
