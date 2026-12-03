@@ -497,8 +497,12 @@ class PendingExtractionJobTests(TestCase):
                 cursor.execute("SELECT pg_advisory_lock(%s)", [services._EXTRACTION_LOCK_KEY])
             self.assertEqual(services.extract_pending_files(), 0)
             self.assertEqual(self._statuses(pdf), ["PENDING"])
+            # Released explicitly: closing the connection frees it too, but only once
+            # Postgres has torn the session down, which can lag behind the next query.
+            with other.cursor() as cursor:
+                cursor.execute("SELECT pg_advisory_unlock(%s)", [services._EXTRACTION_LOCK_KEY])
         finally:
-            other.close()  # releases the lock
+            other.close()
 
         self.assertEqual(services.extract_pending_files(), 1)
 
