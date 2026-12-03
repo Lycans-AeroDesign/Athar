@@ -27,6 +27,8 @@ const plexArabic = IBM_Plex_Sans_Arabic({
   display: "swap",
 });
 
+const ogAlt = "Athar — Knowledge that doesn't graduate. An open-source, self-hosted knowledge management system.";
+
 export const metadata: Metadata = {
   metadataBase: new URL(site.url),
   title: site.title,
@@ -34,17 +36,19 @@ export const metadata: Metadata = {
   keywords: site.keywords,
   applicationName: site.name,
   authors: [{ name: "Lycans AeroDesign", url: "https://github.com/Lycans-AeroDesign" }],
-  alternates: { canonical: "/" },
+  alternates: { canonical: `${site.url}/` },
   openGraph: {
     type: "website",
-    url: "/",
+    url: `${site.url}/`,
     siteName: site.name,
     title: site.title,
     description: site.description,
     locale: "en_US",
+    images: [{ url: `${site.url}/og.png`, width: 1200, height: 630, alt: ogAlt }],
   },
   twitter: {
     card: "summary_large_image",
+    images: [`${site.url}/og.png`],
     title: site.title,
     description: site.description,
   },
@@ -53,14 +57,13 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   themeColor: [
-    { media: "(prefers-color-scheme: dark)", color: "#0a0e17" },
-    { media: "(prefers-color-scheme: light)", color: "#f5f5fa" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b0d14" },
+    { media: "(prefers-color-scheme: light)", color: "#f7f5f0" },
   ],
 };
 
-// Runs before paint: applies a saved theme choice (dark is the default) and
-// flags that JS is available so scroll-reveal styles can apply.
-const bootScript = `(function(){try{var t=localStorage.getItem('athar-theme');if(t==='light')document.documentElement.dataset.theme='light';}catch(e){}document.documentElement.classList.add('js');})();`;
+// Runs before paint: applies a saved theme choice. Light is the default.
+const bootScript = `(function(){try{if(localStorage.getItem('athar-theme')==='dark')document.documentElement.dataset.theme='dark';}catch(e){}})();`;
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

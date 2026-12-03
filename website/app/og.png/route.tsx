@@ -4,11 +4,12 @@ import { ImageResponse } from "next/og";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-export const alt = "Athar — Knowledge that doesn't graduate. An open-source, self-hosted knowledge management system.";
-export const size = { width: 1200, height: 630 };
-export const contentType = "image/png";
+const size = { width: 1200, height: 630 };
 
-export default async function OpengraphImage() {
+// Served as a plain /og.png file rather than through the opengraph-image
+// file convention: that writes an extensionless file in a static export,
+// which static hosts such as GitHub Pages serve as application/octet-stream.
+export async function GET() {
   // Satori (behind next/og) can't parse variable or woff2 fonts, so the card
   // uses next/og's built-in sans-serif rather than the site's Inter.
   const shot = await readFile(join(process.cwd(), "public/screenshots/light-hero.png"));

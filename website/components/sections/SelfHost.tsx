@@ -1,16 +1,14 @@
 import { links, selfHost, site } from "@/content/site";
 import { CopyButton } from "../CopyButton";
 import { GitHub } from "../icons";
-import { LinkButton, Section, TextLink } from "../ui";
+import { LinkButton, Section, SectionHeading, TextLink } from "../ui";
 
 export function SelfHost() {
   return (
-    <Section id="self-host" index="06" eyebrow={selfHost.eyebrow} labelledBy="selfhost-heading">
+    <Section id="self-host" labelledBy="selfhost-heading">
       <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
-        <div className="lg:col-span-5">
-          <h2 id="selfhost-heading" className="text-3xl leading-tight font-semibold tracking-tight text-balance md:text-[2.6rem]">
-            {selfHost.heading}
-          </h2>
+        <div className="min-w-0 lg:col-span-5">
+          <SectionHeading id="selfhost-heading">{selfHost.heading}</SectionHeading>
           <p className="mt-6 text-lg leading-relaxed text-fg-muted">{selfHost.body}</p>
 
           <dl className="mt-10 grid gap-6 sm:grid-cols-2 lg:grid-cols-1 xl:grid-cols-2">
@@ -23,10 +21,10 @@ export function SelfHost() {
           </dl>
         </div>
 
-        <div data-reveal className="lg:col-span-7">
-          <div className="overflow-hidden rounded-lg border border-line-strong bg-[#070a11]">
+        <div className="min-w-0 lg:col-span-7">
+          <div className="overflow-hidden rounded-xl border border-line-strong bg-[#0d1017]">
             <div className="flex items-center justify-between border-b border-white/10 px-4 py-2">
-              <span className="font-mono text-xs text-white/50">Quickstart · Docker Compose</span>
+              <span className="font-mono text-xs whitespace-nowrap text-white/50">Quickstart<span className="hidden sm:inline"> · Docker Compose</span></span>
               <CopyButton text={selfHost.commands.join("\n")} />
             </div>
             <pre className="overflow-x-auto p-5 font-mono text-[0.82rem] leading-7 text-[#dce1ff]">
@@ -45,14 +43,10 @@ export function SelfHost() {
             <TextLink href={links.deployment}>deployment guide</TextLink>.
           </p>
 
-          <div className="mt-8">
-            <p className="label mb-3">Built on</p>
-            <ul className="flex flex-wrap gap-2">
-              {selfHost.stack.map((s) => (
-                <li key={s} className="rounded-sm border border-line px-2.5 py-1 font-mono text-xs text-fg-muted">{s}</li>
-              ))}
-            </ul>
-          </div>
+          <p className="mt-6 text-sm text-fg-muted">
+            <span className="text-fg-subtle">Built on </span>
+            {selfHost.stack.join(" · ")}
+          </p>
 
           <div className="mt-10 flex flex-col gap-3 sm:flex-row">
             <LinkButton href={links.repo}>

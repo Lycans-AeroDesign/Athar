@@ -8,14 +8,14 @@ export function Footer() {
       <div className="mx-auto grid max-w-6xl gap-12 px-4 py-16 sm:px-6 md:grid-cols-12">
         <div className="md:col-span-6">
           <Wordmark />
-          <p className="mt-4 font-accent text-xl text-fg-muted italic">{site.tagline}</p>
+          <p className="mt-4 text-lg text-fg">{site.tagline}</p>
           <p className="mt-4 max-w-sm text-sm leading-relaxed text-fg-subtle">
-            An open-source, self-hosted knowledge management system for engineering and student teams.
+            An open-source, self-hosted knowledge management system for technical and engineering teams.
           </p>
         </div>
         {footer.columns.map((col) => (
           <nav key={col.title} aria-label={col.title} className="md:col-span-3">
-            <h2 className="label">{col.title}</h2>
+            <h2 className="text-sm font-medium text-fg">{col.title}</h2>
             <ul className="mt-4 space-y-2.5">
               {col.links.map((l) => (
                 <li key={l.label}>
@@ -36,7 +36,7 @@ export function Footer() {
               {site.license.name}
             </a>.
           </p>
-          <p className="font-mono">Athar is not a hosted service. Run your own instance.</p>
+          <p>Athar is not a hosted service. Run your own instance.</p>
         </div>
       </div>
     </footer>

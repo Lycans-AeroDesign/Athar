@@ -1,5 +1,5 @@
 import Image from "next/image";
-import type { Screenshot } from "@/content/site";
+import { asset, type Screenshot } from "@/content/site";
 import { ArrowUpRight } from "./icons";
 
 const isExternal = (href: string) => /^https?:\/\//.test(href);
@@ -20,12 +20,12 @@ export function LinkButton({
   const styles =
     variant === "primary"
       ? "bg-accent text-accent-fg hover:bg-accent-hover"
-      : "border border-line-strong text-fg hover:border-accent hover:text-accent";
+      : "border border-line-strong text-fg hover:border-fg-subtle";
   return (
     <a
       href={href}
       {...(ext ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-      className={`inline-flex h-11 items-center justify-center gap-2 rounded-md px-5 text-sm font-semibold transition-colors ${styles} ${className}`}
+      className={`inline-flex h-11 items-center justify-center gap-2 rounded-md px-5 text-sm font-medium transition-colors ${styles} ${className}`}
     >
       {children}
       {ext && <span className="sr-only"> (opens in a new tab)</span>}
@@ -49,37 +49,38 @@ export function TextLink({ href, children, className = "" }: { href: string; chi
   );
 }
 
-/** Section with a hairline top rule and a mono section index, like a drawing sheet. */
+/** Page section with a hairline top rule. */
 export function Section({
   id,
-  index,
-  eyebrow,
   children,
   className = "",
   labelledBy,
 }: {
   id: string;
-  index: string;
-  eyebrow: string;
   children: React.ReactNode;
   className?: string;
   labelledBy?: string;
 }) {
   return (
     <section id={id} aria-labelledby={labelledBy} className={`relative border-t border-line ${className}`}>
-      <div className="mx-auto max-w-6xl px-4 py-20 sm:px-6 md:py-28">
-        <p className="label mb-6 flex items-center gap-3">
-          <span className="text-accent">{index}</span>
-          <span aria-hidden="true" className="h-px w-8 bg-line-strong" />
-          <span>{eyebrow}</span>
-        </p>
-        {children}
-      </div>
+      <div className="mx-auto max-w-6xl px-4 py-24 sm:px-6 md:py-32">{children}</div>
     </section>
   );
 }
 
-/** Product screenshot in a restrained browser frame. */
+/** Section heading, one size and weight everywhere. */
+export function SectionHeading({ id, children, className = "" }: { id: string; children: React.ReactNode; className?: string }) {
+  return (
+    <h2
+      id={id}
+      className={`text-3xl leading-[1.15] font-medium tracking-[-0.02em] text-balance md:text-[2.5rem] ${className}`}
+    >
+      {children}
+    </h2>
+  );
+}
+
+/** Product screenshot: hairline border and a soft shadow, no fake browser chrome. */
 export function BrowserFrame({
   shot,
   priority = false,
@@ -92,15 +93,12 @@ export function BrowserFrame({
   className?: string;
 }) {
   return (
-    <div className={`overflow-hidden rounded-lg border border-line-strong bg-panel ${className}`} style={{ boxShadow: "var(--shot-shadow)" }}>
-      <div className="flex h-8 items-center gap-1.5 border-b border-line px-3" aria-hidden="true">
-        <span className="h-2 w-2 rounded-full bg-fg-subtle/40" />
-        <span className="h-2 w-2 rounded-full bg-fg-subtle/40" />
-        <span className="h-2 w-2 rounded-full bg-fg-subtle/40" />
-        <span className="label ml-3 truncate !text-[0.65rem]">athar · demo instance</span>
-      </div>
+    <div
+      className={`overflow-hidden rounded-xl border border-line-strong bg-panel ${className}`}
+      style={{ boxShadow: "var(--shot-shadow)" }}
+    >
       <Image
-        src={shot.src}
+        src={asset(shot.src)}
         width={shot.width}
         height={shot.height}
         alt={shot.alt}

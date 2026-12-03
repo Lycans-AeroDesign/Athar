@@ -34,11 +34,11 @@ Rules for editing it:
 | What | Where |
 |---|---|
 | Copy, links, features, roadmap | `content/site.ts` |
-| Colors / theme tokens (dark default + light) | `app/globals.css` (`:root` and `[data-theme="light"]`) |
+| Colors / theme tokens (light default + dark) | `app/globals.css` (`:root` and `[data-theme="dark"]`) |
 | Page sections | `components/sections/*.tsx`, in order in `app/page.tsx` |
-| Relationship graph (Fig. 03) | `components/sections/Solution.tsx` |
+| Relationship graph (Fig. 3) | `components/sections/Solution.tsx` |
 | Logo mark | `components/Logo.tsx` and `app/icon.svg` (favicon) |
-| Social card | `app/opengraph-image.tsx` (generated at build time) |
+| Social card | `app/og.png/route.tsx` (generated at build time as `og.png`) |
 | Metadata, fonts | `app/layout.tsx` |
 
 ## Production domain
@@ -56,28 +56,35 @@ Setting up a domain:
 1. Pick the hostname, e.g. `athar.lycansteam.com` (a subdomain) or a dedicated domain.
 2. Set `NEXT_PUBLIC_SITE_URL` to it in the hosting provider's environment settings (or in `.env.production`), then rebuild.
 3. Point DNS at the host:
-   - **Vercel:** add the domain under *Project → Settings → Domains*, then create the `CNAME` (subdomain) or `A` record (apex) that Vercel shows you.
+   - **GitHub Pages:** add the domain under the repo's *Settings → Pages → Custom domain*, create the `CNAME` record GitHub shows you, and tick *Enforce HTTPS*. The workflow picks the new URL up on its next run.
    - **Own server:** an `A`/`AAAA` record to the server, and HTTPS via your reverse proxy (see below).
-4. Check `https://<domain>/robots.txt`, `/sitemap.xml` and `/opengraph-image`, and test the link in a social-card validator.
+4. Check `https://<domain>/robots.txt`, `/sitemap.xml` and `/og.png`, and test the link in a social-card validator.
 
 This site must **not** share a hostname with a real Athar instance, and must never link to Lycans' private deployment.
 
 ## Deployment
 
-The page prerenders fully static (`○` for every route in `npm run build`). It uses `next/image` for screenshot optimisation (AVIF/WebP, responsive sizes, lazy loading), so it should be served by a Next.js runtime.
+`next.config.ts` sets `output: "export"`, so `npm run build` writes a plain static site to `out/`. Images are served unoptimised (`images.unoptimized`), since static hosts have no image server.
 
-**Vercel (simplest):** import the repo, set *Root Directory* to `website`, add `NEXT_PUBLIC_SITE_URL`, and deploy. Image optimisation works out of the box.
+**GitHub Pages (what this repo uses):** `.github/workflows/website.yml` builds `website/` on every push to `main` that touches it, and publishes `out/` to Pages. One-time setup: *Settings → Pages → Build and deployment → Source: GitHub Actions*.
 
-**Any Node host / your own server:**
+- Without a custom domain the site is served at `https://<org>.github.io/<repo>/`. The workflow passes that path to the build as `NEXT_PUBLIC_BASE_PATH` (it becomes Next's `basePath`), and local image paths go through `asset()` in `content/site.ts`, because `next/image` doesn't add `basePath` to `src` on its own.
+- With a custom domain, `NEXT_PUBLIC_BASE_PATH` is empty and the site is served from the root. This is the better setup: `robots.txt` only counts at a domain's root, and the URL is easier to share.
+
+To check a project-path build locally:
 
 ```bash
 cd website
-npm ci
-NEXT_PUBLIC_SITE_URL=https://athar.example.org npm run build
-npm run start -- -p 3000      # put nginx/Caddy in front for HTTPS
+NEXT_PUBLIC_BASE_PATH=/Athar NEXT_PUBLIC_SITE_URL=https://<org>.github.io/Athar npm run build
+preview=$(mktemp -d) && cp -r out "$preview/Athar"
+npx serve "$preview"   # then open http://localhost:3000/Athar/
 ```
 
-If you ever need pure static hosting (GitHub Pages, S3), add `output: "export"` and `images: { unoptimized: true }` to `next.config.ts`. The screenshots are then served as unoptimised PNGs (about 0.25–0.5 MB each), so convert them to WebP first.
+On Git Bash for Windows, prefix the build with `MSYS2_ENV_CONV_EXCL=NEXT_PUBLIC_BASE_PATH`, or it rewrites `/Athar` into a Windows path.
+
+**Any other static host** (Netlify, S3, nginx): upload `out/` after building with `NEXT_PUBLIC_SITE_URL` set.
+
+The screenshots are PNGs of about 0.25–0.5 MB each. Converting them to WebP would cut the page weight noticeably.
 
 ## Screenshots and assets
 
@@ -87,13 +94,13 @@ Copied from `docs/marketing/screenshots/`, all taken from a demo instance with *
 
 | File | Used in |
 |---|---|
-| `public/screenshots/light-hero.png` | Hero (Fig. 01), Showcase "Article", social card |
+| `public/screenshots/light-hero.png` | Hero (Fig. 1), Showcase "Article", social card |
 | `public/screenshots/light-failure.png` | Showcase "Failure record" |
 | `public/screenshots/light-components.png` | Showcase "Components" |
 | `public/screenshots/light-search.png` | Showcase "Search" |
 | `public/screenshots/light-course.png` | Showcase "Training" |
 | `public/screenshots/light-test-data.png` | Showcase "Engineering data" |
-| `public/screenshots/light-mobile-article.png` | Showcase, phone figure (Fig. 05) |
+| `public/screenshots/light-mobile-article.png` | Showcase, phone figure (Fig. 5) |
 
 `light-dashboard.png` is deliberately **not** used: its contributor list shows a real-looking email address (`admin@lycans.com`) and a photo avatar, and the board shows an internal-notes article title.
 
@@ -102,7 +109,7 @@ Copied from `docs/marketing/screenshots/`, all taken from a demo instance with *
 Capture these from a demo instance seeded with fictional data, at 1600×1000 CSS px with 2× device scale (3200×2000 files) to match the existing set:
 
 1. **Dashboard** (replaces the omitted one): no real emails or photos; fictional contributors only.
-2. **Dark-theme versions** of the article and component screenshots. The page is dark-first, and dark shots would let the hero sit more quietly on it.
+2. **Dark-theme versions** of the article and component screenshots, for visitors who switch the page to dark.
 3. **Arabic / RTL view** of an article or the dashboard, to show the bilingual support.
 4. **Project detail page** showing linked components, failures and tests.
 5. **SOP detail page.**

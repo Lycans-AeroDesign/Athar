@@ -2,8 +2,8 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
-import { screenshots } from "@/content/site";
-import { BrowserFrame, Section } from "../ui";
+import { asset, screenshots } from "@/content/site";
+import { BrowserFrame, Section, SectionHeading } from "../ui";
 
 export function Showcase() {
   const [active, setActive] = useState(0);
@@ -24,11 +24,11 @@ export function Showcase() {
   };
 
   return (
-    <Section id="showcase" index="04" eyebrow="Product tour" labelledBy="showcase-heading">
+    <Section id="showcase" labelledBy="showcase-heading">
       <div className="flex flex-col gap-6 md:flex-row md:items-end md:justify-between">
-        <h2 id="showcase-heading" className="max-w-2xl text-3xl leading-tight font-semibold tracking-tight text-balance md:text-[2.6rem]">
+        <SectionHeading id="showcase-heading" className="max-w-2xl">
           The real application, with demo data.
-        </h2>
+        </SectionHeading>
         <p className="max-w-sm text-fg-muted">
           Unedited screenshots from an Athar instance seeded with a fictional team&rsquo;s records.
         </p>
@@ -55,7 +55,6 @@ export function Showcase() {
               active === i ? "text-fg" : "text-fg-subtle hover:text-fg-muted"
             }`}
           >
-            <span className="mr-2 font-mono text-[0.68rem] text-accent">{String(i + 1).padStart(2, "0")}</span>
             {s.label}
             <span
               aria-hidden="true"
@@ -77,17 +76,16 @@ export function Showcase() {
         >
           <BrowserFrame shot={s} />
           <p className="mt-4 text-sm text-fg-muted">
-            <span className="label mr-3">Fig. 04.{i + 1}</span>
+            <span className="fig">Fig. 4.{i + 1}</span>
             {s.caption}
           </p>
         </div>
       ))}
 
       {/* Mobile view */}
-      <div data-reveal className="mt-20 grid items-center gap-10 md:grid-cols-12">
+      <div className="mt-24 grid items-center gap-10 md:grid-cols-12">
         <div className="md:col-span-7 md:col-start-1">
-          <p className="label mb-3">Fig. 05 — Same article, on a phone</p>
-          <h3 className="text-2xl font-semibold tracking-tight">Readable in the workshop, not just at a desk.</h3>
+          <h3 className="text-2xl font-medium tracking-[-0.01em]">Works on a phone, too.</h3>
           <p className="mt-4 max-w-lg leading-relaxed text-fg-muted">
             The interface is responsive, so a procedure or failure write-up can be checked on a phone at the test stand. Arabic
             users get the full interface in Arabic with a right-to-left layout.
@@ -99,7 +97,7 @@ export function Showcase() {
             style={{ boxShadow: "var(--shot-shadow)" }}
           >
             <Image
-              src="/screenshots/light-mobile-article.png"
+              src={asset("/screenshots/light-mobile-article.png")}
               width={1170}
               height={2532}
               sizes="260px"
@@ -107,6 +105,10 @@ export function Showcase() {
               className="block h-auto w-full rounded-[1.6rem]"
             />
           </div>
+          <p className="mt-4 text-center text-sm text-fg-muted">
+            <span className="fig">Fig. 5</span>
+            The same article on a phone.
+          </p>
         </div>
       </div>
     </Section>

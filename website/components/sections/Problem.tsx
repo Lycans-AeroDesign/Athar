@@ -1,9 +1,9 @@
 import { problem } from "@/content/site";
-import { Section } from "../ui";
+import { Section, SectionHeading } from "../ui";
 
 /**
- * Conceptual diagram: what a team knows across six seasons. Without a shared
- * record it resets at every graduation; with one, it accumulates.
+ * Conceptual diagram: what a team knows across six handovers. Without a shared
+ * record it resets each time people leave; with one, it accumulates.
  * Explicitly labelled as illustrative - there is no measured data here.
  */
 function HandoverDiagram() {
@@ -25,16 +25,13 @@ function HandoverDiagram() {
   }
 
   return (
-    <figure data-reveal className="rounded-lg border border-line bg-bg-raised p-5 sm:p-6">
-      <div className="label mb-4 flex items-center justify-between">
-        <span>Fig. 02 — Team knowledge across seasons</span>
-        <span>Illustrative</span>
-      </div>
+    <figure>
+      <div className="rounded-xl border border-line bg-bg-raised p-5 sm:p-6">
       <svg viewBox={`0 0 ${W} ${H}`} className="h-auto w-full" role="img" aria-labelledby="handover-title handover-desc">
-        <title id="handover-title">What a team knows over six seasons</title>
+        <title id="handover-title">What a team knows across six handovers</title>
         <desc id="handover-desc">
-          An illustrative diagram. Without a shared record, team knowledge climbs during each season and drops sharply at each
-          graduation. With a shared record, each season builds on the one before.
+          An illustrative diagram. Without a shared record, team knowledge climbs during each period and drops sharply each
+          time people leave. With a shared record, each period builds on the one before.
         </desc>
         {xs.slice(1, -1).map((x) => (
           <line key={x} x1={x} x2={x} y1={top} y2={base} stroke="var(--line-strong)" strokeDasharray="2 4" />
@@ -44,7 +41,7 @@ function HandoverDiagram() {
         <path d={acc} fill="none" stroke="var(--accent)" strokeWidth={2} strokeLinejoin="round" />
         {xs.slice(0, -1).map((x, i) => (
           <text key={x} x={x + step / 2} y={base + 22} textAnchor="middle" fontFamily="var(--font-mono)" fontSize="11" fill="var(--fg-subtle)">
-            S{i + 1}
+            {i + 1}
           </text>
         ))}
         {xs.slice(1, -1).map((x) => (
@@ -53,10 +50,15 @@ function HandoverDiagram() {
           </text>
         ))}
       </svg>
-      <figcaption className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-fg-muted">
-        <span className="flex items-center gap-2"><span aria-hidden="true" className="h-0.5 w-5 bg-signal" />Knowledge kept in people</span>
-        <span className="flex items-center gap-2"><span aria-hidden="true" className="h-0.5 w-5 bg-accent" />Knowledge kept in a shared record</span>
-        <span className="flex items-center gap-2 font-mono text-xs text-fg-subtle"><span aria-hidden="true">▼</span>Handover / graduation</span>
+        <div className="mt-4 flex flex-wrap gap-x-6 gap-y-2 text-sm text-fg-muted">
+          <span className="flex items-center gap-2"><span aria-hidden="true" className="h-0.5 w-5 bg-signal" />Knowledge kept in people</span>
+          <span className="flex items-center gap-2"><span aria-hidden="true" className="h-0.5 w-5 bg-accent" />Knowledge kept in a shared record</span>
+          <span className="flex items-center gap-2 text-fg-subtle"><span aria-hidden="true" className="text-[0.6rem]">▼</span>Someone graduates, changes role or leaves</span>
+        </div>
+      </div>
+      <figcaption className="mt-4 text-sm text-fg-muted">
+        <span className="fig">Fig. 2</span>
+        What a team knows across six handovers. Illustrative, not measured.
       </figcaption>
     </figure>
   );
@@ -64,12 +66,10 @@ function HandoverDiagram() {
 
 export function Problem() {
   return (
-    <Section id="problem" index="01" eyebrow={problem.eyebrow} labelledBy="problem-heading">
+    <Section id="problem" labelledBy="problem-heading">
       <div className="grid gap-12 lg:grid-cols-12 lg:gap-16">
         <div className="lg:col-span-5">
-          <h2 id="problem-heading" className="text-3xl leading-tight font-semibold tracking-tight text-balance md:text-[2.6rem]">
-            {problem.heading}
-          </h2>
+          <SectionHeading id="problem-heading">{problem.heading}</SectionHeading>
           <p className="mt-6 text-lg leading-relaxed text-fg-muted">{problem.body}</p>
         </div>
         <div className="lg:col-span-7">
@@ -77,23 +77,16 @@ export function Problem() {
         </div>
       </div>
 
-      {/* Loss log, ruled like an incident register */}
-      <div className="mt-16">
-        <p className="label mb-4">Loss register</p>
-        <ol className="grid border-t border-line sm:grid-cols-2 lg:grid-cols-5">
-          {problem.incidents.map((item, i) => (
-            <li
-              key={item.code}
-              data-reveal
-              style={{ transitionDelay: `${i * 70}ms` }}
-              className="border-b border-line py-6 sm:pr-6 lg:border-b-0 lg:border-l lg:px-5 lg:first:border-l-0 lg:first:pl-0"
-            >
-              <span className="font-mono text-xs tracking-wider text-signal">{item.code}</span>
-              <h3 className="mt-3 text-base font-semibold text-fg">{item.title}</h3>
-              <p className="mt-2 text-sm leading-relaxed text-fg-muted">{item.detail}</p>
+      <div className="mt-20 grid gap-8 lg:grid-cols-12 lg:gap-16">
+        <h3 className="text-lg font-medium lg:col-span-5">What goes missing</h3>
+        <ul className="border-t border-line lg:col-span-7">
+          {problem.incidents.map((item) => (
+            <li key={item.code} className="grid gap-1 border-b border-line py-5 sm:grid-cols-[minmax(0,2fr)_minmax(0,3fr)] sm:gap-8">
+              <span className="font-medium text-fg">{item.title}</span>
+              <span className="leading-relaxed text-fg-muted">{item.detail}</span>
             </li>
           ))}
-        </ol>
+        </ul>
       </div>
     </Section>
   );

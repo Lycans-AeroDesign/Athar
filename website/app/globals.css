@@ -1,46 +1,43 @@
 @import "tailwindcss";
 
 /* Athar landing page tokens.
-   Derived from the app's design system (frontend/app/[locale]/globals.css,
-   ref/athar_technical_system/DESIGN.md): navy #00247d / blue #1d4ed8 in
-   light, periwinkle #b7c4ff in dark, Inter + JetBrains Mono.
-   Dark is the default; [data-theme="light"] is the alternative. */
+   Light is the default: warm paper neutrals with ink in the app's navy
+   (#00247d, frontend/app/[locale]/globals.css). [data-theme="dark"] uses
+   the app's dark accent, periwinkle #b7c4ff, on ink-blue surfaces. */
 :root {
+  color-scheme: light;
+  --bg: #f7f5f0;
+  --bg-raised: #fbfaf7;
+  --panel: #ffffff;
+  --line: rgb(31 27 22 / 0.09);
+  --line-strong: rgb(31 27 22 / 0.16);
+  --fg: #191b22;
+  --fg-muted: #4c4f5c;
+  --fg-subtle: #686b76;
+  --accent: #00247d;
+  --accent-fg: #ffffff;
+  --accent-hover: #001a5c;
+  --accent-soft: rgb(0 36 125 / 0.06);
+  --signal: #b3391a; /* failure/loss line in the handover diagram only */
+  --shot-shadow: 0 1px 2px rgb(31 27 22 / 0.05), 0 16px 40px -16px rgb(31 27 22 / 0.18);
+}
+
+:root[data-theme="dark"] {
   color-scheme: dark;
-  --bg: #0a0e17;
-  --bg-raised: #0e1420;
-  --panel: #111827;
-  --line: rgb(183 196 255 / 0.09);
-  --line-strong: rgb(183 196 255 / 0.18);
-  --fg: #e6e8f0;
-  --fg-muted: #a2aabe;
-  --fg-subtle: #6f7890;
+  --bg: #0b0d14;
+  --bg-raised: #11141c;
+  --panel: #1a1e28;
+  --line: rgb(238 240 245 / 0.08);
+  --line-strong: rgb(238 240 245 / 0.15);
+  --fg: #eef0f5;
+  --fg-muted: #a3a9b8;
+  --fg-subtle: #858b9b;
   --accent: #b7c4ff;
   --accent-fg: #0a1440;
   --accent-hover: #cdd6ff;
-  --accent-soft: rgb(183 196 255 / 0.1);
-  --signal: #ff967b; /* app tertiary - used for failure/loss markers only */
-  --grid: rgb(183 196 255 / 0.045);
-  --shot-shadow: 0 40px 80px -20px rgb(0 0 0 / 0.6);
-}
-
-:root[data-theme="light"] {
-  color-scheme: light;
-  --bg: #f5f5fa;
-  --bg-raised: #ffffff;
-  --panel: #ffffff;
-  --line: rgb(0 36 125 / 0.1);
-  --line-strong: rgb(0 36 125 / 0.2);
-  --fg: #12141c;
-  --fg-muted: #474c60;
-  --fg-subtle: #6b7085;
-  --accent: #1d4ed8;
-  --accent-fg: #ffffff;
-  --accent-hover: #00247d;
-  --accent-soft: rgb(29 78 216 / 0.07);
-  --signal: #b3391a;
-  --grid: rgb(0 36 125 / 0.05);
-  --shot-shadow: 0 30px 60px -24px rgb(0 20 80 / 0.28);
+  --accent-soft: rgb(183 196 255 / 0.08);
+  --signal: #ff967b;
+  --shot-shadow: 0 0 0 1px rgb(238 240 245 / 0.06), 0 24px 48px -24px rgb(0 0 0 / 0.6);
 }
 
 @theme inline {
@@ -88,92 +85,10 @@ body {
   border-radius: 4px;
 }
 
-/* Blueprint grid: a 24px minor grid under a 120px major grid. */
-.blueprint {
-  background-image:
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px),
-    linear-gradient(var(--grid) 1px, transparent 1px),
-    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
-  background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
-  background-position: -1px -1px;
-}
-.fade-mask {
-  mask-image: radial-gradient(ellipse 80% 70% at 50% 30%, #000 30%, transparent 75%);
-}
-
-/* Small mono "drawing label", e.g. FIG. 01 */
-.label {
+/* "Fig. 1" figure number in front of a caption. */
+.fig {
   font-family: var(--font-mono);
-  font-size: 0.72rem;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
+  font-size: 0.75rem;
   color: var(--fg-subtle);
-}
-
-/* Scroll reveal (see components/Reveal.tsx). Content is visible by default;
-   the hidden state only applies once JS has marked the document ready. */
-.js [data-reveal] {
-  opacity: 0;
-  transform: translateY(14px);
-  transition: opacity 0.7s cubic-bezier(0.2, 0.7, 0.2, 1), transform 0.7s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.js [data-reveal].is-visible { opacity: 1; transform: none; }
-
-/* Knowledge graph edge draw-in */
-.js .graph-edge { stroke-dasharray: 400; stroke-dashoffset: 400; transition: stroke-dashoffset 1.4s ease-out; }
-.js .is-visible .graph-edge { stroke-dashoffset: 0; }
-.js .graph-node { opacity: 0; transition: opacity 0.6s ease-out; }
-.js .is-visible .graph-node { opacity: 1; }
-
-@media (prefers-reduced-motion: reduce) {
-  .js [data-reveal], .js .graph-node { opacity: 1; transform: none; transition: none; }
-  .js .graph-edge { stroke-dashoffset: 0; transition: none; }
-}
-
-/* Hero screenshot in 3D: tilted to face the top-left, with callout stalks
-   rising out of its surface toward the viewer. Flat below the lg breakpoint. */
-.hero-stage { perspective: 2200px; perspective-origin: 50% 50%; }
-.hero-tilt {
-  --tilt-x: 12deg;
-  --tilt-y: -20deg;
-  --depth: 110px;
-  position: relative;
-  transform-style: preserve-3d;
-  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.hero-callouts { position: absolute; inset: 0; transform-style: preserve-3d; pointer-events: none; display: none; }
-.hero-pin { position: absolute; width: 0; height: 0; transform-style: preserve-3d; }
-.hero-pin-dot {
-  position: absolute; left: -6px; top: -6px; width: 12px; height: 12px;
-  border-radius: 9999px; border: 2px solid var(--accent); background: var(--bg);
-  box-shadow: 0 0 0 4px var(--accent-soft);
-}
-/* Two crossed planes form a stalk that reads as a line from any angle. */
-.hero-stalk {
-  position: absolute; left: -1px; top: 0; width: 2px; height: var(--depth);
-  background: linear-gradient(var(--accent), color-mix(in oklab, var(--accent) 55%, transparent));
-  transform-origin: 50% 0;
-  transform: rotateX(90deg);
-}
-.hero-stalk.cross { transform: rotateZ(90deg) rotateX(90deg); }
-.hero-label {
-  position: absolute; left: 0; top: 0;
-  /* Out to the stalk tip, then counter-rotate so the label faces the reader. */
-  transform: translateZ(var(--depth)) rotateX(calc(-1 * var(--tilt-x))) rotateY(calc(-1 * var(--tilt-y))) translate(-50%, calc(-100% - 8px));
-  transition: transform 0.9s cubic-bezier(0.2, 0.7, 0.2, 1);
-}
-.hero-label::after {
-  content: ""; position: absolute; left: 50%; bottom: -12px; width: 7px; height: 7px;
-  transform: translateX(-50%); border-radius: 9999px; background: var(--accent);
-}
-
-@media (min-width: 64rem) {
-  .hero-tilt { transform: rotateY(var(--tilt-y)) rotateX(var(--tilt-x)); }
-  .hero-stage:hover .hero-tilt { --tilt-x: 8deg; --tilt-y: -14deg; }
-  .hero-callouts { display: block; }
-}
-@media (prefers-reduced-motion: reduce) {
-  .hero-tilt, .hero-label { transition: none; }
-  .hero-stage:hover .hero-tilt { --tilt-x: 12deg; --tilt-y: -20deg; }
+  margin-right: 0.75rem;
 }

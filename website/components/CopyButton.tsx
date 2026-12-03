@@ -18,9 +18,9 @@ export function CopyButton({ text, label = "Copy commands" }: { text: string; la
     <button
       type="button"
       onClick={copy}
-      className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 font-mono text-xs text-fg-subtle transition-colors hover:bg-accent-soft hover:text-fg"
+      className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-md px-2.5 font-mono text-xs whitespace-nowrap text-white/60 transition-colors hover:text-white"
     >
-      {copied ? <Check className="h-3.5 w-3.5 text-accent" /> : <Copy className="h-3.5 w-3.5" />}
+      {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
       <span aria-live="polite">{copied ? "Copied" : label}</span>
     </button>
   );

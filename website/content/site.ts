@@ -11,17 +11,24 @@
 
 const REPO = "https://github.com/Lycans-AeroDesign/Athar";
 
+/** Same value as next.config.ts basePath. next/image doesn't add it to `src`
+ * on its own, so local image paths go through `asset()`. */
+export const basePath = process.env.NEXT_PUBLIC_BASE_PATH ?? "";
+export const asset = (path: string) => `${basePath}${path}`;
+
 export const site = {
   name: "Athar",
   nameAr: "أثر",
   tagline: "Knowledge that doesn't graduate.",
   title: "Athar — Knowledge that doesn't graduate",
   description:
-    "Athar (أثر) is an open-source, self-hosted knowledge management system for engineering and student teams. Connect articles, Q&A, projects, components, failures, SOPs, tests and training in one searchable knowledge base you host yourself.",
+    "Athar (أثر) is an open-source, self-hosted knowledge management system for technical and engineering teams. Connect articles, Q&A, projects, components, failures, SOPs, tests and training in one searchable knowledge base you host yourself.",
   keywords: [
     "open-source knowledge management system",
     "knowledge management for engineering teams",
     "knowledge management for student teams",
+    "R&D team knowledge base",
+    "hardware team documentation",
     "self-hosted knowledge base",
     "engineering documentation",
     "technical team knowledge management",
@@ -57,7 +64,7 @@ export const hero = {
   eyebrow: "Open-source knowledge management for engineering teams",
   headlineLead: "Knowledge that",
   headlineAccent: "doesn't graduate.",
-  body: "Engineering teams build years of experience through projects, experiments, failures, and countless decisions. Athar helps preserve that knowledge so the next generation can build on it instead of starting over.",
+  body: "When people graduate, change roles or move on, the reasons behind a team's designs, tests and failures usually leave with them. Athar keeps that record in one searchable place, so whoever comes next can find it.",
   primaryCta: { label: "Explore on GitHub", href: links.repo },
   secondaryCta: { label: "Self-host Athar", href: "#self-host" },
   specs: ["Apache-2.0", "Self-hosted", "English · العربية"],
@@ -66,13 +73,13 @@ export const hero = {
 /** The knowledge-loss problem, written as an incident log. */
 export const problem = {
   eyebrow: "The problem",
-  heading: "Every season, a team loses part of what it knows.",
-  body: "Student and technical teams turn over constantly. The work survives in CAD files and spreadsheets, but the reasoning behind it walks out the door with the people who did it.",
+  heading: "Every time someone leaves, a team loses part of what it knows.",
+  body: "Engineering teams turn over. Students graduate, engineers change projects, contractors move on. The CAD files and spreadsheets stay, but the reasoning behind them leaves with the people who did the work.",
   incidents: [
     {
       code: "LOSS-01",
-      title: "Experienced members graduate",
-      detail: "The people who know why the wing spar is that thickness are gone by next season.",
+      title: "Experienced people leave",
+      detail: "The person who knows why that part is that thickness, or why a tolerance was loosened, is no longer around to ask.",
     },
     {
       code: "LOSS-02",
@@ -82,7 +89,7 @@ export const problem = {
     {
       code: "LOSS-03",
       title: "Failures happen twice",
-      detail: "Without a record of root cause and corrective action, the same mistake comes back on the test stand.",
+      detail: "Without a record of root cause and corrective action, the same mistake comes back on the test bench.",
     },
     {
       code: "LOSS-04",
@@ -91,21 +98,21 @@ export const problem = {
     },
     {
       code: "LOSS-05",
-      title: "New members start from zero",
-      detail: "Each intake spends its first months rediscovering what the team already learned.",
+      title: "New people start from zero",
+      detail: "Each new hire or intake spends its first months rediscovering what the team already learned.",
     },
   ],
 };
 
 export const solution = {
   eyebrow: "The approach",
-  heading: "Not another folder of documents. A connected record of the work.",
+  heading: "Engineering records that link to each other.",
   body: [
-    "Athar stores engineering knowledge as structured records — projects, components, failures, procedures, tests, articles and questions — and lets you link any of them to any other.",
-    "Open the write-up of a failure and the failure record, the parts involved, the test where it showed up, the procedure that changed because of it and the project it belongs to are all one click away. The context travels with the knowledge.",
+    "Athar stores projects, components, failures, procedures, tests, articles and questions as structured records, and any record can link to any other.",
+    "A failure write-up links to the failure record, the parts involved, the test that exposed it, the procedure that changed because of it and the project it belongs to.",
   ],
   figureCaption:
-    "Records linked to one article in the Athar demo data, as listed in its Related Content panel. Each line is an explicit link a member created.",
+    "Records linked to one article in the Athar demo data, as listed in its Related Content panel. Each line is a link a member added.",
 };
 
 export type FeatureGroup = {
@@ -127,7 +134,7 @@ export const features: FeatureGroup[] = [
     summary: "The written record: explanations, answers and the links between them.",
     items: [
       { icon: "article", title: "Articles & documentation", body: "Markdown articles with categories, tags, attachments, revision history and a draft → review → publish workflow." },
-      { icon: "question", title: "Questions & answers", body: "Ask once, answer once. Recurring questions get a permanent, searchable answer instead of a lost chat message." },
+      { icon: "question", title: "Questions & answers", body: "Answers to recurring questions stay searchable instead of getting lost in a chat thread." },
       { icon: "link", title: "Connected knowledge", body: "Link any record to any other. Each page shows its related articles, parts, failures, SOPs, tests and documents." },
       { icon: "search", title: "Search & discovery", body: "Ranked full-text search across every content type, typo-tolerant matching, type filters and browse-by-tag pages." },
     ],
@@ -138,8 +145,8 @@ export const features: FeatureGroup[] = [
     summary: "Structured records for the practical side of the work.",
     items: [
       { icon: "project", title: "Projects & components", body: "Projects with their parts. The component library doubles as workshop inventory, with stock status and two-way CSV sync." },
-      { icon: "failure", title: "Failure tracking", body: "Severity, status, root cause, corrective and preventive actions — linked to the component, project and test involved." },
-      { icon: "sop", title: "Standard operating procedures", body: "Procedures the team actually follows, linked to the components and failures that shaped them." },
+      { icon: "failure", title: "Failure tracking", body: "Severity, status, root cause, and corrective and preventive actions, linked to the component, project and test involved." },
+      { icon: "sop", title: "Standard operating procedures", body: "Step-by-step procedures, linked to the components and failures that shaped them." },
       { icon: "test", title: "Tests & engineering records", body: "Test, flight, thrust and structural records, plus datasheets, manuals and reports in a document library." },
     ],
   },
@@ -148,7 +155,7 @@ export const features: FeatureGroup[] = [
     label: "Team & platform",
     summary: "What makes it usable and trustworthy day to day.",
     items: [
-      { icon: "training", title: "Training Center", body: "Courses, modules and lessons — text, video, documents, links and exercises — with enrollment and progress tracking." },
+      { icon: "training", title: "Training Center", body: "Courses made of modules and lessons (text, video, documents, links and exercises), with enrollment and progress tracking." },
       { icon: "shield", title: "Roles & access control", body: "Five organization roles from Guest to Admin, enforced server-side on every request rather than hidden in the UI." },
       { icon: "language", title: "English & Arabic", body: "The full interface in both languages, with right-to-left layout for Arabic." },
       { icon: "backup", title: "Backups you control", body: "Organization-level export and restore for admins, plus whole-instance backup commands for operators." },
@@ -223,16 +230,16 @@ export const screenshots: Screenshot[] = [
     src: "/screenshots/light-test-data.png",
     width: 3200, height: 2000,
     alt: "Part of an Athar article showing a table of per-cell voltage, internal resistance and temperature data, followed by a corrective-actions checklist.",
-    caption: "Real engineering detail — tables, checklists and data — kept next to its context.",
+    caption: "Test data tables and a corrective-action checklist inside an article.",
   },
 ];
 
 export const origin = {
   eyebrow: "About",
-  heading: "Built by an engineering team that needed a better way to preserve what it learned.",
+  heading: "Built by an AeroDesign team, for any engineering team.",
   body: [
-    "Athar started inside Lycans AeroDesign, a university team that designs and builds aircraft for competition. Every year, graduating members took hard-won knowledge with them, and every year new members rediscovered it.",
-    "Athar was built to fix that for Lycans. It is now developed in the open so other engineering and student teams can run it for themselves. Lycans is its creator and first real-world user — not its only one.",
+    "Athar started inside Lycans AeroDesign, a university team that designs and builds aircraft for competition. Each year, graduating members took what they knew with them, and new members had to work it out again.",
+    "Lycans built Athar to fix that for its own team, and develops it in the open so any technical team can run it: student projects, research labs, startups and in-house R&D groups.",
   ],
   definition: {
     word: "أثر",
@@ -244,13 +251,13 @@ export const origin = {
 
 export const selfHost = {
   eyebrow: "Open source & self-hosted",
-  heading: "Your instance. Your server. Your knowledge.",
-  body: "Athar is not a hosted service. You run it on infrastructure you control, and your team's knowledge stays there.",
+  heading: "Runs on your own server.",
+  body: "Athar isn't a hosted service. You run it on infrastructure you control, and your team's data stays there.",
   points: [
-    { title: "Open source", body: `Every line is public under the ${site.license.name}.` },
+    { title: "Open source", body: `The full source code is public under the ${site.license.name}.` },
     { title: "Self-hosted", body: "Deploy with Docker Compose on your own server. No external account required." },
     { title: "You own the data", body: "PostgreSQL, local or S3-compatible file storage, and backups you can export at any time." },
-    { title: "Built for technical teams", body: "Django, Next.js, PostgreSQL and Redis — a conventional stack your members can read and extend." },
+    { title: "A familiar stack", body: "Django, Next.js, PostgreSQL and Redis, so team members can read and change the code." },
   ],
   commands: [
     "git clone https://github.com/Lycans-AeroDesign/Athar.git",

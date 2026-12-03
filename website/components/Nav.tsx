@@ -6,29 +6,29 @@ import { Wordmark } from "./Logo";
 import { Close, GitHub, Menu, Moon, Sun } from "./icons";
 
 function ThemeToggle() {
-  const [light, setLight] = useState(false);
+  const [dark, setDark] = useState(false);
   useEffect(() => {
     // Sync with whatever the boot script applied before hydration.
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLight(document.documentElement.dataset.theme === "light");
+    setDark(document.documentElement.dataset.theme === "dark");
   }, []);
   const toggle = () => {
-    const next = !light;
-    setLight(next);
-    if (next) document.documentElement.dataset.theme = "light";
+    const next = !dark;
+    setDark(next);
+    if (next) document.documentElement.dataset.theme = "dark";
     else delete document.documentElement.dataset.theme;
     try {
-      localStorage.setItem("athar-theme", next ? "light" : "dark");
+      localStorage.setItem("athar-theme", next ? "dark" : "light");
     } catch {}
   };
   return (
     <button
       type="button"
       onClick={toggle}
-      aria-label={light ? "Switch to dark theme" : "Switch to light theme"}
-      className="inline-flex h-9 w-9 items-center justify-center rounded-md text-fg-muted transition-colors hover:bg-accent-soft hover:text-fg"
+      aria-label={dark ? "Switch to light theme" : "Switch to dark theme"}
+      className="inline-flex h-9 w-9 items-center justify-center rounded-md text-fg-muted transition-colors hover:text-fg"
     >
-      {light ? <Moon className="h-[18px] w-[18px]" /> : <Sun className="h-[18px] w-[18px]" />}
+      {dark ? <Sun className="h-[18px] w-[18px]" /> : <Moon className="h-[18px] w-[18px]" />}
     </button>
   );
 }
@@ -91,7 +91,7 @@ export function Nav() {
             href={links.repo}
             target="_blank"
             rel="noopener noreferrer"
-            className="ml-1 hidden h-9 items-center gap-2 rounded-md border border-line-strong px-3.5 text-sm font-medium text-fg transition-colors hover:border-accent hover:text-accent sm:inline-flex"
+            className="ml-1 hidden h-9 items-center gap-2 rounded-md border border-line-strong px-3.5 text-sm font-medium text-fg transition-colors hover:border-fg-subtle sm:inline-flex"
           >
             <GitHub className="h-4 w-4" />
             GitHub

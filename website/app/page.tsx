@@ -1,5 +1,4 @@
 import { Nav } from "@/components/Nav";
-import { RevealObserver } from "@/components/Reveal";
 import { Hero } from "@/components/sections/Hero";
 import { Problem } from "@/components/sections/Problem";
 import { Solution } from "@/components/sections/Solution";
@@ -40,7 +39,6 @@ export default function Home() {
         <SelfHost />
       </main>
       <Footer />
-      <RevealObserver />
     </>
   );
 }
