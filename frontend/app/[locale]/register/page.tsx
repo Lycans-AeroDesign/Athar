@@ -1,15 +1,16 @@
 "use client";
 
-import { useLocale, useTranslations } from "next-intl";
+import { useTranslations } from "next-intl";
 import { useSearchParams } from "next/navigation";
 import { Suspense, useState, type FormEvent } from "react";
 
+import { AuthAlert, AuthShell } from "@/components/auth/AuthShell";
 import { SecurityNote } from "@/components/auth/SecurityNote";
-import { BrandMark } from "@/components/ui/BrandMark";
+import { Button } from "@/components/ui/Button";
 import { FloatingLabelInput } from "@/components/ui/FloatingLabelInput";
 import { Link, useRouter } from "@/i18n/navigation";
 import { createOrganizationRequest, registerRequest } from "@/lib/api/auth";
-import { ApiError, apiUrl } from "@/lib/api/client";
+import { ApiError } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { safeRedirectPath } from "@/lib/auth/redirect";
 import { useOrganization } from "@/lib/organization/OrganizationProvider";
@@ -48,7 +49,6 @@ function RegisterForm() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const t = useTranslations("auth");
-  const locale = useLocale();
 
   // Defaults to "invite" - most visitors to a self-hosted Athar instance are
   // joining an existing team, not starting a new SaaS org. Anyone landing
@@ -155,201 +155,173 @@ function RegisterForm() {
     }
   }
 
-  return (
-    <main className="bg-surface text-on-surface font-body-md text-body-md min-h-screen flex items-center justify-center p-4">
-      <div className="w-full max-w-md">
-        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-8 shadow-[0_1px_3px_0_rgba(0,0,0,0.05)]">
-          <div className="flex flex-col items-center mb-8">
-            {settings?.logo_url ? (
-              // eslint-disable-next-line @next/next/no-img-element -- external backend URL, not a local asset next/image can optimize.
-              <img src={apiUrl(settings.logo_url)} alt={settings.name} className="h-16 w-16 mb-4 object-contain" />
-            ) : (
-              <BrandMark className="h-16 w-16 mb-4" />
-            )}
-            <h1 className="font-headline-lg text-headline-lg text-on-surface">{settings?.name ?? "Athar"}</h1>
-            <p
-              className={
-                locale === "en"
-                  ? "font-accent italic text-body-lg text-on-surface-variant mt-2"
-                  : "font-body-md text-body-md text-on-surface-variant mt-2"
-              }
-            >
-              {t("register.tagline")}
-            </p>
-          </div>
+  const next = searchParams.get("next");
 
-          {organizationSignupEnabled && (
-            <div className="flex bg-surface-container rounded-lg p-1 mb-6" role="tablist">
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === "invite"}
-                onClick={() => setMode("invite")}
-                className={`flex-1 py-2 rounded-md font-label-caps text-label-caps uppercase transition-colors ${
-                  mode === "invite"
-                    ? "bg-surface-container-lowest text-primary shadow-[0_1px_3px_0_rgba(0,0,0,0.08)]"
-                    : "text-on-surface-variant"
-                }`}
-              >
-                {t("register.modeInvite")}
-              </button>
-              <button
-                type="button"
-                role="tab"
-                aria-selected={mode === "organization"}
-                onClick={() => setMode("organization")}
-                className={`flex-1 py-2 rounded-md font-label-caps text-label-caps uppercase transition-colors ${
-                  mode === "organization"
-                    ? "bg-surface-container-lowest text-primary shadow-[0_1px_3px_0_rgba(0,0,0,0.08)]"
-                    : "text-on-surface-variant"
-                }`}
-              >
-                {t("register.modeOrganization")}
-              </button>
-            </div>
+  return (
+    <AuthShell
+      title={settings?.name ?? "Athar"}
+      subtitle={t("register.tagline")}
+      accentSubtitle
+      footer={
+        <>
+          {t("register.hasAccount")}{" "}
+          <Link
+            href={next ? `/login?next=${encodeURIComponent(next)}` : "/login"}
+            className="font-medium text-primary hover:underline"
+          >
+            {t("register.loginLink")}
+          </Link>
+        </>
+      }
+    >
+      {organizationSignupEnabled && (
+        <div className="flex bg-surface-container rounded-lg p-1 mb-6" role="tablist">
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "invite"}
+            onClick={() => setMode("invite")}
+            className={`flex-1 py-2 rounded-md font-label-caps text-label-caps uppercase transition-colors ${
+              mode === "invite"
+                ? "bg-surface-container-lowest text-primary shadow-[0_1px_3px_0_rgba(0,0,0,0.08)]"
+                : "text-on-surface-variant"
+            }`}
+          >
+            {t("register.modeInvite")}
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected={mode === "organization"}
+            onClick={() => setMode("organization")}
+            className={`flex-1 py-2 rounded-md font-label-caps text-label-caps uppercase transition-colors ${
+              mode === "organization"
+                ? "bg-surface-container-lowest text-primary shadow-[0_1px_3px_0_rgba(0,0,0,0.08)]"
+                : "text-on-surface-variant"
+            }`}
+          >
+            {t("register.modeOrganization")}
+          </button>
+        </div>
+      )}
+
+      {/* method="post" - see the login page's form for why. */}
+      <form className="space-y-5" method="post" noValidate onSubmit={handleSubmit}>
+        <div className="space-y-1">
+          {mode === "organization" && (
+            <FloatingLabelInput
+              autoComplete="organization"
+              error={fieldErrors.organizationName}
+              icon="architecture"
+              id="organizationName"
+              label={t("register.organizationNameLabel")}
+              name="organizationName"
+              value={organizationName}
+              onChange={(e) => {
+                setOrganizationName(e.target.value);
+                setFieldErrors((prev) => ({ ...prev, organizationName: undefined }));
+              }}
+            />
           )}
 
-          {/* method="post" - see the login page's form for why. */}
-          <form className="space-y-6" method="post" noValidate onSubmit={handleSubmit}>
-            <div className="space-y-1">
-              {mode === "organization" && (
-                <FloatingLabelInput
-                  autoComplete="organization"
-                  error={fieldErrors.organizationName}
-                  icon="architecture"
-                  id="organizationName"
-                  label={t("register.organizationNameLabel")}
-                  name="organizationName"
-                  value={organizationName}
-                  onChange={(e) => {
-                    setOrganizationName(e.target.value);
-                    setFieldErrors((prev) => ({ ...prev, organizationName: undefined }));
-                  }}
-                />
-              )}
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <FloatingLabelInput
+              autoComplete="given-name"
+              id="firstName"
+              label={t("register.firstNameLabel")}
+              name="firstName"
+              value={firstName}
+              onChange={(e) => setFirstName(e.target.value)}
+            />
+            <FloatingLabelInput
+              autoComplete="family-name"
+              id="lastName"
+              label={t("register.lastNameLabel")}
+              name="lastName"
+              value={lastName}
+              onChange={(e) => setLastName(e.target.value)}
+            />
+          </div>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <FloatingLabelInput
-                  autoComplete="given-name"
-                  id="firstName"
-                  label={t("register.firstNameLabel")}
-                  name="firstName"
-                  value={firstName}
-                  onChange={(e) => setFirstName(e.target.value)}
-                />
-                <FloatingLabelInput
-                  autoComplete="family-name"
-                  id="lastName"
-                  label={t("register.lastNameLabel")}
-                  name="lastName"
-                  value={lastName}
-                  onChange={(e) => setLastName(e.target.value)}
-                />
-              </div>
+          <FloatingLabelInput
+            autoComplete="username"
+            error={fieldErrors.username}
+            icon="account"
+            id="username"
+            label={t("register.usernameLabel")}
+            name="username"
+            minLength={MIN_USERNAME_LENGTH}
+            maxLength={MAX_USERNAME_LENGTH}
+            required
+            value={username}
+            onChange={(e) => {
+              setUsername(e.target.value);
+              setFieldErrors((prev) => ({ ...prev, username: undefined }));
+            }}
+          />
 
-              <FloatingLabelInput
-                autoComplete="username"
-                error={fieldErrors.username}
-                icon="account"
-                id="username"
-                label={t("register.usernameLabel")}
-                name="username"
-                minLength={MIN_USERNAME_LENGTH}
-                maxLength={MAX_USERNAME_LENGTH}
-                required
-                value={username}
-                onChange={(e) => {
-                  setUsername(e.target.value);
-                  setFieldErrors((prev) => ({ ...prev, username: undefined }));
-                }}
-              />
+          <FloatingLabelInput
+            autoComplete="email"
+            error={fieldErrors.email}
+            icon="mail"
+            id="email"
+            label={t("emailLabel")}
+            name="email"
+            type="email"
+            value={email}
+            onChange={(e) => {
+              setEmail(e.target.value);
+              setFieldErrors((prev) => ({ ...prev, email: undefined }));
+            }}
+          />
 
-              <FloatingLabelInput
-                autoComplete="email"
-                error={fieldErrors.email}
-                icon="mail"
-                id="email"
-                label={t("emailLabel")}
-                name="email"
-                type="email"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setFieldErrors((prev) => ({ ...prev, email: undefined }));
-                }}
-              />
+          <FloatingLabelInput
+            autoComplete="new-password"
+            error={fieldErrors.password}
+            icon="lock"
+            id="password"
+            label={t("passwordLabel")}
+            name="password"
+            type="password"
+            value={password}
+            onChange={(e) => {
+              setPassword(e.target.value);
+              setFieldErrors((prev) => ({ ...prev, password: undefined }));
+            }}
+          />
 
-              <FloatingLabelInput
-                autoComplete="new-password"
-                error={fieldErrors.password}
-                icon="lock"
-                id="password"
-                label={t("passwordLabel")}
-                name="password"
-                type="password"
-                value={password}
-                onChange={(e) => {
-                  setPassword(e.target.value);
-                  setFieldErrors((prev) => ({ ...prev, password: undefined }));
-                }}
-              />
-
-              {mode === "invite" && (
-                <FloatingLabelInput
-                  autoComplete="off"
-                  className={codeAutoFilled ? "ring-2 ring-primary/60 border-primary" : undefined}
-                  error={fieldErrors.invitationCode}
-                  hint={codeAutoFilled ? t("register.invitationCodePrefilled") : undefined}
-                  icon="label"
-                  id="invitationCode"
-                  label={t("register.invitationCodeLabel")}
-                  name="invitationCode"
-                  value={invitationCode}
-                  onChange={(e) => {
-                    setInvitationCode(e.target.value);
-                    setCodeAutoFilled(false);
-                    setFieldErrors((prev) => ({ ...prev, invitationCode: undefined }));
-                  }}
-                />
-              )}
-            </div>
-
-            {error && (
-              <p className="font-body-md text-body-md text-error" role="alert">
-                {error}
-              </p>
-            )}
-
-            <div>
-              <button
-                className="w-full flex justify-center py-2 px-4 border border-transparent rounded-lg bg-primary font-label-caps text-label-caps text-on-primary hover:bg-primary-hover focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary transition-colors duration-150 uppercase shadow-[0_1px_3px_0_rgba(0,0,0,0.05)] disabled:opacity-60 disabled:cursor-not-allowed"
-                disabled={isSubmitting}
-                type="submit"
-              >
-                {isSubmitting
-                  ? t("register.submitting")
-                  : mode === "organization"
-                    ? t("register.submitOrganization")
-                    : t("register.submit")}
-              </button>
-            </div>
-
-            <SecurityNote />
-          </form>
-
-          <p className="text-center font-body-md text-body-md text-on-surface-variant mt-6">
-            {t("register.hasAccount")}{" "}
-            <Link
-              href={
-                searchParams.get("next") ? `/login?next=${encodeURIComponent(searchParams.get("next")!)}` : "/login"
-              }
-              className="text-primary hover:underline"
-            >
-              {t("register.loginLink")}
-            </Link>
-          </p>
+          {mode === "invite" && (
+            <FloatingLabelInput
+              autoComplete="off"
+              className={codeAutoFilled ? "ring-2 ring-primary/60 border-primary" : undefined}
+              error={fieldErrors.invitationCode}
+              hint={codeAutoFilled ? t("register.invitationCodePrefilled") : undefined}
+              icon="label"
+              id="invitationCode"
+              label={t("register.invitationCodeLabel")}
+              name="invitationCode"
+              value={invitationCode}
+              onChange={(e) => {
+                setInvitationCode(e.target.value);
+                setCodeAutoFilled(false);
+                setFieldErrors((prev) => ({ ...prev, invitationCode: undefined }));
+              }}
+            />
+          )}
         </div>
-      </div>
-    </main>
+
+        {error && <AuthAlert>{error}</AuthAlert>}
+
+        <Button type="submit" size="lg" loading={isSubmitting} className="w-full">
+          {isSubmitting
+            ? t("register.submitting")
+            : mode === "organization"
+              ? t("register.submitOrganization")
+              : t("register.submit")}
+        </Button>
+
+        <SecurityNote />
+      </form>
+    </AuthShell>
   );
 }
