@@ -22,10 +22,11 @@ from pathlib import Path
 from django.conf import settings
 from django.db.models import Q
 
-try:  # Unix only - the backend runs on Linux; Windows dev gets the timeout alone.
+# OS resource limits are Unix only - the backend runs on Linux; on a Windows dev
+# machine the parser gets the timeout alone.
+HAS_RLIMITS = sys.platform != "win32"
+if sys.platform != "win32":
     import resource
-except ImportError:  # pragma: no cover
-    resource = None
 
 logger = logging.getLogger(__name__)
 
@@ -69,7 +70,7 @@ def extract_pdf_text(data: bytes) -> ExtractionResult:
             input=data,
             capture_output=True,
             timeout=settings.FILE_TEXT_TIMEOUT_SECONDS,
-            preexec_fn=_limit_resources if resource else None,
+            preexec_fn=_limit_resources if HAS_RLIMITS else None,
             # A bare environment: nothing from the server's env (secrets, DB URLs)
             # is visible to the process parsing untrusted input.
             env={"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "PYTHONIOENCODING": "utf-8"},
@@ -115,6 +116,8 @@ def _worker_command() -> list[str]:
 
 
 def _limit_resources() -> None:  # pragma: no cover - runs in the child process
+    if sys.platform == "win32":
+        return
     memory = settings.FILE_TEXT_MEMORY_MB * 1024 * 1024
     cpu = settings.FILE_TEXT_TIMEOUT_SECONDS
     resource.setrlimit(resource.RLIMIT_AS, (memory, memory))

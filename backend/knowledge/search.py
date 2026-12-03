@@ -18,6 +18,7 @@ rules apply unchanged.
 """
 
 import re
+from typing import Any
 
 from django.apps import apps
 from django.contrib.postgres.indexes import GinIndex, OpClass
@@ -166,7 +167,7 @@ def search_filter(queryset: QuerySet, query: str, model_name: str, user=None) ->
     """
     ts_query = _ts_query(query)
     matches = Q(search_vector=ts_query) | Q(search_text__trigram_word_similar=query)
-    annotations = {
+    annotations: dict[str, Any] = {
         "rank": SearchRank(F("search_vector"), ts_query),
         "similarity": TrigramWordSimilarity(query, F("search_text")),
     }
