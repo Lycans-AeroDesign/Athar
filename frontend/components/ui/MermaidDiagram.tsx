@@ -80,5 +80,10 @@ export function MermaidDiagram({ code }: MermaidDiagramProps) {
     return <div className="animate-pulse bg-surface-variant rounded-xl h-48 mb-4" />;
   }
 
-  return <div className="mb-4 overflow-x-auto [&_svg]:mx-auto" dangerouslySetInnerHTML={{ __html: current.svg }} />;
+  return (
+    <div
+      className="mb-4 overflow-x-auto overflow-y-hidden [&_svg]:mx-auto"
+      dangerouslySetInnerHTML={{ __html: current.svg }}
+    />
+  );
 }

@@ -87,7 +87,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
           {copied && <span className="font-label-caps text-label-caps uppercase">{t("copied")}</span>}
         </button>
       </div>
-      <pre className="bg-surface-container-low p-4 overflow-x-auto font-mono-sm text-mono-sm text-on-surface-variant [&>code]:bg-transparent [&>code]:p-0 [&>code]:text-on-surface">
+      <pre className="bg-surface-container-low p-4 overflow-x-auto overflow-y-hidden font-mono-sm text-mono-sm text-on-surface-variant [&>code]:bg-transparent [&>code]:p-0 [&>code]:text-on-surface">
         {children}
       </pre>
     </div>
@@ -450,7 +450,7 @@ const COMPONENTS: Components = {
     </code>
   ),
   table: ({ children }) => (
-    <div className="overflow-x-auto mb-4">
+    <div className="overflow-x-auto overflow-y-hidden mb-4">
       <table className="w-full border-collapse border border-outline-variant font-body-md text-body-md">
         {children}
       </table>

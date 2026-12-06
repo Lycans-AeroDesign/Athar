@@ -67,7 +67,12 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
           <SideNav open={mobileNavOpen} onClose={closeMobileNav} />
           <div className="flex-1 flex flex-col lg:ms-64 overflow-hidden bg-background">
             <TopBar onOpenMenu={openMobileNav} onCloseMenu={closeMobileNav} />
-            <main className="flex-1 overflow-y-auto p-4 sm:p-6 lg:p-10 bg-background">
+            {/* relative: the containing block for absolutely positioned
+                descendants with no positioned parent of their own (KaTeX's
+                hidden MathML, GFM footnotes' sr-only heading). Without it they
+                resolve against the page, stretch the document past h-dvh and
+                give the window a second scrollbar around main's own. */}
+            <main className="relative flex-1 overflow-y-auto p-4 sm:p-6 lg:p-10 bg-background">
               <div className="max-w-[1600px] w-full mx-auto space-y-8">
                 <SubscriptionBanner />
                 {children}
