@@ -1,3 +1,10 @@
+## [1.42.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.41.0...v1.42.0) (2026-12-06)
+
+### Features
+
+* **collections:** label each item's type with a styled tooltip ([9cdd665](https://github.com/Lycans-AeroDesign/Athar/commit/9cdd665b51e2d726eca6f5bff8f348f273f3aa2e))
+* **knowledge:** collapsible reading panels, collection descriptions and dashboard SOP count ([3eba5ef](https://github.com/Lycans-AeroDesign/Athar/commit/3eba5ef829fafa0109025486105f06e219196a96))
+
 ## [1.41.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.40.0...v1.41.0) (2026-12-06)
 
 ### Features
