@@ -794,6 +794,17 @@
             "Links to the SOPs, components and articles each lesson relies on"
           ]
         },
+        "collections": {
+          "title": "Series & Collections",
+          "purpose": "Group related SOPs and articles so they don't get lost in a long list. A Series is an ordered set of phases (e.g. airfoil analysis → wing planform → stability) with previous/next steps on each item; a Folder is a simple topic grouping.",
+          "include": [
+            "A name that says what the whole workflow or topic is",
+            "Series: phases in the order someone should follow them - drag to reorder",
+            "Shown on: SOPs page, Knowledge page, or Both (mixed) when it combines SOPs and articles",
+            "Add items from the SOP or article editor's Collections field"
+          ],
+          "note": "Creating and editing collections needs collection rights. Deleting a collection only removes the grouping - the SOPs and articles in it stay."
+        },
         "bookmarks": {
           "title": "Bookmarks",
           "purpose": "Your own list of saved items from any section. Only you can see it.",
@@ -1057,6 +1068,20 @@
         "seriesDescription": "Ordered phases with next/previous steps",
         "folderDescription": "Topic grouping, order is just a hint",
         "createButton": "Create"
+      },
+      "edit": {
+        "button": "Edit collection",
+        "title": "Edit collection",
+        "saveButton": "Save"
+      },
+      "scope": {
+        "label": "Shown on",
+        "SOP": "SOPs page",
+        "ARTICLE": "Knowledge page",
+        "MIXED": "Both (mixed)",
+        "SOPHint": "Listed on the SOPs page and offered in the SOP editor.",
+        "ARTICLEHint": "Listed on the Knowledge page and offered in the article editor.",
+        "MIXEDHint": "For series that mix SOPs and articles: listed on both pages and offered in both editors."
       },
       "stepper": {
         "phase": "Phase {position} of {total}",

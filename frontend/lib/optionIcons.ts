@@ -1,5 +1,6 @@
 import type {
   ArticleStatus,
+  CollectionScope,
   ComponentCondition,
   ComponentStatus,
   CourseDifficulty,
@@ -33,6 +34,12 @@ const ERROR = "text-error";
 export const VISIBILITY_ICONS: Record<Visibility, OptionIcon> = {
   PUBLIC: { icon: "public" },
   RESTRICTED: { icon: "lock" },
+};
+
+export const COLLECTION_SCOPE_ICONS: Record<CollectionScope, OptionIcon> = {
+  SOP: { icon: "description" },
+  ARTICLE: { icon: "article" },
+  MIXED: { icon: "local_library" },
 };
 
 // Article and course share the same draft/review/publish workflow.

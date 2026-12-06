@@ -4,11 +4,11 @@ import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
 import { Can } from "@/components/auth/Can";
-import { CreateCollectionModal } from "@/components/knowledge/CreateCollectionModal";
+import { CollectionFormModal } from "@/components/knowledge/CollectionFormModal";
 import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Link } from "@/i18n/navigation";
-import { getCollections } from "@/lib/api/collections";
+import { getCollectionsIncludingMixed } from "@/lib/api/collections";
 import type { CollectionSummary } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
 
@@ -27,8 +27,10 @@ export function CollectionShelf({ scope }: { scope: "SOP" | "ARTICLE" }) {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
-    getCollections({ scope }).then(
-      (result) => setCollections(result.results),
+    // Exact scope plus MIXED (the backend's ?scope= is exact-match), newest
+    // first like the backend's own ordering.
+    getCollectionsIncludingMixed(scope).then(
+      (result) => setCollections(result.sort((a, b) => b.updated_at.localeCompare(a.updated_at))),
       (err) => setError(errorMessage(err)),
     );
   }, [scope]);
@@ -75,11 +77,17 @@ export function CollectionShelf({ scope }: { scope: "SOP" | "ARTICLE" }) {
           ))
         )}
       </ul>
-      <CreateCollectionModal
+      <CollectionFormModal
         open={createOpen}
         onOpenChange={setCreateOpen}
         defaultScope={scope}
-        onCreated={(collection) => setCollections((existing) => [collection, ...(existing ?? [])])}
+        onSaved={(collection) => {
+          // The new collection may be shelved elsewhere if the user picked
+          // another scope - only show it here when this page lists it.
+          if (collection.content_scope === scope || collection.content_scope === "MIXED") {
+            setCollections((existing) => [collection, ...(existing ?? [])]);
+          }
+        }}
       />
     </section>
   );

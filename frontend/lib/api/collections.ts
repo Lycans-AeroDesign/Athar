@@ -1,5 +1,11 @@
 import { apiJson, apiVoid } from "./client";
-import type { CollectionContext, CollectionDetail, CollectionItemRef, CollectionSummary } from "./types";
+import type {
+  CollectionContext,
+  CollectionDetail,
+  CollectionItemRef,
+  CollectionScope,
+  CollectionSummary,
+} from "./types";
 
 // Wraps /api/v1/knowledge/collections/ (see backend/knowledge/views.py's
 // Collection*View classes). Creating/editing/reordering requires the
@@ -9,7 +15,7 @@ export interface CollectionWritePayload {
   title?: string;
   description?: string;
   mode?: "SERIES" | "FOLDER";
-  content_scope?: "SOP" | "ARTICLE" | "MIXED";
+  content_scope?: CollectionScope;
   visibility?: "PUBLIC" | "RESTRICTED";
   category_id?: string | null;
   tag_names?: string[];
@@ -26,7 +32,7 @@ export interface AddCollectionItemPayload {
 
 export function getCollections(filters?: {
   mode?: "SERIES" | "FOLDER";
-  scope?: "SOP" | "ARTICLE" | "MIXED";
+  scope?: CollectionScope;
   category?: string;
   q?: string;
   page?: number;

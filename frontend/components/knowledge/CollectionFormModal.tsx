@@ -4,53 +4,72 @@ import { useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { Button } from "@/components/ui/Button";
+import { Combobox } from "@/components/ui/Combobox";
 import { INPUT_CLASS } from "@/components/ui/inputStyles";
 import { Modal } from "@/components/ui/Modal";
-import { createCollection } from "@/lib/api/collections";
-import type { CollectionSummary } from "@/lib/api/types";
+import { createCollection, updateCollection } from "@/lib/api/collections";
+import type { CollectionDetail, CollectionScope } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
+import { COLLECTION_SCOPE_ICONS } from "@/lib/optionIcons";
 
-interface CreateCollectionModalProps {
+const SCOPES: CollectionScope[] = ["SOP", "ARTICLE", "MIXED"];
+
+interface CollectionFormModalProps {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  /** New collections inherit the page's focus: the article-side pickers
-   * create ARTICLE-scoped ones, the SOP side SOP-scoped ones (MIXED is a
-   * deliberate choice, not a default). */
-  defaultScope: "SOP" | "ARTICLE";
-  onCreated: (collection: CollectionSummary) => void;
+  /** Given, the modal edits this collection; omitted, it creates one. */
+  collection?: CollectionDetail;
+  /** Create mode's preselected scope: the page's own focus (the article side
+   * proposes ARTICLE, the SOP side SOP). The user can still pick another,
+   * including MIXED. Ignored when editing. */
+  defaultScope?: "SOP" | "ARTICLE";
+  onSaved: (collection: CollectionDetail) => void;
 }
 
-/** The only creation UI for Collections/Series - reachable from the
- * editors' collection picker and the list-page shelves (both gates already
- * match rendering: the picker is shown to collection.manage holders only,
- * and the shelves gate their "New" button with Can). Render nothing without
- * the permission - there is nothing meaningful to fill in. */
-export function CreateCollectionModal({ open, onOpenChange, defaultScope, onCreated }: CreateCollectionModalProps) {
+/** Creation and edit UI for Collections/Series. Creation is reachable from
+ * the editors' collection picker and the list-page shelves, editing from the
+ * collection page (all gate on collection.manage, matching the backend).
+ *
+ * Form state seeds from the props on mount: edit callers mount it only while
+ * open, so each open starts from the collection's current values. */
+export function CollectionFormModal({
+  open,
+  onOpenChange,
+  collection,
+  defaultScope = "ARTICLE",
+  onSaved,
+}: CollectionFormModalProps) {
   const t = useTranslations("knowledge.collections");
-  const [title, setTitle] = useState("");
-  const [mode, setMode] = useState<"SERIES" | "FOLDER">("SERIES");
+  const isEdit = collection !== undefined;
+  const initial = {
+    title: collection?.title ?? "",
+    mode: collection?.mode ?? ("SERIES" as const),
+    scope: collection?.content_scope ?? defaultScope,
+  };
+  const [title, setTitle] = useState(initial.title);
+  const [mode, setMode] = useState<"SERIES" | "FOLDER">(initial.mode);
+  const [scope, setScope] = useState<CollectionScope>(initial.scope);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  function handleDiscard() {
-    setTitle("");
-    setMode("SERIES");
+  const isDirty = title.trim() !== initial.title.trim() || mode !== initial.mode || scope !== initial.scope;
+
+  function reset() {
+    setTitle(initial.title);
+    setMode(initial.mode);
+    setScope(initial.scope);
     setError(null);
   }
 
-  async function handleCreate() {
+  async function handleSave() {
     if (!title.trim()) return;
     setIsSaving(true);
     setError(null);
     try {
-      const collection = await createCollection({
-        title: title.trim(),
-        mode,
-        content_scope: defaultScope,
-      });
-      // Reoriented to CollectionSummary (the detail payload is a superset).
-      onCreated(collection);
-      handleDiscard();
+      const payload = { title: title.trim(), mode, content_scope: scope };
+      const saved = isEdit ? await updateCollection(collection.id, payload) : await createCollection(payload);
+      onSaved(saved);
+      if (!isEdit) reset();
       onOpenChange(false);
     } catch (err) {
       setError(errorMessage(err));
@@ -63,11 +82,11 @@ export function CreateCollectionModal({ open, onOpenChange, defaultScope, onCrea
     <Modal
       open={open}
       onOpenChange={onOpenChange}
-      title={t("create.title")}
-      isDirty={title.trim().length > 0 || mode !== "SERIES"}
+      title={isEdit ? t("edit.title") : t("create.title")}
+      isDirty={isDirty}
       footer={
-        <Button onClick={handleCreate} loading={isSaving} disabled={!title.trim()}>
-          {t("create.createButton")}
+        <Button onClick={handleSave} loading={isSaving} disabled={!title.trim() || (isEdit && !isDirty)}>
+          {isEdit ? t("edit.saveButton") : t("create.createButton")}
         </Button>
       }
     >
@@ -82,7 +101,7 @@ export function CreateCollectionModal({ open, onOpenChange, defaultScope, onCrea
             value={title}
             onChange={(e) => setTitle(e.target.value)}
             onKeyDown={(e) => {
-              if (e.key === "Enter") void handleCreate();
+              if (e.key === "Enter") void handleSave();
             }}
           />
         </div>
@@ -110,6 +129,19 @@ export function CreateCollectionModal({ open, onOpenChange, defaultScope, onCrea
               </button>
             ))}
           </div>
+        </div>
+        <div className="space-y-1">
+          <Combobox
+            label={t("scope.label")}
+            options={SCOPES.map((value) => ({
+              value,
+              label: t(`scope.${value}`),
+              ...COLLECTION_SCOPE_ICONS[value],
+            }))}
+            value={scope}
+            onChange={(value) => setScope(value as CollectionScope)}
+          />
+          <p className="font-label-md text-label-md text-on-surface-variant">{t(`scope.${scope}Hint`)}</p>
         </div>
         {error && (
           <p className="font-body-md text-body-md text-error" role="alert">

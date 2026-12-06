@@ -3,22 +3,27 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
 
-import { CreateCollectionModal } from "@/components/knowledge/CreateCollectionModal";
+import { CollectionFormModal } from "@/components/knowledge/CollectionFormModal";
 import { Icon } from "@/components/ui/Icon";
-import { getCollectionsIncludingMixed } from "@/lib/api/collections";
+import { getCollection, getCollectionsIncludingMixed } from "@/lib/api/collections";
 import type { CollectionSummary } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
 
 /** Editor widget listing the SOP-adjacent (or article-adjacent) collections
  * with toggle-in/toggle-out checkboxes, plus an inline create option (see
- * CreateCollectionModal): someone organizing a series can mint it right
+ * CollectionFormModal): someone organizing a series can mint it right
  * there instead of hunting for where collections live. The whole widget is
  * only rendered for collection.manage holders - adding content to a
  * collection is a manage action backend-side, so showing it to anyone else
  * would just save 403s.
  *
  * The save handler turns the selection into a diff against the item's
- * original memberships (collections.ts syncCollectionMembership). */
+ * original memberships (collections.ts syncCollectionMembership).
+ *
+ * The list is the page's scope plus MIXED, and also any collection the item
+ * already belongs to under another scope (e.g. an article in an SOP-scoped
+ * series), so an existing membership never becomes invisible and
+ * un-removable here. */
 export function CollectionMembershipPicker({
   itemType,
   selectedIds,
@@ -32,13 +37,31 @@ export function CollectionMembershipPicker({
   const [collections, setCollections] = useState<CollectionSummary[]>([]);
   const [createOpen, setCreateOpen] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
+  // The memberships the item had when the editor opened - later picks always
+  // come from the loaded list (or the create modal), so only these can be
+  // missing from it.
+  const [initialIds] = useState(selectedIds);
 
   useEffect(() => {
-    getCollectionsIncludingMixed(itemType === "sop" ? "SOP" : "ARTICLE").then(
-      (result) => setCollections(result.sort((a, b) => a.title.localeCompare(b.title))),
-      (err) => setLoadError(errorMessage(err)),
-    );
-  }, [itemType]);
+    let cancelled = false;
+    (async () => {
+      const scoped = await getCollectionsIncludingMixed(itemType === "sop" ? "SOP" : "ARTICLE");
+      const loaded = new Set(scoped.map((collection) => collection.id));
+      // A collection this viewer can't read (RESTRICTED) fails to load and is
+      // simply left out - the membership is kept, since the diff only
+      // touches ids the user toggles.
+      const extra = await Promise.all(
+        initialIds.filter((id) => !loaded.has(id)).map((id) => getCollection(id).catch(() => null)),
+      );
+      const all: CollectionSummary[] = [...scoped, ...extra.filter((c) => c !== null)];
+      if (!cancelled) setCollections(all.sort((a, b) => a.title.localeCompare(b.title)));
+    })().catch((err) => {
+      if (!cancelled) setLoadError(errorMessage(err));
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [itemType, initialIds]);
 
   function toggle(collectionId: string) {
     onChange(
@@ -63,11 +86,11 @@ export function CollectionMembershipPicker({
           {t("picker.createNew")}
         </button>
         <p className="font-label-md text-label-md text-on-surface-variant">{t("picker.browseNote")}</p>
-        <CreateCollectionModal
+        <CollectionFormModal
           open={createOpen}
           onOpenChange={setCreateOpen}
           defaultScope={itemType === "sop" ? "SOP" : "ARTICLE"}
-          onCreated={(collection) => {
+          onSaved={(collection) => {
             setCollections((existing) => [...existing, collection].sort((a, b) => a.title.localeCompare(b.title)));
             onChange([...selectedIds, collection.id]);
           }}
@@ -108,11 +131,11 @@ export function CollectionMembershipPicker({
         <Icon name="add" size={14} />
         {t("picker.createNew")}
       </button>
-      <CreateCollectionModal
+      <CollectionFormModal
         open={createOpen}
         onOpenChange={setCreateOpen}
         defaultScope={itemType === "sop" ? "SOP" : "ARTICLE"}
-        onCreated={(collection) => {
+        onSaved={(collection) => {
           setCollections((existing) => [...existing, collection].sort((a, b) => a.title.localeCompare(b.title)));
           onChange([...selectedIds, collection.id]);
         }}

@@ -544,6 +544,10 @@ export interface CollectionContentRef {
   status?: string;
 }
 
+/** Which list page(s) a collection is shelved on - SOPs page (SOP/MIXED),
+ * Knowledge page (ARTICLE/MIXED). Not a limit on what it may hold. */
+export type CollectionScope = "SOP" | "ARTICLE" | "MIXED";
+
 /** A topic grouping (FOLDER) or ordered phase series (SERIES) over existing content. */
 export interface CollectionSummary {
   id: string;
@@ -551,7 +555,7 @@ export interface CollectionSummary {
   slug: string;
   description: string;
   mode: "SERIES" | "FOLDER";
-  content_scope: "SOP" | "ARTICLE" | "MIXED";
+  content_scope: CollectionScope;
   visibility: Visibility;
   category: CategoryRef | null;
   tags: Tag[];
@@ -572,7 +576,7 @@ export interface CollectionContext {
   title: string;
   slug: string;
   mode: "SERIES" | "FOLDER";
-  content_scope: "SOP" | "ARTICLE" | "MIXED";
+  content_scope: CollectionScope;
   /** 1-based position of *this item* among the nodes this viewer can see. */
   position: number;
   total: number;

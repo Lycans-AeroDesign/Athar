@@ -14,6 +14,7 @@ const SECTIONS = [
   { key: "tests", icon: "science" },
   { key: "documents", icon: "folder" },
   { key: "training", icon: "school" },
+  { key: "collections", icon: "format_list_numbered" },
   { key: "bookmarks", icon: "bookmark" },
 ] as const;
 

@@ -4,6 +4,7 @@ import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
 import { useState } from "react";
 
+import { CollectionFormModal } from "@/components/knowledge/CollectionFormModal";
 import { CollectionDetailSkeleton } from "@/components/knowledge/KnowledgeSkeletons";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { DetailMessage } from "@/components/ui/DetailMessage";
@@ -63,6 +64,7 @@ export default function CollectionPage() {
   const canManage = useHasPermission("collection.manage");
 
   const { data: collection, setData: setCollection, notFound } = useResource(id, getCollection);
+  const [editOpen, setEditOpen] = useState(false);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [isWorking, setIsWorking] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -163,12 +165,20 @@ export default function CollectionPage() {
             {collection.mode === "SERIES" ? t("mode.SERIES") : t("mode.FOLDER")}
           </span>
           {canManage && (
-            <IconButton
-              icon="delete"
-              variant="danger"
-              aria-label={t("deleteButton")}
-              onClick={() => setDeleteOpen(true)}
-            />
+            <div className="flex items-center gap-2">
+              <IconButton
+                icon="edit"
+                variant="secondary"
+                aria-label={t("edit.button")}
+                onClick={() => setEditOpen(true)}
+              />
+              <IconButton
+                icon="delete"
+                variant="danger"
+                aria-label={t("deleteButton")}
+                onClick={() => setDeleteOpen(true)}
+              />
+            </div>
           )}
         </div>
         <h1 className="font-display text-display text-on-surface">{collection.title}</h1>
@@ -312,6 +322,11 @@ export default function CollectionPage() {
             );
           })}
         </ol>
+      )}
+
+      {/* Mounted only while open so each open seeds from the current values. */}
+      {editOpen && (
+        <CollectionFormModal open onOpenChange={setEditOpen} collection={collection} onSaved={setCollection} />
       )}
 
       <ConfirmModal
