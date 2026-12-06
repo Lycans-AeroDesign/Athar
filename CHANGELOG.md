@@ -1,3 +1,13 @@
+## [1.41.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.40.0...v1.41.0) (2026-12-06)
+
+### Features
+
+* **collections:** pick and edit a collection's scope, allow mixed series ([4489d44](https://github.com/Lycans-AeroDesign/Athar/commit/4489d44a3e13e8072fae8b41e7e94a5cf6eb965e))
+
+### Bug Fixes
+
+* **ui:** stop nested scrollbars around rendered markdown ([3befd3b](https://github.com/Lycans-AeroDesign/Athar/commit/3befd3b10e2a8a093a0f9de6af2ee574364684f4))
+
 ## [1.40.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.39.0...v1.40.0) (2026-12-03)
 
 ### Features
