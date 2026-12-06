@@ -207,7 +207,7 @@ export default function CourseDetailPage() {
                 <Icon name="school" size={14} />
                 {t("badgeLabel")}
               </span>
-              <CourseStatusPill status={course.status} />
+              {course.status !== "PUBLISHED" && <CourseStatusPill status={course.status} />}
               <DifficultyPill difficulty={course.difficulty} />
               {course.category && <CategoryBadge name={course.category.name} />}
               {course.visibility === "RESTRICTED" && (

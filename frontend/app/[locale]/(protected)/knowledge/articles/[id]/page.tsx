@@ -250,10 +250,14 @@ export default function ArticleDetailPage() {
               both solid/colored pills. Tier 2 (tags) gets its own lighter
               row below instead of sharing this one, so a single category
               doesn't read as just another tag in a flat list. */}
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusPill status={article.status} />
-            {article.category && <CategoryBadge name={article.category.name} />}
-          </div>
+          {/* Published is the normal state, so it gets no pill (same as
+              ArticleCard) - only Draft/In review/Rejected/Archived are called out. */}
+          {(article.status !== "PUBLISHED" || article.category) && (
+            <div className="flex flex-wrap items-center gap-2">
+              {article.status !== "PUBLISHED" && <StatusPill status={article.status} />}
+              {article.category && <CategoryBadge name={article.category.name} />}
+            </div>
+          )}
           <div className="flex flex-wrap items-center gap-3 font-mono-sm text-mono-sm text-on-surface-variant">
             {article.visibility === "RESTRICTED" && (
               <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-caps text-label-caps uppercase">
