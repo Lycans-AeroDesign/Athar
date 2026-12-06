@@ -11,6 +11,7 @@ import { Link } from "@/i18n/navigation";
 import { getCollectionsIncludingMixed } from "@/lib/api/collections";
 import type { CollectionSummary } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
+import { markdownExcerpt } from "@/lib/markdownExcerpt";
 
 import { CollectionShelfSkeleton } from "./KnowledgeSkeletons";
 
@@ -69,6 +70,11 @@ export function CollectionShelf({ scope }: { scope: "SOP" | "ARTICLE" }) {
                 <span className="font-headline-sm font-normal text-headline-sm text-on-surface line-clamp-2">
                   {collection.title}
                 </span>
+                {collection.description && (
+                  <span className="font-body-md text-body-md text-on-surface-variant line-clamp-2">
+                    {markdownExcerpt(collection.description)}
+                  </span>
+                )}
                 <span className="font-label-md text-label-md text-on-surface-variant mt-auto">
                   {t("shelf.itemCount", { count: collection.item_count })}
                 </span>

@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Combobox } from "@/components/ui/Combobox";
 import { INPUT_CLASS } from "@/components/ui/inputStyles";
+import { MarkdownEditor } from "@/components/ui/MarkdownEditor";
 import { Modal } from "@/components/ui/Modal";
 import { createCollection, updateCollection } from "@/lib/api/collections";
 import type { CollectionDetail, CollectionScope } from "@/lib/api/types";
@@ -43,19 +44,26 @@ export function CollectionFormModal({
   const isEdit = collection !== undefined;
   const initial = {
     title: collection?.title ?? "",
+    description: collection?.description ?? "",
     mode: collection?.mode ?? ("SERIES" as const),
     scope: collection?.content_scope ?? defaultScope,
   };
   const [title, setTitle] = useState(initial.title);
+  const [description, setDescription] = useState(initial.description);
   const [mode, setMode] = useState<"SERIES" | "FOLDER">(initial.mode);
   const [scope, setScope] = useState<CollectionScope>(initial.scope);
   const [isSaving, setIsSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const isDirty = title.trim() !== initial.title.trim() || mode !== initial.mode || scope !== initial.scope;
+  const isDirty =
+    title.trim() !== initial.title.trim() ||
+    description.trim() !== initial.description.trim() ||
+    mode !== initial.mode ||
+    scope !== initial.scope;
 
   function reset() {
     setTitle(initial.title);
+    setDescription(initial.description);
     setMode(initial.mode);
     setScope(initial.scope);
     setError(null);
@@ -66,7 +74,7 @@ export function CollectionFormModal({
     setIsSaving(true);
     setError(null);
     try {
-      const payload = { title: title.trim(), mode, content_scope: scope };
+      const payload = { title: title.trim(), description: description.trim(), mode, content_scope: scope };
       const saved = isEdit ? await updateCollection(collection.id, payload) : await createCollection(payload);
       onSaved(saved);
       if (!isEdit) reset();
@@ -103,6 +111,16 @@ export function CollectionFormModal({
             onKeyDown={(e) => {
               if (e.key === "Enter") void handleSave();
             }}
+          />
+        </div>
+        <div className="space-y-1">
+          <span className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+            {t("create.descriptionLabel")}
+          </span>
+          <MarkdownEditor
+            value={description}
+            onChange={setDescription}
+            placeholder={t("create.descriptionPlaceholder")}
           />
         </div>
         <div className="space-y-1">

@@ -9,8 +9,9 @@ export function getAuditLogs(page = 1): Promise<Paginated<AuditLogEntry>> {
 /** Public-to-the-org Knowledge activity feed (publish/submit/reject/archive/ask/
  * answer/accept/promote only) - just needs to be logged in, unlike getAuditLogs
  * above. Used by the Dashboard's "Recent Team Activity" widget. */
-export function getKnowledgeActivity(page = 1): Promise<Paginated<ActivityEntry>> {
-  return apiJson<Paginated<ActivityEntry>>(`/api/v1/audit/activity/?page=${page}`);
+export function getKnowledgeActivity(page = 1, pageSize?: number): Promise<Paginated<ActivityEntry>> {
+  const size = pageSize ? `&page_size=${pageSize}` : "";
+  return apiJson<Paginated<ActivityEntry>>(`/api/v1/audit/activity/?page=${page}${size}`);
 }
 
 /** One user's own recent activity, same allowlist as getKnowledgeActivity above

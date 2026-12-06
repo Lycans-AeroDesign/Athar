@@ -525,6 +525,11 @@ export function getSops(filters?: {
   return apiJson<Paginated<SopSummary>>(`/api/v1/knowledge/sops/${query}`);
 }
 
+/** Total SOPs this viewer can see - the dashboard's stat card. */
+export function getSopCount(): Promise<number> {
+  return apiJson<Paginated<SopSummary>>("/api/v1/knowledge/sops/?page_size=1").then((data) => data.count);
+}
+
 export function getSop(id: string): Promise<SopDetail> {
   return apiJson<SopDetail>(`/api/v1/knowledge/sops/${id}/`);
 }

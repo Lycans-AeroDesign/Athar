@@ -6,11 +6,13 @@ import { useEffect, useMemo, useState } from "react";
 
 import { Attachments } from "@/components/knowledge/Attachments";
 import { CoAuthorsByline } from "@/components/knowledge/CoAuthorsByline";
+import { CollectionMembershipLine } from "@/components/knowledge/CollectionMembershipLine";
 import { ContributorsRow } from "@/components/knowledge/Contributors";
 import { RelatedContent } from "@/components/knowledge/RelatedContent";
 import { RevisionCompareModal } from "@/components/knowledge/RevisionCompareModal";
 import { SeriesStepper } from "@/components/knowledge/SeriesStepper";
 import { StatusPill } from "@/components/knowledge/StatusPill";
+import { TableOfContents } from "@/components/knowledge/TableOfContents";
 import { Avatar } from "@/components/ui/Avatar";
 import { BookmarkButton } from "@/components/ui/BookmarkButton";
 import { Button } from "@/components/ui/Button";
@@ -43,6 +45,7 @@ import { formatDateTime } from "@/lib/datetime";
 import { errorMessage } from "@/lib/errors";
 import { formatPersonName } from "@/lib/format";
 import { extractHeadings } from "@/lib/toc";
+import { RELATED_COLLAPSED_KEY, TOC_COLLAPSED_KEY, usePersistentFlag } from "@/lib/usePersistentFlag";
 import { useResource } from "@/lib/useResource";
 
 export default function ArticleDetailPage() {
@@ -66,6 +69,8 @@ export default function ArticleDetailPage() {
   const [compareIndex, setCompareIndex] = useState<number | null>(null);
   const [isWorking, setIsWorking] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
+  const [tocCollapsed, setTocCollapsed] = usePersistentFlag(TOC_COLLAPSED_KEY);
+  const [relatedCollapsed, setRelatedCollapsed] = usePersistentFlag(RELATED_COLLAPSED_KEY);
 
   useEffect(() => {
     if (!article) return;
@@ -106,6 +111,9 @@ export default function ArticleDetailPage() {
   const canArchiveNow = canArchive && article.status === "PUBLISHED";
   const canUnarchiveNow = canArchive && article.status === "ARCHIVED";
   const authorName = formatPersonName(article.author);
+  // A folded-away side panel hands its width to the body instead of leaving
+  // a gap beside an 800px column.
+  const isWide = (headings.length > 0 && tocCollapsed) || relatedCollapsed;
   const docId = `ART-${article.id.slice(0, 8).toUpperCase()}`;
 
   async function handleSubmit() {
@@ -182,24 +190,9 @@ export default function ArticleDetailPage() {
 
   return (
     <div className="flex flex-col lg:flex-row gap-8 items-start">
-      {headings.length > 0 && (
-        <aside className="hidden lg:block w-56 shrink-0 sticky top-6">
-          <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider mb-3">
-            {t("tableOfContents")}
-          </h3>
-          <ul className="space-y-2 font-body-md text-body-md border-s border-outline-variant">
-            {headings.map((heading) => (
-              <li key={heading.slug} className={heading.level === 3 ? "ps-6" : "ps-3"}>
-                <a href={`#${heading.slug}`} className="text-on-surface-variant hover:text-primary transition-colors">
-                  {heading.text}
-                </a>
-              </li>
-            ))}
-          </ul>
-        </aside>
-      )}
+      <TableOfContents headings={headings} collapsed={tocCollapsed} onCollapsedChange={setTocCollapsed} />
 
-      <div className="flex-1 w-full min-w-0 max-w-[800px] space-y-6">
+      <div className={`flex-1 w-full min-w-0 space-y-6 ${isWide ? "" : "max-w-[800px]"}`}>
         <Link
           href="/knowledge"
           className="inline-flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-on-surface transition-colors"
@@ -287,6 +280,7 @@ export default function ArticleDetailPage() {
             </div>
           )}
           <ContributorsRow contributors={article.contributors} />
+          <CollectionMembershipLine collections={article.collections} />
         </div>
 
         {(canSubmit || canPublishNow || canRejectNow || canUnarchiveNow) && (
@@ -434,7 +428,13 @@ export default function ArticleDetailPage() {
         </Modal>
       </div>
 
-      <RelatedContent type="article" id={article.id} canEdit={canEdit} />
+      <RelatedContent
+        type="article"
+        id={article.id}
+        canEdit={canEdit}
+        collapsed={relatedCollapsed}
+        onCollapsedChange={setRelatedCollapsed}
+      />
     </div>
   );
 }

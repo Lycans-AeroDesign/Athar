@@ -15,6 +15,7 @@ import { Skeleton, SkeletonText } from "@/components/ui/Skeleton";
 import { StatCard } from "@/components/ui/StatCard";
 import { Link } from "@/i18n/navigation";
 import { getKnowledgeActivity } from "@/lib/api/audit";
+import { getSopCount } from "@/lib/api/engineering";
 import { getArticleCount, getArticles, getLeaderboard, getOpenQuestionCount, getQuestions } from "@/lib/api/knowledge";
 import type {
   ActivityEntry,
@@ -24,6 +25,7 @@ import type {
   QuestionSummary,
 } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/AuthProvider";
+import { useHasPermission } from "@/lib/auth/permissions";
 import { formatRelativeTime } from "@/lib/datetime";
 import { errorMessage } from "@/lib/errors";
 import { formatPersonName } from "@/lib/format";
@@ -45,6 +47,10 @@ const ACTIVITY_ACTION_KEYS: Record<string, string> = {
 
 const RECENT_ITEMS_LIMIT = 4;
 
+// The feed is a glance at what the team is doing, not a log - keep it to two
+// rows of the three-column grid.
+const ACTIVITY_LIMIT = 6;
+
 const LEADERBOARD_PERIODS: ContributionPeriod[] = ["month", "year", "all"];
 
 const LEADERBOARD_PERIOD_LABEL_KEYS: Record<ContributionPeriod, string> = {
@@ -56,9 +62,11 @@ const LEADERBOARD_PERIOD_LABEL_KEYS: Record<ContributionPeriod, string> = {
 export default function DashboardPage() {
   const { user } = useAuth();
   const t = useTranslations("dashboard");
+  const canReadSops = useHasPermission("sop.read");
 
   const [articleCount, setArticleCount] = useState<number | null>(null);
   const [openQuestionCount, setOpenQuestionCount] = useState<number | null>(null);
+  const [sopCount, setSopCount] = useState<number | null>(null);
   const [articles, setArticles] = useState<ArticleSummary[] | null>(null);
   const [questions, setQuestions] = useState<QuestionSummary[] | null>(null);
   const [activity, setActivity] = useState<ActivityEntry[] | null>(null);
@@ -84,8 +92,13 @@ export default function DashboardPage() {
     getOpenQuestionCount().then(setOpenQuestionCount, onError);
     getArticles().then(setArticles, onError);
     getQuestions().then(setQuestions, onError);
-    getKnowledgeActivity().then((data) => setActivity(data.results), onError);
+    getKnowledgeActivity(1, ACTIVITY_LIMIT).then((data) => setActivity(data.results), onError);
   }, []);
+
+  useEffect(() => {
+    if (!canReadSops) return;
+    getSopCount().then(setSopCount, (err: unknown) => setLoadError(errorMessage(err)));
+  }, [canReadSops]);
 
   useEffect(() => {
     const onError = (err: unknown) => setLoadError(errorMessage(err));
@@ -139,9 +152,10 @@ export default function DashboardPage() {
         </p>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+      <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${canReadSops ? "lg:grid-cols-3" : ""}`}>
         <StatCard label={t("statArticlesLabel")} value={articleCount} icon="menu_book" />
         <StatCard label={t("statQuestionsLabel")} value={openQuestionCount} icon="forum" />
+        {canReadSops && <StatCard label={t("statSopsLabel")} value={sopCount} icon="description" />}
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">

@@ -2,13 +2,15 @@
 
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
-import { useState } from "react";
+import { useMemo, useState } from "react";
 
 import { Attachments } from "@/components/knowledge/Attachments";
 import { CoAuthorsByline } from "@/components/knowledge/CoAuthorsByline";
+import { CollectionMembershipLine } from "@/components/knowledge/CollectionMembershipLine";
 import { ContributorsRow } from "@/components/knowledge/Contributors";
 import { RelatedContent } from "@/components/knowledge/RelatedContent";
 import { SeriesStepper } from "@/components/knowledge/SeriesStepper";
+import { TableOfContents } from "@/components/knowledge/TableOfContents";
 import { BookmarkButton } from "@/components/ui/BookmarkButton";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { DetailMessage } from "@/components/ui/DetailMessage";
@@ -24,6 +26,8 @@ import { deleteSop, getSop } from "@/lib/api/engineering";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useHasPermission } from "@/lib/auth/permissions";
 import { errorMessage } from "@/lib/errors";
+import { extractHeadings } from "@/lib/toc";
+import { RELATED_COLLAPSED_KEY, TOC_COLLAPSED_KEY, usePersistentFlag } from "@/lib/usePersistentFlag";
 import { useResource } from "@/lib/useResource";
 
 export default function SopDetailPage() {
@@ -40,6 +44,9 @@ export default function SopDetailPage() {
     canUpdate ||
     Boolean(user && sop && (user.id === sop.created_by?.id || (sop.co_authors ?? []).some((c) => c.id === user.id)));
   const [actionError, setActionError] = useState<string | null>(null);
+  const [tocCollapsed, setTocCollapsed] = usePersistentFlag(TOC_COLLAPSED_KEY);
+  const [relatedCollapsed, setRelatedCollapsed] = usePersistentFlag(RELATED_COLLAPSED_KEY);
+  const headings = useMemo(() => (sop?.content ? extractHeadings(sop.content) : []), [sop]);
 
   if (notFound) {
     return <DetailMessage error>{t("notFound")}</DetailMessage>;
@@ -47,6 +54,10 @@ export default function SopDetailPage() {
   if (!sop) {
     return <DetailPageSkeleton />;
   }
+
+  // A folded-away side panel hands its width to the body instead of leaving
+  // a gap beside an 800px column.
+  const isWide = (headings.length > 0 && tocCollapsed) || relatedCollapsed;
 
   async function handleDelete() {
     setActionError(null);
@@ -60,7 +71,9 @@ export default function SopDetailPage() {
 
   return (
     <div className="flex flex-col lg:flex-row gap-8 items-start">
-      <div className="flex-1 w-full min-w-0 max-w-[800px] space-y-6">
+      <TableOfContents headings={headings} collapsed={tocCollapsed} onCollapsedChange={setTocCollapsed} />
+
+      <div className={`flex-1 w-full min-w-0 space-y-6 ${isWide ? "" : "max-w-[800px]"}`}>
         <Link
           href="/sops"
           className="inline-flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-on-surface transition-colors"
@@ -126,6 +139,7 @@ export default function SopDetailPage() {
           <UpdatedBadge updatedAt={sop.updated_at} createdAt={sop.created_at} />
           {sop.co_authors && sop.co_authors.length > 0 && <CoAuthorsByline coAuthors={sop.co_authors} />}
           <ContributorsRow contributors={sop.contributors} />
+          <CollectionMembershipLine collections={sop.collections} />
         </div>
 
         {actionError && (
@@ -133,10 +147,6 @@ export default function SopDetailPage() {
             {actionError}
           </p>
         )}
-
-        {sop.collections.map((context) => (
-          <SeriesStepper key={context.id} context={context} />
-        ))}
 
         {sop.safety_notes && (
           <div className="bg-error-container border-s-4 border-error rounded-e-xl p-4 flex gap-3 items-start">
@@ -158,6 +168,10 @@ export default function SopDetailPage() {
           <p className="font-body-md text-body-md text-on-surface-variant">{t("noContent")}</p>
         )}
 
+        {sop.collections.map((context) => (
+          <SeriesStepper key={context.id} context={context} />
+        ))}
+
         <Attachments type="sop" id={sop.id} canEdit={canUpdate} />
 
         <ConfirmModal
@@ -171,7 +185,13 @@ export default function SopDetailPage() {
         />
       </div>
 
-      <RelatedContent type="sop" id={sop.id} canEdit={canUpdate} />
+      <RelatedContent
+        type="sop"
+        id={sop.id}
+        canEdit={canUpdate}
+        collapsed={relatedCollapsed}
+        onCollapsedChange={setRelatedCollapsed}
+      />
     </div>
   );
 }

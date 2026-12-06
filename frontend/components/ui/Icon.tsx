@@ -87,6 +87,8 @@ import {
   Mountain,
   OctagonAlert,
   Package,
+  PanelLeftClose,
+  PanelRightClose,
   Paperclip,
   Pencil,
   Plane,
@@ -116,6 +118,7 @@ import {
   Strikethrough,
   Sun,
   Table,
+  TableOfContents,
   Tag,
   Trash2,
   TrendingDown,
@@ -220,6 +223,7 @@ const ICONS: Record<string, LucideIcon> = {
   lightbulb: Lightbulb,
   link: Link2,
   link_off: Unlink,
+  left_panel_close: PanelLeftClose,
   list: List,
   local_library: Library,
   local_shipping: Truck,
@@ -277,6 +281,8 @@ const ICONS: Record<string, LucideIcon> = {
   upload: Upload,
   upload_file: FileUp,
   verified: BadgeCheck,
+  right_panel_close: PanelRightClose,
+  toc: TableOfContents,
   verified_user: ShieldCheck,
   videocam: Video,
   visibility: Eye,
@@ -287,7 +293,14 @@ const ICONS: Record<string, LucideIcon> = {
 // here once, so "back" points right and "next" points left without every call
 // site having to remember an rtl: class. Up/down arrows and non-directional
 // glyphs (open_in_new, logout) stay as they are.
-const DIRECTIONAL_ICONS = new Set(["arrow_back", "arrow_forward", "chevron_right", "send"]);
+const DIRECTIONAL_ICONS = new Set([
+  "arrow_back",
+  "arrow_forward",
+  "chevron_right",
+  "send",
+  "left_panel_close",
+  "right_panel_close",
+]);
 
 interface IconProps {
   name: string;
