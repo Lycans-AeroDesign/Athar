@@ -110,3 +110,81 @@ export function toDisplay(storage: string): { display: string; mentions: Mention
     mentions.delete(shortest);
   }
 }
+
+// ---------------------------------------------------------------------------
+// Quoted references pasted from outside Athar: `@"Wing Sizing Guide"`. The
+// quotes delimit a title with spaces (straight or the curly ones Word/Google
+// Docs substitute). MarkdownEditor looks each title up and, on a single exact
+// title match, swaps the reference for a real mention - the same result as
+// typing "@" and picking the item.
+
+const QUOTED_MENTION_RE = /@["“”]([^"“”\n]+)["“”]/g;
+
+/** Case/whitespace-insensitive form used to compare a reference with a title. */
+export function normalizeTitle(title: string): string {
+  return title.trim().replace(/\s+/g, " ").toLocaleLowerCase();
+}
+
+/** The distinct titles referenced as `@"..."` in `text`, in order of appearance. */
+export function findQuotedMentions(text: string): string[] {
+  const seen = new Map<string, string>();
+  for (const match of text.matchAll(QUOTED_MENTION_RE)) {
+    const title = match[1].trim();
+    if (title && !seen.has(normalizeTitle(title))) seen.set(normalizeTitle(title), title);
+  }
+  return [...seen.values()];
+}
+
+/** The single result whose title equals `title` (normalized), or null when
+ * there is none or several (an article and a SOP with the same name). */
+export function pickExactMatch<T extends { title: string }>(
+  title: string,
+  results: T[],
+): { match: T | null; ambiguous: boolean } {
+  const wanted = normalizeTitle(title);
+  const exact = results.filter((result) => normalizeTitle(result.title) === wanted);
+  return { match: exact.length === 1 ? exact[0] : null, ambiguous: exact.length > 1 };
+}
+
+/** normalized title -> the text that replaces each `@"..."` reference to it. */
+export type QuotedReplacements = Map<string, string>;
+
+/** Replaces every `@"..."` whose normalized title has an entry; others stay as written. */
+export function applyQuotedReplacements(text: string, replacements: QuotedReplacements): string {
+  if (replacements.size === 0) return text;
+  return text.replace(QUOTED_MENTION_RE, (full, title: string) => replacements.get(normalizeTitle(title)) ?? full);
+}
+
+/**
+ * Decides how each resolved reference is written: as `@Title` (shown as a
+ * mention chip, stored as a link) when that maps back losslessly - the same
+ * check selectMention does - otherwise as the raw `[Title](href)` link, so the
+ * stored markdown is never ambiguous. Returns the replacements plus the
+ * mentions to add to the editor's map.
+ */
+export function resolveQuotedMentions(
+  display: string,
+  existing: MentionMap,
+  resolved: { title: string; href: string; reference: string }[],
+): { replacements: QuotedReplacements; extra: MentionMap } {
+  const replacements: QuotedReplacements = new Map();
+  const extra: MentionMap = new Map();
+  for (const { title, href, reference } of resolved) {
+    const key = normalizeTitle(reference);
+    const tryExtra = new Map([...extra, [title, href]]);
+    const asMention = new Map([...replacements, [key, `@${title}`]]);
+    const candidate = applyQuotedReplacements(display, asMention);
+    const lossless =
+      canDisplayAsMention(title) &&
+      // Already shown as "@Title" for a different item - this one must stay a raw link.
+      (existing.get(title) ?? href) === href &&
+      toDisplay(toStorage(candidate, new Map([...existing, ...tryExtra]))).display === candidate;
+    if (lossless) {
+      replacements.set(key, `@${title}`);
+      extra.set(title, href);
+    } else {
+      replacements.set(key, mentionLink(title, href));
+    }
+  }
+  return { replacements, extra };
+}

@@ -4,6 +4,7 @@ import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import messages from "@/i18n/messages/en.json";
+import { quickSearch } from "@/lib/api/knowledge";
 
 import { MarkdownEditor } from "./MarkdownEditor";
 
@@ -123,5 +124,52 @@ describe("MarkdownEditor @-mentions", () => {
     const reopened = screen.getByRole("textbox") as HTMLTextAreaElement;
     expect(document.activeElement).toBe(reopened);
     expect(reopened.selectionStart).toBe("Some text here".length);
+  });
+});
+
+// A paste in the browser fires `paste` and then inserts the text; jsdom does
+// neither on its own, so both halves are simulated.
+function paste(textarea: HTMLTextAreaElement, text: string) {
+  fireEvent.paste(textarea, { clipboardData: { files: [], getData: () => text } });
+  fireEvent.change(textarea, { target: { value: textarea.value + text } });
+}
+
+describe('MarkdownEditor pasted @"..." references', () => {
+  afterEach(() => {
+    cleanup();
+    vi.mocked(quickSearch).mockReset();
+    vi.mocked(quickSearch).mockResolvedValue({ results: [], hasMore: false });
+  });
+
+  it("turns an exact title match into a mention and leaves the rest as typed", async () => {
+    vi.mocked(quickSearch).mockImplementation((query: string) =>
+      Promise.resolve({
+        results:
+          query === "motor"
+            ? [
+                { type: "component", id: MOTOR.split("/").pop()!, title: "Motor" },
+                { type: "article", id: "a1", title: "Motor selection notes" },
+              ]
+            : [],
+        hasMore: false,
+      } as Awaited<ReturnType<typeof quickSearch>>),
+    );
+    const textarea = setup("");
+    await act(async () => {
+      paste(textarea, 'Check @"motor" and @"Nothing Here".');
+    });
+
+    expect(textarea.value).toBe('Check @Motor and @"Nothing Here".');
+    expect(stored).toBe(`Check [Motor](${MOTOR}) and @"Nothing Here".`);
+    expect(screen.getByRole("status").textContent).toContain('"Nothing Here"');
+  });
+
+  it("does nothing special for a paste without references", async () => {
+    const textarea = setup("");
+    await act(async () => {
+      paste(textarea, "plain @mention-ish text");
+    });
+    expect(quickSearch).not.toHaveBeenCalled();
+    expect(textarea.value).toBe("plain @mention-ish text");
   });
 });

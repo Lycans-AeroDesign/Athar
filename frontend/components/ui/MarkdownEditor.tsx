@@ -14,7 +14,18 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { errorMessage } from "@/lib/errors";
 import { RELATABLE_ICON, RELATABLE_ROUTE_PREFIX } from "@/lib/knowledgeTypes";
 import { CALLOUT_TYPES, type CalloutType } from "@/lib/markdownCallouts";
-import { canDisplayAsMention, mentionLink, mentionRanges, toDisplay, toStorage, type MentionMap } from "@/lib/mentions";
+import {
+  applyQuotedReplacements,
+  canDisplayAsMention,
+  findQuotedMentions,
+  mentionLink,
+  mentionRanges,
+  pickExactMatch,
+  resolveQuotedMentions,
+  toDisplay,
+  toStorage,
+  type MentionMap,
+} from "@/lib/mentions";
 
 import { Icon } from "./Icon";
 import { ImageCropModal } from "./ImageCropModal";
@@ -29,6 +40,10 @@ interface MarkdownEditorProps {
    * just inserting link text. Omitted while creating a new (unsaved, id-less) item. */
   relateFrom?: { type: RelatableType; id: string };
 }
+
+// A paste naming more references than this resolves only the first ones -
+// each is its own search request.
+const MAX_PASTED_REFERENCES = 30;
 
 // An "@" preceded by start-of-text/whitespace, followed by a run of
 // non-whitespace up to the cursor, is a mention-in-progress - anywhere else
@@ -292,6 +307,10 @@ export function MarkdownEditor({
   }, [tab]);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [relationError, setRelationError] = useState<string | null>(null);
+  // Pasted `@"Title"` references (see resolvePastedReferences): the lookup in
+  // flight, and which ones had no single exact match and were left as typed.
+  const [isResolvingReferences, setIsResolvingReferences] = useState(false);
+  const [unmatchedReferences, setUnmatchedReferences] = useState<string[]>([]);
   const [calloutMenuOpen, setCalloutMenuOpen] = useState(false);
 
   // Crop flow: images heading into an upload from a paste/drop or an existing-image
@@ -729,9 +748,78 @@ export function MarkdownEditor({
     }
   }
 
+  // Text written outside Athar can reference items as `@"Wing Sizing Guide"`.
+  // After such a paste lands (the browser inserts it as usual), each title is
+  // looked up; one exact title match becomes a real mention - exactly what
+  // typing "@" and picking the item does, Related Knowledge link included -
+  // and anything else is left as written and listed under the toolbar.
+  async function resolvePastedReferences(references: string[]) {
+    setIsResolvingReferences(true);
+    setUnmatchedReferences([]);
+    const lookups = await Promise.all(
+      references.map(async (reference) => {
+        try {
+          const { results } = await quickSearch(reference);
+          return { reference, match: pickExactMatch(reference, results).match };
+        } catch {
+          return { reference, match: null };
+        }
+      }),
+    );
+    setIsResolvingReferences(false);
+
+    const found = lookups.flatMap(({ reference, match }) => (match ? [{ reference, match }] : []));
+    setUnmatchedReferences(lookups.filter(({ match }) => !match).map(({ reference }) => reference));
+    if (found.length === 0) return;
+
+    // Applied to the text as it is *now* - the user may have kept typing
+    // while the lookups ran.
+    const current = valueRef.current;
+    const { replacements, extra } = resolveQuotedMentions(
+      current,
+      mentionsRef.current,
+      found.map(({ reference, match }) => ({
+        reference,
+        title: match.title,
+        href: `${RELATABLE_ROUTE_PREFIX[match.type]}/${match.id}`,
+      })),
+    );
+    const next = applyQuotedReplacements(current, replacements);
+    if (next !== current) {
+      const textarea = textareaRef.current;
+      const hasFocus = textarea !== null && document.activeElement === textarea;
+      // Keep the caret on the same character, shifted by whatever changed before it.
+      const caret = hasFocus
+        ? applyQuotedReplacements(current.slice(0, textarea.selectionStart), replacements).length
+        : 0;
+      onChange(next, extra.size > 0 ? extra : undefined);
+      if (hasFocus) focusSelection(caret, caret);
+    }
+
+    if (!relateFrom) return;
+    setRelationError(null);
+    for (const { match } of found) {
+      if (match.type === relateFrom.type && match.id === relateFrom.id) continue;
+      createRelation({
+        source_type: relateFrom.type,
+        source_id: relateFrom.id,
+        target_type: match.type,
+        target_id: match.id,
+      }).catch((err) => {
+        setRelationError(t("relationError", { title: match.title, message: errorMessage(err) }));
+      });
+    }
+  }
+
   function handlePaste(e: React.ClipboardEvent<HTMLTextAreaElement>) {
     const files = Array.from(e.clipboardData.files).filter((f) => f.type.startsWith("image/"));
-    if (files.length === 0) return; // plain text paste - let the browser handle it normally.
+    if (files.length === 0) {
+      // Plain text paste - the browser inserts it normally; references in it
+      // are resolved once it has landed.
+      const references = findQuotedMentions(e.clipboardData.getData("text/plain")).slice(0, MAX_PASTED_REFERENCES);
+      if (references.length > 0) void resolvePastedReferences(references);
+      return;
+    }
     if (cropResolverRef.current) {
       e.preventDefault();
       setUploadError(t("finishCropFirst"));
@@ -1114,6 +1202,35 @@ export function MarkdownEditor({
           <Icon name="pending" size={16} className="animate-spin" />
           <span>{t("loadingImage")}</span>
         </p>
+      )}
+      {isResolvingReferences && (
+        <p className="px-4 py-2 bg-surface-container-high text-on-surface-variant font-body-md text-body-md border-b border-outline-variant flex items-center gap-2">
+          <Icon name="pending" size={16} className="animate-spin" />
+          <span>{t("referencesResolving")}</span>
+        </p>
+      )}
+      {unmatchedReferences.length > 0 && (
+        <div
+          className="px-4 py-2 bg-surface-container-high text-on-surface-variant font-body-md text-body-md border-b border-outline-variant flex items-start gap-2"
+          role="status"
+        >
+          <Icon name="info" size={16} className="shrink-0 mt-0.5" />
+          <span className="flex-1 min-w-0">
+            {t("referencesUnmatched", {
+              count: unmatchedReferences.length,
+              titles: unmatchedReferences.map((reference) => `"${reference}"`).join(", "),
+            })}
+          </span>
+          <button
+            type="button"
+            onClick={() => setUnmatchedReferences([])}
+            aria-label={t("referencesDismiss")}
+            title={t("referencesDismiss")}
+            className="shrink-0 text-on-surface-variant hover:text-on-surface transition-colors"
+          >
+            <Icon name="close" size={16} />
+          </button>
+        </div>
       )}
       {relationError && (
         <p className="px-4 py-2 font-body-md text-body-md text-error border-b border-outline-variant" role="alert">

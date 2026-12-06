@@ -1,6 +1,14 @@
 import { describe, expect, it } from "vitest";
 
-import { parseMentionHref, toDisplay, toStorage } from "./mentions";
+import {
+  applyQuotedReplacements,
+  findQuotedMentions,
+  parseMentionHref,
+  pickExactMatch,
+  resolveQuotedMentions,
+  toDisplay,
+  toStorage,
+} from "./mentions";
 
 const MOTOR = "/components/3f2b1c4e-0000-4000-8000-000000000001";
 const MOUNT = "/components/3f2b1c4e-0000-4000-8000-000000000002";
@@ -67,5 +75,46 @@ describe("parseMentionHref", () => {
     expect(parseMentionHref("https://example.com/components/x")).toBeNull();
     expect(parseMentionHref("/api/v1/files/abc/download/")).toBeNull();
     expect(parseMentionHref(undefined)).toBeNull();
+  });
+});
+
+describe("quoted references", () => {
+  it('finds distinct @"..." titles, including curly quotes', () => {
+    const text = 'See @"Wing Sizing Guide" and @“Motor Mount”, then @"wing sizing  guide" again.';
+    expect(findQuotedMentions(text)).toEqual(["Wing Sizing Guide", "Motor Mount"]);
+  });
+
+  it("ignores plain @words, emails and unterminated quotes", () => {
+    expect(findQuotedMentions('ping @ahmad, mail a@b.com, @"open ended')).toEqual([]);
+  });
+
+  it("picks only a single exact (case/space-insensitive) match", () => {
+    const results = [{ title: "Wing Sizing Guide (old)" }, { title: "wing sizing guide" }];
+    expect(pickExactMatch("Wing Sizing Guide", results)).toEqual({ match: results[1], ambiguous: false });
+    expect(pickExactMatch("Wing", results)).toEqual({ match: null, ambiguous: false });
+    expect(pickExactMatch("Motor", [{ title: "Motor" }, { title: "motor" }])).toEqual({
+      match: null,
+      ambiguous: true,
+    });
+  });
+
+  it("turns resolved references into mentions that store as links", () => {
+    const display = 'Read @"motor mount" before @"Unknown thing".';
+    const { replacements, extra } = resolveQuotedMentions(display, new Map(), [
+      { title: "Motor Mount", href: MOUNT, reference: "motor mount" },
+    ]);
+    const next = applyQuotedReplacements(display, replacements);
+    expect(next).toBe('Read @Motor Mount before @"Unknown thing".');
+    expect(toStorage(next, extra)).toBe(`Read [Motor Mount](${MOUNT}) before @"Unknown thing".`);
+  });
+
+  it("falls back to a raw link when the title already means another item", () => {
+    const existing = new Map([["Motor", MOTOR]]);
+    const display = '@Motor and @"Motor"';
+    const { replacements, extra } = resolveQuotedMentions(display, existing, [
+      { title: "Motor", href: ARTICLE, reference: "Motor" },
+    ]);
+    expect(applyQuotedReplacements(display, replacements)).toBe(`@Motor and [Motor](${ARTICLE})`);
+    expect(extra.size).toBe(0);
   });
 });
