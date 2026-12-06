@@ -1088,6 +1088,16 @@
         "ARTICLEHint": "Listed on the Knowledge page and offered in the article editor.",
         "MIXEDHint": "For series that mix SOPs and articles: listed on both pages and offered in both editors."
       },
+        "itemType": {
+          "article": "Article",
+          "question": "Question",
+          "project": "Project",
+          "component": "Component",
+          "failure": "Failure",
+          "sop": "SOP",
+          "test": "Test",
+          "document": "Document"
+        },
       "stepper": {
         "partOf": "Part of",
         "phase": "Phase {position} of {total}",

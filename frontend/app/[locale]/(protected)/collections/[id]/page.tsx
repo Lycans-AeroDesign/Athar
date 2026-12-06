@@ -12,12 +12,14 @@ import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { Markdown } from "@/components/ui/Markdown";
 import { TagChip } from "@/components/ui/TagChip";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { UpdatedBadge } from "@/components/ui/UpdatedBadge";
 import { Link, useRouter } from "@/i18n/navigation";
 import { deleteCollection, getCollection, removeCollectionItem, reorderCollectionItems } from "@/lib/api/collections";
 import type { CollectionContentRef } from "@/lib/api/types";
 import { useHasPermission } from "@/lib/auth/permissions";
 import { errorMessage } from "@/lib/errors";
+import { RELATABLE_ICON } from "@/lib/knowledgeTypes";
 import { useResource } from "@/lib/useResource";
 
 /** Item-detail routes by relatable type - mirrors the app's route tree
@@ -45,17 +47,6 @@ function hrefFor(ref: CollectionContentRef): string {
       return "";
   }
 }
-
-const TYPE_ICONS: Record<string, string> = {
-  article: "article",
-  sop: "description",
-  question: "forum",
-  component: "settings_input_component",
-  failure: "report_problem",
-  test: "science",
-  document: "description",
-  project: "flight",
-};
 
 export default function CollectionPage() {
   const { id } = useParams<{ id: string }>();
@@ -287,11 +278,18 @@ export default function CollectionPage() {
                   )}
                 </span>
                 {ref && (
-                  <Icon
-                    name={TYPE_ICONS[ref.type] ?? "description"}
-                    size={16}
-                    className="text-on-surface-variant shrink-0"
-                  />
+                  // Names the item's type on hover/focus, since a mixed series
+                  // can hold articles and SOPs side by side.
+                  <Tooltip content={t(`itemType.${ref.type}`)}>
+                    <span
+                      role="img"
+                      tabIndex={0}
+                      aria-label={t(`itemType.${ref.type}`)}
+                      className="inline-flex shrink-0 rounded text-on-surface-variant cursor-help outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                    >
+                      <Icon name={RELATABLE_ICON[ref.type as keyof typeof RELATABLE_ICON] ?? "description"} size={16} />
+                    </span>
+                  </Tooltip>
                 )}
                 {canManage && (
                   <>
