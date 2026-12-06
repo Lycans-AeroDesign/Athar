@@ -11,6 +11,7 @@ import { DetailMessage } from "@/components/ui/DetailMessage";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { Markdown } from "@/components/ui/Markdown";
+import { ShareButton } from "@/components/ui/ShareButton";
 import { TagChip } from "@/components/ui/TagChip";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { UpdatedBadge } from "@/components/ui/UpdatedBadge";
@@ -74,23 +75,8 @@ export default function CollectionPage() {
     return <CollectionDetailSkeleton />;
   }
 
-  async function handleMove(index: number, direction: -1 | 1) {
-    const ids = collection!.items.map((item) => item.id);
-    const [moved] = ids.splice(index, 1);
-    ids.splice(index + direction, 0, moved);
-    setActionError(null);
-    setIsWorking(true);
-    try {
-      setCollection(await reorderCollectionItems(collection!.id, ids));
-    } catch (err) {
-      setActionError(errorMessage(err));
-    } finally {
-      setIsWorking(false);
-    }
-  }
-
-  async function handleDragReorder(from: number, to: number) {
-    if (from === to) return;
+  async function handleReorder(from: number, to: number) {
+    if (from === to || to < 0 || to >= collection!.items.length) return;
     const ids = collection!.items.map((item) => item.id);
     const [moved] = ids.splice(from, 1);
     ids.splice(to, 0, moved);
@@ -155,22 +141,27 @@ export default function CollectionPage() {
             <Icon name={collection.mode === "SERIES" ? "format_list_numbered" : "folder_open"} size={14} />
             {collection.mode === "SERIES" ? t("mode.SERIES") : t("mode.FOLDER")}
           </span>
-          {canManage && (
-            <div className="flex items-center gap-2">
-              <IconButton
-                icon="edit"
-                variant="secondary"
-                aria-label={t("edit.button")}
-                onClick={() => setEditOpen(true)}
-              />
-              <IconButton
-                icon="delete"
-                variant="danger"
-                aria-label={t("deleteButton")}
-                onClick={() => setDeleteOpen(true)}
-              />
-            </div>
-          )}
+          <div className="flex items-center gap-2">
+            {/* Member link only (copy / native share sheet) - public share
+                links exist for articles and SOPs, not collections. */}
+            <ShareButton title={collection.title} />
+            {canManage && (
+              <>
+                <IconButton
+                  icon="edit"
+                  variant="secondary"
+                  aria-label={t("edit.button")}
+                  onClick={() => setEditOpen(true)}
+                />
+                <IconButton
+                  icon="delete"
+                  variant="danger"
+                  aria-label={t("deleteButton")}
+                  onClick={() => setDeleteOpen(true)}
+                />
+              </>
+            )}
+          </div>
         </div>
         <h1 className="font-display text-display text-on-surface">{collection.title}</h1>
         {collection.tags.length > 0 && (
@@ -228,7 +219,7 @@ export default function CollectionPage() {
                 onDrop={(e) => {
                   e.preventDefault();
                   if (dragIndex !== null) {
-                    void handleDragReorder(dragIndex, dropIndex ?? dragIndex);
+                    void handleReorder(dragIndex, dropIndex ?? dragIndex);
                   }
                   clearDragState();
                 }}
@@ -245,8 +236,21 @@ export default function CollectionPage() {
                     type="button"
                     aria-label={t("item.dragHandle")}
                     title={t("item.dragHandle")}
+                    data-drag-handle={item.id}
                     onPointerDown={() => setDragReadyId(item.id)}
                     onPointerUp={() => setDragReadyId(null)}
+                    // Keyboard reordering (and the fallback where native drag
+                    // and drop isn't available, e.g. most phones): with the
+                    // handle focused, ArrowUp/ArrowDown move the item one step
+                    // and focus follows it to its new position.
+                    onKeyDown={(e) => {
+                      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+                      e.preventDefault();
+                      if (isWorking) return;
+                      void handleReorder(index, index + (e.key === "ArrowUp" ? -1 : 1)).then(() =>
+                        document.querySelector<HTMLElement>(`[data-drag-handle="${item.id}"]`)?.focus(),
+                      );
+                    }}
                     className="shrink-0 p-1 -m-1 cursor-grab text-on-surface-variant hover:text-on-surface transition-colors"
                   >
                     <Icon name="drag_handle" size={18} />
@@ -293,20 +297,6 @@ export default function CollectionPage() {
                 )}
                 {canManage && (
                   <>
-                    <IconButton
-                      icon="arrow_upward"
-                      variant="secondary"
-                      aria-label={t("item.moveUp")}
-                      disabled={isWorking || index === 0}
-                      onClick={() => void handleMove(index, -1)}
-                    />
-                    <IconButton
-                      icon="arrow_downward"
-                      variant="secondary"
-                      aria-label={t("item.moveDown")}
-                      disabled={isWorking || index === collection!.items.length - 1}
-                      onClick={() => void handleMove(index, 1)}
-                    />
                     <IconButton
                       icon="delete"
                       variant="danger"

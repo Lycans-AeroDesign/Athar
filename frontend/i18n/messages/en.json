@@ -1119,9 +1119,7 @@
       "backToKnowledge": "Back to Knowledge Base",
       "backToSops": "Back to SOPs",
       "item": {
-        "dragHandle": "Drag to reorder",
-        "moveUp": "Move up",
-        "moveDown": "Move down",
+        "dragHandle": "Drag to reorder, or focus and use the arrow keys",
         "remove": "Remove from collection"
       }
     },
