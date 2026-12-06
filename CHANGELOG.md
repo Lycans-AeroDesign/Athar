@@ -1,3 +1,13 @@
+## [1.43.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.42.0...v1.43.0) (2026-12-06)
+
+### Features
+
+* **editor:** turn pasted @"Title" references into mentions ([24a152b](https://github.com/Lycans-AeroDesign/Athar/commit/24a152b750b29389ce1b5cd6b61862477828e9cb))
+
+### Bug Fixes
+
+* **ui:** hide the Published status pill on article and course pages ([1127e5c](https://github.com/Lycans-AeroDesign/Athar/commit/1127e5c540387035efa5f239cfef48c02bd73113))
+
 ## [1.42.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.41.0...v1.42.0) (2026-12-06)
 
 ### Features
