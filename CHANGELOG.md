@@ -1,3 +1,9 @@
+## [1.44.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.43.0...v1.44.0) (2026-12-07)
+
+### Features
+
+* **collections:** add a share button and reorder by drag or arrow keys only ([ccd6fdc](https://github.com/Lycans-AeroDesign/Athar/commit/ccd6fdc9557c1c491f77b33428e065fd46a9a9ba))
+
 ## [1.43.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.42.0...v1.43.0) (2026-12-06)
 
 ### Features
