@@ -1,3 +1,9 @@
+## [1.47.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.46.0...v1.47.0) (2026-12-11)
+
+### Features
+
+* **whats-new:** announce the main changes since November 18 ([1d6922f](https://github.com/Lycans-AeroDesign/Athar/commit/1d6922fd0c5e9efc6e1a213e40e16edbaa921e43))
+
 ## [1.46.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.45.0...v1.46.0) (2026-12-11)
 
 ### Features
