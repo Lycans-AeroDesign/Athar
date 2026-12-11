@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState } from "react";
 
+import { ItemContextLine } from "@/components/knowledge/ItemContextLine";
 import { Icon } from "@/components/ui/Icon";
 import { Menu } from "@/components/ui/Menu";
 import { usePathname, useRouter } from "@/i18n/navigation";
@@ -320,6 +321,7 @@ export function GlobalSearch() {
                     />
                     <span className="min-w-0">
                       <span className="block font-body-md text-body-md text-on-surface truncate">{result.title}</span>
+                      <ItemContextLine category={result.category} collections={result.collection_memberships} />
                       {result.excerpt && (
                         <span className="block font-body-md text-body-md text-on-surface-variant truncate">
                           {result.excerpt}

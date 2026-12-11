@@ -422,10 +422,46 @@ class ArticleRevisionSerializer(serializers.ModelSerializer):
         fields = ["id", "title", "content", "edited_by", "created_at"]
 
 
-class ArticleListSerializer(serializers.ModelSerializer):
+class CollectionMembershipSerializer(serializers.Serializer):
+    """One collection a list/search row belongs to - see services.collection_memberships_for."""
+
+    id = serializers.UUIDField()
+    title = serializers.CharField()
+    mode = serializers.ChoiceField(choices=Collection.Mode.choices)
+
+
+class CollectionMembershipsListSerializer(serializers.ListSerializer):
+    """Looks up the whole page's collection memberships in one query
+    (services.collection_memberships_for) and hands them to each row through the
+    shared context, instead of a query per row."""
+
+    def to_representation(self, data):
+        rows = list(data.all() if hasattr(data, "all") else data)
+        request = self.context.get("request")
+        viewer = getattr(request, "user", None)
+        model_class = self.child.Meta.model
+        self.context[f"collection_memberships:{model_class.__name__}"] = services.collection_memberships_for(
+            model_class, [row.pk for row in rows], viewer
+        )
+        return super().to_representation(rows)
+
+
+class CollectionMembershipsMixin:
+    """get_collection_memberships for a `collection_memberships` SerializerMethodField: the
+    series/collections a row is part of, shown next to its title in lists. Filled in batch by
+    CollectionMembershipsListSerializer; a single (non-list) serialization gets []."""
+
+    @extend_schema_field(CollectionMembershipSerializer(many=True))
+    def get_collection_memberships(self, obj) -> list:
+        memberships = self.context.get(f"collection_memberships:{type(obj).__name__}", {})
+        return memberships.get(str(obj.pk), [])
+
+
+class ArticleListSerializer(CollectionMembershipsMixin, serializers.ModelSerializer):
     category = CategoryRefSerializer(read_only=True)
     tags = TagSerializer(many=True, read_only=True)
     author = AuthorSerializer(read_only=True)
+    collection_memberships = serializers.SerializerMethodField()
 
     class Meta:
         model = Article
@@ -442,7 +478,9 @@ class ArticleListSerializer(serializers.ModelSerializer):
             "created_at",
             "updated_at",
             "published_at",
+            "collection_memberships",
         ]
+        list_serializer_class = CollectionMembershipsListSerializer
 
 
 class ArticleDetailSerializer(
@@ -1081,10 +1119,11 @@ class FailureWriteSerializer(CreationExtrasMixin, serializers.ModelSerializer):
         ]
 
 
-class SopListSerializer(serializers.ModelSerializer):
+class SopListSerializer(CollectionMembershipsMixin, serializers.ModelSerializer):
     category = CategoryRefSerializer(read_only=True)
     tags = TagSerializer(many=True, read_only=True)
     created_by = AuthorSerializer(read_only=True)
+    collection_memberships = serializers.SerializerMethodField()
 
     class Meta:
         model = Sop
@@ -1098,7 +1137,9 @@ class SopListSerializer(serializers.ModelSerializer):
             "created_by",
             "created_at",
             "updated_at",
+            "collection_memberships",
         ]
+        list_serializer_class = CollectionMembershipsListSerializer
 
 
 class SopDetailSerializer(

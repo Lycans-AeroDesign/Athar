@@ -1,6 +1,7 @@
 import { useTranslations } from "next-intl";
 import type { ReactNode } from "react";
 
+import { ItemContextLine } from "@/components/knowledge/ItemContextLine";
 import { Icon } from "@/components/ui/Icon";
 import { Pagination } from "@/components/ui/Pagination";
 import { Link } from "@/i18n/navigation";
@@ -181,6 +182,11 @@ export function SearchResultsPanel({
                   <h3 className="font-headline-md text-headline-md text-primary mb-1">
                     {highlight(result.title, query)}
                   </h3>
+                  <ItemContextLine
+                    category={result.category}
+                    collections={result.collection_memberships}
+                    className="mb-1"
+                  />
                   {result.excerpt && (
                     <p className="font-body-md text-body-md text-on-surface-variant line-clamp-2">
                       {highlight(result.excerpt, query)}

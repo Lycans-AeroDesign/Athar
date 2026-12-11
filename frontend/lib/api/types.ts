@@ -236,6 +236,8 @@ export interface ArticleSummary {
   created_at: string;
   updated_at: string;
   published_at: string | null;
+  /** Series/collections (that the viewer can see) this article is part of - shown on list cards. */
+  collection_memberships: CollectionMembership[];
 }
 
 export interface ArticleDetail extends ArticleSummary {
@@ -325,7 +327,18 @@ export type SearchResult = {
   excerpt: string;
   /** Attached files (PDFs) whose text matched the query - untrusted names, render as text. */
   matched_files?: string[];
+  /** Articles, SOPs and documents filed under a category; null otherwise. */
+  category?: Pick<CategoryRef, "id" | "name"> | null;
+  /** Series/collections (that the viewer can see) this result is part of. */
+  collection_memberships?: CollectionMembership[];
 };
+
+/** One series/collection a list or search row belongs to (backend collection_memberships_for). */
+export interface CollectionMembership {
+  id: string;
+  title: string;
+  mode: "SERIES" | "FOLDER";
+}
 
 export interface KnowledgeRelation {
   id: string;
@@ -511,6 +524,8 @@ export interface SopSummary {
   created_by: KnowledgeAuthor | null;
   created_at: string;
   updated_at: string;
+  /** Series/collections (that the viewer can see) this SOP is part of - shown in the SOP list. */
+  collection_memberships: CollectionMembership[];
 }
 
 export interface SopDetail extends SopSummary {

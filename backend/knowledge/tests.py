@@ -5094,3 +5094,82 @@ class ShareLinkTests(KnowledgeTestCase):
         opened = self._open(token)
         self.assertEqual(opened.status_code, status.HTTP_200_OK)
         self.assertEqual((opened.data["type"], opened.data["safety_notes"]), ("sop", "Gloves"))
+
+
+class ListContextTests(KnowledgeTestCase):
+    """Search results and the article/SOP lists say which category a row is filed under and
+    which series/collections it's part of - naming only collections the viewer can see."""
+
+    def setUp(self):
+        self.mentor, self.mentor_access = self._login_with_role("ctxmentor@example.com", "Mentor")
+        self.member, self.member_access = self._login_with_role("ctxmember@example.com", "Member")
+        self.category = Category.objects.create(organization=self.organization, name="Aerodynamics", slug="aero")
+        self.sop = Sop.objects.create(organization=self.organization, title="Wing spar layup", category=self.category)
+        self.article = Article.objects.create(
+            organization=self.organization,
+            title="Wing spar theory",
+            slug="wing-spar-theory",
+            content="Body",
+            status=Article.Status.PUBLISHED,
+            published_at=timezone.now(),
+            author=self.mentor,
+        )
+        self.series = Collection.objects.create(
+            organization=self.organization, title="Wing Sizing", slug="wing-sizing", mode=Collection.Mode.SERIES
+        )
+        self.hidden = Collection.objects.create(
+            organization=self.organization,
+            title="Mentor notes",
+            slug="mentor-notes",
+            mode=Collection.Mode.FOLDER,
+            visibility="RESTRICTED",
+            created_by=self.mentor,
+        )
+        for order, item in enumerate([self.article, self.sop]):
+            CollectionItem.objects.create(collection=self.series, content=item, order=order)
+        CollectionItem.objects.create(collection=self.hidden, content=self.sop, order=0)
+
+    def _get(self, url, access, **params):
+        response = self.client.get(url, params, **self._auth(access))
+        self.assertEqual(response.status_code, status.HTTP_200_OK, response.data)
+        return response.data["results"]
+
+    def test_search_results_carry_category_and_visible_collections(self):
+        results = self._get(reverse("knowledge-search"), self.member_access, q="wing spar")
+        by_type = {result["type"]: result for result in results}
+        self.assertEqual(by_type["sop"]["category"]["name"], "Aerodynamics")
+        self.assertIsNone(by_type["article"]["category"])
+        # The RESTRICTED folder isn't named to someone who can't open it.
+        self.assertEqual(
+            by_type["sop"]["collection_memberships"],
+            [{"id": str(self.series.pk), "title": "Wing Sizing", "mode": "SERIES"}],
+        )
+        self.assertEqual([c["title"] for c in by_type["article"]["collection_memberships"]], ["Wing Sizing"])
+
+        # Its owner sees both, alphabetically.
+        results = self._get(reverse("knowledge-search"), self.mentor_access, q="wing spar", type="sop")
+        self.assertEqual([c["title"] for c in results[0]["collection_memberships"]], ["Mentor notes", "Wing Sizing"])
+
+    def test_article_and_sop_lists_carry_collections(self):
+        articles = self._get(reverse("knowledge-article-list-create"), self.member_access)
+        article = next(row for row in articles if row["id"] == str(self.article.pk))
+        self.assertEqual([c["title"] for c in article["collection_memberships"]], ["Wing Sizing"])
+
+        sops = self._get(reverse("knowledge-sop-list-create"), self.member_access)
+        sop = next(row for row in sops if row["id"] == str(self.sop.pk))
+        self.assertEqual(sop["category"]["name"], "Aerodynamics")
+        self.assertEqual([c["title"] for c in sop["collection_memberships"]], ["Wing Sizing"])
+
+    def test_list_memberships_cost_one_query_per_page(self):
+        for index in range(5):
+            sop = Sop.objects.create(organization=self.organization, title=f"Extra {index}")
+            CollectionItem.objects.create(collection=self.series, content=sop, order=index + 2)
+        self.client.credentials(HTTP_AUTHORIZATION=f"Bearer {self.member_access}")
+        with CaptureQueriesContext(connection) as few:
+            self.client.get(reverse("knowledge-sop-list-create"))
+        for index in range(5):
+            Sop.objects.create(organization=self.organization, title=f"More {index}")
+        with CaptureQueriesContext(connection) as more:
+            self.client.get(reverse("knowledge-sop-list-create"))
+        self.client.credentials()
+        self.assertEqual(len(few.captured_queries), len(more.captured_queries))

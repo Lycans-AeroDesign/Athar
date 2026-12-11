@@ -1228,6 +1228,48 @@ def collection_items_for(collection: Collection, viewer) -> list[dict]:
     ]
 
 
+def collection_memberships_by_model(ids_by_model: dict, viewer) -> dict[tuple[type, str], list[dict]]:
+    """For list/search rows: the collections each row belongs to, as {"id", "title", "mode"}
+    per collection, keyed by (model class, str(object id)). `ids_by_model` maps a model class
+    to the ids on the page; any number of types costs one query. Only collections `viewer`
+    can see are named; the rows themselves are already visibility-filtered by the caller, so
+    (unlike collections_context_for) no per-node checks or positions - just "part of X"."""
+    if viewer is None or not viewer.is_authenticated:
+        return {}
+    models_by_type_id = {}
+    match = Q(pk__in=[])
+    for model_class, object_ids in ids_by_model.items():
+        if not object_ids:
+            continue
+        content_type = ContentType.objects.get_for_model(model_class)
+        models_by_type_id[content_type.pk] = model_class
+        match |= Q(content_type=content_type, object_id__in=list(object_ids))
+    if not models_by_type_id:
+        return {}
+    visible_collections = visibility_rules.exclude_inaccessible(
+        Collection.objects.filter(organization=viewer.organization), viewer, Collection, "collection"
+    )
+    items = (
+        CollectionItem.objects.filter(match, collection__in=visible_collections)
+        .select_related("collection")
+        .order_by("collection__title")
+    )
+    memberships: dict[tuple[type, str], list[dict]] = {}
+    for item in items:
+        collection = item.collection
+        key = (models_by_type_id[item.content_type_id], str(item.object_id))
+        memberships.setdefault(key, []).append(
+            {"id": str(collection.pk), "title": collection.title, "mode": collection.mode}
+        )
+    return memberships
+
+
+def collection_memberships_for(model_class, object_ids, viewer) -> dict[str, list[dict]]:
+    """collection_memberships_by_model for one model's rows, keyed by str(object id)."""
+    by_model = collection_memberships_by_model({model_class: object_ids}, viewer)
+    return {object_id: memberships for (_model, object_id), memberships in by_model.items()}
+
+
 def collections_context_for(instance, viewer) -> list[dict]:
     """Everything a SopDetail/ArticleDetail payload needs to render its
     "Part of series / folder" banner: every visible collection the item

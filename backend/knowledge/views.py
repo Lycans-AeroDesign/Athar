@@ -269,14 +269,17 @@ class SearchView(APIView):
         responses={
             200: OpenApiResponse(
                 description=(
-                    "{'tag': {id, name} | null, 'results': [{type, id, title, excerpt, matched_files}, ...], "
+                    "{'tag': {id, name} | null, 'results': [{type, id, title, excerpt, matched_files, category, "
+                    "collection_memberships}, ...], "
                     "'has_more': bool, "
                     "'counts': {article, question, project, component, failure, sop, test, document: int}} - counts "
                     "reflect the query/tag across every type regardless of ?type=, so the UI can show "
                     "per-type totals for a filter list. ?counts=false skips them ('counts' is null) - for "
                     "dropdowns/pickers that only need results. matched_files lists up to 3 attached files "
                     "(PDFs) whose text matched ?q= and that the caller may download - empty when the match "
-                    "was only on the record's own fields."
+                    "was only on the record's own fields. category is {id, name} for articles, SOPs and "
+                    "documents filed under one (else null); collection_memberships lists the series/"
+                    "collections the caller can see that the record belongs to: [{id, title, mode}]."
                 )
             ),
             400: BAD_REQUEST,
@@ -357,6 +360,7 @@ class SearchView(APIView):
         # type(s) with more rows.
         results = []
         has_more = False
+        ids_by_model: dict = {}
 
         def collect(type_name: str, matches, title_field: str, excerpt_source, excerpt_fields) -> None:
             nonlocal has_more
@@ -365,13 +369,26 @@ class SearchView(APIView):
             # Only the columns the result needs - rows otherwise carried the full
             # markdown body plus its generated search_text/search_vector copies.
             # One extra row fetched instead of a separate .exists() for has_more.
-            page_qs = matches.order_by(*order).only("id", "updated_at", title_field, *excerpt_fields)
-            rows = list(page_qs[offset : offset + 21])
+            # Articles, SOPs and documents are filed under a knowledge Category, shown
+            # beside the title (a component's inventory category is a different thing).
+            model = matches.model
+            has_category = any(
+                field.name == "category" and field.related_model is Category for field in model._meta.concrete_fields
+            )
+            columns = ["id", "updated_at", title_field, *excerpt_fields]
+            page_qs = matches.order_by(*order)
+            if has_category:
+                page_qs = page_qs.select_related("category")
+                columns += ["category__id", "category__name"]
+            rows = list(page_qs.only(*columns)[offset : offset + 21])
             has_more = has_more or len(rows) > 20
             rows = rows[:20]
-            file_names = search.matched_file_names(type_name, [row.id for row in rows], query, request.user)
+            row_ids = [row.id for row in rows]
+            file_names = search.matched_file_names(type_name, row_ids, query, request.user)
+            ids_by_model.setdefault(model, []).extend(row_ids)
             for row in rows:
                 excerpt = excerpt_source(row) if callable(excerpt_source) else getattr(row, excerpt_source, "")
+                category = row.category if has_category else None
                 results.append(
                     {
                         "type": type_name,
@@ -379,6 +396,8 @@ class SearchView(APIView):
                         "title": getattr(row, title_field),
                         "excerpt": search.plain_text_excerpt(excerpt),
                         "matched_files": file_names.get(str(row.id), []),
+                        "category": {"id": str(category.pk), "name": category.name} if category else None,
+                        "_model": model,
                     }
                 )
 
@@ -390,6 +409,11 @@ class SearchView(APIView):
         collect("sop", sop_matches, "title", "content", ["content"])
         collect("test", test_matches, "title", lambda t: t.results or t.objective, ["results", "objective"])
         collect("document", document_matches, "title", "description", ["description"])
+
+        # Which series/collections each result is part of - one query for every type at once.
+        memberships = services.collection_memberships_by_model(ids_by_model, request.user)
+        for result in results:
+            result["collection_memberships"] = memberships.get((result.pop("_model"), result["id"]), [])
 
         return Response(
             {
@@ -513,7 +537,8 @@ class UserContributionsView(APIView):
         if handler is None:
             raise ValidationError(f"type must be one of {', '.join(handlers)}.")
         queryset, serializer_class = handler
-        return paginated_response(request, queryset, serializer_class)
+        # The request lets article/SOP rows name only the collections this viewer can see.
+        return paginated_response(request, queryset, serializer_class, context={"request": request})
 
 
 class LeaderboardView(APIView):
@@ -818,7 +843,12 @@ class ArticleListCreateView(APIView):
             queryset = queryset.filter(status=status_param)
         else:
             queryset = queryset.filter(status=status_param).filter(Q(author=request.user) | Q(pk__in=co_authored_ids))
-        return paginated_response(request, queryset.defer(*_LIST_DEFERRED_FIELDS["article"]), ArticleListSerializer)
+        return paginated_response(
+            request,
+            queryset.defer(*_LIST_DEFERRED_FIELDS["article"]),
+            ArticleListSerializer,
+            context={"request": request},  # names only the collections this viewer can see
+        )
 
     @extend_schema(
         tags=["Knowledge"],
@@ -2191,7 +2221,12 @@ class SopListCreateView(APIView):
         query = request.query_params.get("q", "").strip()
         if query:
             queryset = search.search_filter(queryset, query, "sop", user=request.user)
-        return paginated_response(request, queryset.defer(*_LIST_DEFERRED_FIELDS["sop"]), SopListSerializer)
+        return paginated_response(
+            request,
+            queryset.defer(*_LIST_DEFERRED_FIELDS["sop"]),
+            SopListSerializer,
+            context={"request": request},  # names only the collections this viewer can see
+        )
 
     @extend_schema(
         tags=["Engineering"],

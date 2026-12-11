@@ -936,6 +936,11 @@
     "statCourses": "Courses"
   },
   "knowledge": {
+    "itemContext": {
+      "category": "Category",
+      "series": "Series",
+      "collection": "Collection"
+    },
     "landing": {
       "heroTitle": "Welcome to the Knowledge Base",
       "categoriesTitle": "Browse Categories",
@@ -2131,6 +2136,10 @@
       "fixed": "Fixed"
     },
     "entries": {
+      "listContext": {
+        "title": "See where things belong",
+        "body": "Search results, article cards and the SOP list now show each item's category and any series or collection it's part of, right under its title."
+      },
       "collapsibleSideMenu": {
         "title": "Collapse the side menu",
         "body": "Use the arrow on the menu's edge to shrink it to icons and give pages more room; click the logo to bring it back. Hover the icons to peek at the full menu. Your choice is remembered on each device."

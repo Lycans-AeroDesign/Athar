@@ -1,5 +1,6 @@
 import { useTranslations } from "next-intl";
 
+import { ItemContextLine } from "@/components/knowledge/ItemContextLine";
 import { Icon } from "@/components/ui/Icon";
 import { SkeletonRegion, SkeletonText } from "@/components/ui/Skeleton";
 import { Link } from "@/i18n/navigation";
@@ -33,6 +34,7 @@ export function ArticleCard({ article }: { article: ArticleSummary }) {
           </div>
         </div>
         <h4 className="font-headline-md text-headline-md text-primary mb-1">{article.title}</h4>
+        <ItemContextLine category={article.category} collections={article.collection_memberships} className="mb-2" />
         {article.excerpt && (
           <p className="font-body-md text-body-md text-on-surface-variant line-clamp-2 mb-3">{article.excerpt}</p>
         )}

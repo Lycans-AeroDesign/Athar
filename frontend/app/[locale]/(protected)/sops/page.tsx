@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Can } from "@/components/auth/Can";
 import { SopListSkeleton } from "@/components/engineering/EngineeringSkeletons";
 import { CollectionShelf } from "@/components/knowledge/CollectionShelf";
+import { ItemContextLine } from "@/components/knowledge/ItemContextLine";
 import { ActiveFilterChip } from "@/components/ui/ActiveFilterChip";
 import { Button } from "@/components/ui/Button";
 import { Combobox } from "@/components/ui/Combobox";
@@ -164,9 +165,11 @@ export default function SopsPage() {
                   <Icon name="description" size={20} className="text-on-surface-variant shrink-0" />
                   <div className="min-w-0">
                     <h3 className="font-headline-md text-headline-md text-on-surface truncate">{sop.title}</h3>
-                    {sop.category && (
-                      <p className="font-label-caps text-label-caps text-primary uppercase">{sop.category.name}</p>
-                    )}
+                    <ItemContextLine
+                      category={sop.category}
+                      collections={sop.collection_memberships}
+                      className="mt-0.5"
+                    />
                   </div>
                 </div>
                 {sop.mandatory && (
