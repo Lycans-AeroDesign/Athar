@@ -10,6 +10,8 @@ This is Athar (أثر), an open-source, self-hosted Knowledge Management System 
 
 For contribution conventions (commit format, migrations, i18n, permission gating, security rules) see [`CONTRIBUTING.md`](CONTRIBUTING.md) — don't duplicate that guidance here.
 
+**What's new is part of shipping a feature:** whenever a change is a high-impact feature or a bug fix users would notice, add its entry to `frontend/lib/whatsNew.ts` (with `en`/`ar` text) in the same change — see `CONTRIBUTING.md` §4.7. Small polish and internal work don't get one.
+
 ## Backend (`backend/`)
 
 Django 6.1 project managed with `uv`, targeting Python 3.14 (pinned in `.python-version`). Apps: `core` (shared abstract model base classes, health check, whole-instance backup commands), `accounts` (auth, users, invitation codes), `rbac` (roles/permissions), `organization` (org settings/branding), `knowledge` (articles, Q&A, categories, tags, relations, attachments, search, and the engineering domain incl. component inventory), `training` (courses, lessons, enrollment, progress), `files` (generic auth-gated file storage), `audit` (action log), `backups` (org-scoped backup/restore via Celery), `policies` (versioned terms/privacy policies and per-user acceptance), `platform_admin` (instance-wide platform settings and the error log), `billing` (per-org annual subscriptions and payments; off unless the platform switch is on, expired orgs go read-only). New models use `core`'s base classes — see `CONTRIBUTING.md` §3.4.

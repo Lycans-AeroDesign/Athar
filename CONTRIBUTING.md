@@ -189,7 +189,7 @@ The app is routed under `app/[locale]/...` (via `next-intl`, `frontend/i18n/requ
 
 ### 4.7 "What's new" release notes
 
-User-facing changes (new features, visible improvements, bug fixes people would notice) get an entry in the in-app "What's new" pop-up. Add it at the top of `WHATS_NEW` in `frontend/lib/whatsNew.ts` (newest first, unique `id`, release `date`, `kind`, optional `href`, and `permission`/`platformAdmin` if only some users can use it), plus `whatsNew.entries.<id>.title`/`.body` in both `en.json` and `ar.json`, written for team members rather than developers. `lib/whatsNew.test.ts` fails if a translation is missing. Internal changes (CI, refactors, dependency bumps) stay out of it; `CHANGELOG.md` covers those.
+Every release that ships something users will notice must update the in-app "What's new" pop-up with its **highest-impact** changes: new features, big improvements, and bug fixes people actually ran into. It's not a changelog: group related small changes into one entry, and leave minor polish out (a release of only small tweaks may add nothing). Add each entry in the same commit/PR as the change, so it ships with the release that contains it. Add it at the top of `WHATS_NEW` in `frontend/lib/whatsNew.ts` (newest first, unique `id`, release `date`, `kind`, optional `href`, and `permission`/`platformAdmin` if only some users can use it), plus `whatsNew.entries.<id>.title`/`.body` in both `en.json` and `ar.json`, written for team members rather than developers. `lib/whatsNew.test.ts` fails if a translation is missing. Internal changes (CI, refactors, dependency bumps) stay out of it; `CHANGELOG.md` covers those.
 
 ### 4.8 Permission gating (client-side)
 
@@ -261,7 +261,7 @@ The frontend's test suite is still small (see `docs/VISION.md` §32 "Testing") �
 - [ ] **Frontend**: `npm run lint`, `npm run build`, and `npm test` pass; dark mode works; no secrets in `NEXT_PUBLIC_*`.
 - [ ] **i18n**: no hardcoded UI text — every string goes through `useTranslations`/`getTranslations`; new keys added to `en.json` (and kept in sync, even if untranslated, in every other locale file).
 - [ ] **Security** (§6): no new endpoint relies on frontend-only access control; new id-bearing routes are in the tenant-isolation matrix; no secrets committed or logged.
-- [ ] **What's new** (§4.7): user-facing changes have a `WHATS_NEW` entry with `en`/`ar` text.
+- [ ] **What's new** (§4.7): the highest-impact user-facing features and fixes have a `WHATS_NEW` entry with `en`/`ar` text.
 - [ ] **Permission gating** (§4.8): new gated UI uses `useHasPermission`/`<Can>` rather than ad hoc `user.permissions.includes(...)`; any new codename is added to `seed_rbac.py`'s catalogue and enforced server-side with `require_permission`.
 - [ ] **CI**: `ci.yml` passes (backend, frontend, docker jobs).
 

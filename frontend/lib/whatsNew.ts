@@ -12,8 +12,9 @@ import type { User } from "@/lib/api/types";
  *  3. Set `permission` (an RBAC codename) or `platformAdmin` when only some users
  *     can use the change, so everyone else isn't shown something they can't open.
  *
- * Only include what users notice: features, visible improvements and bug fixes.
- * Internal changes (CI, refactors, server tuning) stay in CHANGELOG.md.
+ * Only the highest-impact changes users notice: new features, big improvements and bug fixes
+ * people actually hit. Group related small changes into one entry rather than listing each;
+ * minor polish and internal changes (CI, refactors, server tuning) stay in CHANGELOG.md.
  */
 
 export type WhatsNewKind = "new" | "improved" | "fixed";
@@ -33,6 +34,19 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
+  { id: "collapsibleSideMenu", date: "2026-12-11", kind: "new" },
+  {
+    id: "backupDownloadLinks",
+    date: "2026-12-11",
+    kind: "improved",
+    href: "/settings/backups",
+    permission: "organization.manage",
+  },
+  { id: "collectionsUpgrade", date: "2026-12-06", kind: "improved" },
+  { id: "readingPanels", date: "2026-12-06", kind: "improved", href: "/knowledge" },
+  { id: "pasteMentions", date: "2026-12-06", kind: "improved" },
+  { id: "pdfTextSearch", date: "2026-12-04", kind: "new", href: "/knowledge/search" },
+  { id: "loginLoopFix", date: "2026-11-19", kind: "fixed" },
   { id: "orgSubscriptions", date: "2026-11-18", kind: "new", href: "/platform", platformAdmin: true },
   {
     id: "inlineDocumentPreview",

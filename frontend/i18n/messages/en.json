@@ -2131,6 +2131,34 @@
       "fixed": "Fixed"
     },
     "entries": {
+      "collapsibleSideMenu": {
+        "title": "Collapse the side menu",
+        "body": "Use the arrow on the menu's edge to shrink it to icons and give pages more room; click the logo to bring it back. Hover the icons to peek at the full menu. Your choice is remembered on each device."
+      },
+      "backupDownloadLinks": {
+        "title": "Backup downloads that don't break",
+        "body": "Backups now download through a short-lived link, so download managers and slow connections no longer cut them off. Older unencrypted backups were removed, and restoring now takes encrypted .athar files only."
+      },
+      "collectionsUpgrade": {
+        "title": "Better collections",
+        "body": "Share a collection with a button, reorder its items by dragging or with the arrow keys, add a description, and choose whether it shows under SOPs, Knowledge or both."
+      },
+      "readingPanels": {
+        "title": "Fold away reading panels",
+        "body": "On articles and SOPs, fold the table of contents and the related-content panel to give the text the full width. They slide smoothly in and out, and stay how you left them."
+      },
+      "pasteMentions": {
+        "title": "Pasted references become mentions",
+        "body": "Paste text containing @\"Title\" references into the editor and they turn into real links to that content."
+      },
+      "pdfTextSearch": {
+        "title": "Search inside PDFs",
+        "body": "Search now finds records by the text inside their attached PDF files, not only by their titles and descriptions."
+      },
+      "loginLoopFix": {
+        "title": "No more surprise log-outs",
+        "body": "Fixed a problem where a brief connection hiccup could log you out over and over."
+      },
       "orgSubscriptions": {
         "title": "Charge organizations for hosting",
         "body": "The Platform page can now track a yearly subscription for each organization: set a price, record payments, and optionally limit members or storage. It stays off until you switch it on, and organizations that already exist are never billed."
