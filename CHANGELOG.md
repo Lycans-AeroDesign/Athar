@@ -1,3 +1,9 @@
+## [1.46.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.45.0...v1.46.0) (2026-12-11)
+
+### Features
+
+* **ui:** collapsible side menu, animated side panels and styled tooltips everywhere ([87680f5](https://github.com/Lycans-AeroDesign/Athar/commit/87680f5dda4ee8e144bcc1837e8a51db0332dc4e))
+
 ## [1.45.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.44.1...v1.45.0) (2026-12-11)
 
 ### Features
