@@ -1,3 +1,9 @@
+## [1.45.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.44.1...v1.45.0) (2026-12-11)
+
+### Features
+
+* **backups:** download backups through short-lived links and drop unencrypted archives ([de6218d](https://github.com/Lycans-AeroDesign/Athar/commit/de6218d90ac25323b14ab3c7244b880f0251e818))
+
 ## [1.44.1](https://github.com/Lycans-AeroDesign/Athar/compare/v1.44.0...v1.44.1) (2026-12-11)
 
 ### Performance Improvements
