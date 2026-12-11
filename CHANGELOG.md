@@ -1,3 +1,13 @@
+## [1.48.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.47.0...v1.48.0) (2026-12-11)
+
+### Features
+
+* **knowledge:** show category and series/collections in search results and lists ([6e4cb7e](https://github.com/Lycans-AeroDesign/Athar/commit/6e4cb7e0f59654c67fcf3a9b4f71f6d3cf919444))
+
+### Bug Fixes
+
+* **knowledge:** satisfy pyrefly in list and search collection memberships ([cdbe9c0](https://github.com/Lycans-AeroDesign/Athar/commit/cdbe9c071b61e37aee928f3a2cb098f1b7613014))
+
 ## [1.47.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.46.0...v1.47.0) (2026-12-11)
 
 ### Features
