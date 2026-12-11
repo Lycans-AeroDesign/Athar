@@ -361,6 +361,7 @@ class SearchView(APIView):
         results = []
         has_more = False
         ids_by_model: dict = {}
+        result_models: list[type] = []  # parallel to `results`
 
         def collect(type_name: str, matches, title_field: str, excerpt_source, excerpt_fields) -> None:
             nonlocal has_more
@@ -397,9 +398,9 @@ class SearchView(APIView):
                         "excerpt": search.plain_text_excerpt(excerpt),
                         "matched_files": file_names.get(str(row.id), []),
                         "category": {"id": str(category.pk), "name": category.name} if category else None,
-                        "_model": model,
                     }
                 )
+                result_models.append(model)
 
         collect("article", article_matches, "title", "excerpt", ["excerpt"])
         collect("question", question_matches, "title", "body", ["body"])
@@ -412,8 +413,8 @@ class SearchView(APIView):
 
         # Which series/collections each result is part of - one query for every type at once.
         memberships = services.collection_memberships_by_model(ids_by_model, request.user)
-        for result in results:
-            result["collection_memberships"] = memberships.get((result.pop("_model"), result["id"]), [])
+        for result, model in zip(results, result_models, strict=True):
+            result["collection_memberships"] = memberships.get((model, str(result["id"])), [])
 
         return Response(
             {

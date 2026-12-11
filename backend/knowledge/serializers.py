@@ -1,3 +1,5 @@
+from typing import cast
+
 from django.contrib.contenttypes.models import ContentType
 from drf_spectacular.utils import extend_schema_field
 from rest_framework import serializers
@@ -437,12 +439,15 @@ class CollectionMembershipsListSerializer(serializers.ListSerializer):
 
     def to_representation(self, data):
         rows = list(data.all() if hasattr(data, "all") else data)
-        request = self.context.get("request")
-        viewer = getattr(request, "user", None)
-        model_class = self.child.Meta.model
-        self.context[f"collection_memberships:{model_class.__name__}"] = services.collection_memberships_for(
-            model_class, [row.pk for row in rows], viewer
-        )
+        if rows:
+            request = self.context.get("request")
+            viewer = getattr(request, "user", None)
+            model_class = type(rows[0])
+            # DRF's context is a plain dict shared with every row (typed as a read-only Mapping).
+            shared_context = cast(dict, self.context)
+            shared_context[f"collection_memberships:{model_class.__name__}"] = services.collection_memberships_for(
+                model_class, [row.pk for row in rows], viewer
+            )
         return super().to_representation(rows)
 
 
@@ -453,7 +458,9 @@ class CollectionMembershipsMixin:
 
     @extend_schema_field(CollectionMembershipSerializer(many=True))
     def get_collection_memberships(self, obj) -> list:
-        memberships = self.context.get(f"collection_memberships:{type(obj).__name__}", {})
+        # getattr: a mixin, so `context` comes from the serializer it's mixed into.
+        context = getattr(self, "context", {})
+        memberships = context.get(f"collection_memberships:{type(obj).__name__}", {})
         return memberships.get(str(obj.pk), [])
 
 
