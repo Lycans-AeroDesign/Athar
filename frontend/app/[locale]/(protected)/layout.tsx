@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import { SubscriptionBanner } from "@/components/billing/SubscriptionBanner";
 import { SideNav } from "@/components/layout/SideNav";
@@ -12,6 +12,12 @@ import { WhatsNewDialog } from "@/components/whatsNew/WhatsNewDialog";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { SubscriptionProvider } from "@/lib/billing/SubscriptionProvider";
+import { SIDENAV_COLLAPSED_KEY, usePersistentFlag } from "@/lib/usePersistentFlag";
+import { useSlideTransition } from "@/lib/useSlideTransition";
+
+// SideNav's two desktop widths (w-64 and the 72px icon rail).
+const SIDENAV_WIDTH_PX = 256;
+const SIDENAV_RAIL_WIDTH_PX = 72;
 
 export default function ProtectedLayout({ children }: { children: React.ReactNode }) {
   const { user, isLoading } = useAuth();
@@ -24,6 +30,20 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
   // one-shot start timer) on every unrelated re-render of this layout.
   const openMobileNav = useCallback(() => setMobileNavOpen(true), []);
   const closeMobileNav = useCallback(() => setMobileNavOpen(false), []);
+  // Desktop only: the side menu collapsed to an icon rail, remembered per device.
+  const [navCollapsed, setNavCollapsed] = usePersistentFlag(SIDENAV_COLLAPSED_KEY);
+  // The page column switches to its new margin in one layout pass and slides into place
+  // (lib/useSlideTransition.ts), rather than animating the margin and re-laying-out the whole
+  // page every frame - which stuttered on heavy pages.
+  const pageColumn = useRef<HTMLDivElement>(null);
+  const prepareSlide = useSlideTransition(pageColumn, navCollapsed);
+  function handleNavCollapsedChange(next: boolean) {
+    // Collapsing moves the column's start edge back by the difference, so it starts shifted
+    // toward the end by that much; expanding is the reverse.
+    const delta = SIDENAV_WIDTH_PX - SIDENAV_RAIL_WIDTH_PX;
+    prepareSlide(next ? delta : -delta);
+    setNavCollapsed(next);
+  }
   // Below lg, SideNav is an off-canvas drawer (see SideNav.tsx) - close it on
   // every navigation so it doesn't stay open over the new page. Reset during
   // render (React's documented pattern for "adjust state when a prop
@@ -64,9 +84,17 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
         <div className="bg-background text-on-background flex h-dvh overflow-hidden">
           <ProductTourAutostart openMobileNav={openMobileNav} closeMobileNav={closeMobileNav} />
           <WhatsNewDialog />
-          <SideNav open={mobileNavOpen} onClose={closeMobileNav} />
-          <div className="flex-1 flex flex-col lg:ms-64 overflow-hidden bg-background">
-            <TopBar onOpenMenu={openMobileNav} onCloseMenu={closeMobileNav} />
+          <SideNav
+            open={mobileNavOpen}
+            onClose={closeMobileNav}
+            collapsed={navCollapsed}
+            onCollapsedChange={handleNavCollapsedChange}
+          />
+          <div
+            ref={pageColumn}
+            className={`flex-1 flex flex-col overflow-hidden bg-background ${navCollapsed ? "lg:ms-[72px]" : "lg:ms-64"}`}
+          >
+            <TopBar onOpenMenu={openMobileNav} onCloseMenu={closeMobileNav} navCollapsed={navCollapsed} />
             {/* relative: the containing block for absolutely positioned
                 descendants with no positioned parent of their own (KaTeX's
                 hidden MathML, GFM footnotes' sr-only heading). Without it they

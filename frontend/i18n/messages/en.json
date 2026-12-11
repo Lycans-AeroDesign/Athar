@@ -260,6 +260,8 @@
   "nav": {
     "platform": "Platform",
     "tagline": "Engineering Knowledge System",
+    "collapseMenu": "Collapse menu",
+    "expandMenu": "Expand menu",
     "dashboard": "Dashboard",
     "knowledge": "Knowledge",
     "bookmarks": "Bookmarks",
@@ -333,12 +335,16 @@
     "nav-trainingDescription": "Structured courses to onboard new members and build skills - browse what's published, track your progress, or author a course if you manage training content.",
     "nav-bookmarksTitle": "Bookmarks",
     "nav-bookmarksDescription": "Save anything you want to find again quickly - it'll show up here.",
+    "nav-trashTitle": "Trash",
+    "nav-trashDescription": "Deleted items wait here for a while before they're removed for good, so you can restore anything deleted by mistake.",
     "global-searchTitle": "Search everything",
     "global-searchDescription": "Find any article, question, project, component, failure, SOP, test, or document from anywhere in the app.",
     "account-menuTitle": "Your account",
     "account-menuDescription": "Update your profile, switch theme/language, or replay this tour anytime from here.",
     "nav-settingsTitle": "Settings",
-    "nav-settingsDescription": "Organization configuration, roles and permissions, member management, and backups live here (visible options depend on your role)."
+    "nav-settingsDescription": "Organization configuration, roles and permissions, member management, and backups live here (visible options depend on your role).",
+    "nav-helpTitle": "Help",
+    "nav-helpDescription": "Guides for every part of the system. To see this tour again, choose \"Take a tour\" in your account menu."
   },
   "dashboard": {
     "welcome": "Welcome",

@@ -12,6 +12,7 @@ import { INPUT_CLASS } from "@/components/ui/inputStyles";
 import { LoadError } from "@/components/ui/LoadError";
 import { Modal } from "@/components/ui/Modal";
 import { SettingsListSkeleton } from "@/components/ui/Skeleton";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { getPathname } from "@/i18n/navigation";
 import { createInvitationCode, getInvitationCodes, revokeInvitationCode } from "@/lib/api/invitations";
 import type { InvitationCode } from "@/lib/api/types";
@@ -142,15 +143,16 @@ export function InvitationsSettingsForm() {
                   </div>
                   <div className="flex items-center gap-3 shrink-0">
                     {isActive && (
-                      <button
-                        type="button"
-                        onClick={() => handleCopyLink(code)}
-                        aria-label={t("copyLink")}
-                        title={t("copyLink")}
-                        className="text-on-surface-variant hover:text-primary transition-colors"
-                      >
-                        <Icon name={copiedId === code.id ? "check" : "content_copy"} size={18} />
-                      </button>
+                      <Tooltip content={t("copyLink")}>
+                        <button
+                          type="button"
+                          onClick={() => handleCopyLink(code)}
+                          aria-label={t("copyLink")}
+                          className="text-on-surface-variant hover:text-primary transition-colors"
+                        >
+                          <Icon name={copiedId === code.id ? "check" : "content_copy"} size={18} />
+                        </button>
+                      </Tooltip>
                     )}
                     {isActive && !code.revoked_at && (
                       <button

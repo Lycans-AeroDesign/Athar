@@ -15,6 +15,7 @@ import rehypeKatex from "rehype-katex";
 import remarkGfm from "remark-gfm";
 import remarkMath from "remark-math";
 
+import { Tooltip } from "@/components/ui/Tooltip";
 import { Link } from "@/i18n/navigation";
 import { downloadFile } from "@/lib/api/files";
 import { RELATABLE_ICON } from "@/lib/knowledgeTypes";
@@ -76,16 +77,17 @@ function CodeBlock({ children }: { children?: ReactNode }) {
     <div className="rounded-xl border border-outline-variant overflow-hidden mb-4">
       <div className="flex items-center justify-between px-3 py-1.5 bg-surface-container-high border-b border-outline-variant">
         <span className="font-mono-sm text-mono-sm text-on-surface-variant uppercase">{language ?? "code"}</span>
-        <button
-          type="button"
-          onClick={handleCopy}
-          aria-label={copied ? t("copied") : t("copyCode")}
-          title={copied ? t("copied") : t("copyCode")}
-          className="flex items-center gap-1.5 text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <Icon name={copied ? "check" : "content_copy"} size={16} />
-          {copied && <span className="font-label-caps text-label-caps uppercase">{t("copied")}</span>}
-        </button>
+        <Tooltip content={copied ? t("copied") : t("copyCode")}>
+          <button
+            type="button"
+            onClick={handleCopy}
+            aria-label={copied ? t("copied") : t("copyCode")}
+            className="flex items-center gap-1.5 text-on-surface-variant hover:text-on-surface transition-colors"
+          >
+            <Icon name={copied ? "check" : "content_copy"} size={16} />
+            {copied && <span className="font-label-caps text-label-caps uppercase">{t("copied")}</span>}
+          </button>
+        </Tooltip>
       </div>
       <pre className="bg-surface-container-low p-4 overflow-x-auto overflow-y-hidden font-mono-sm text-mono-sm text-on-surface-variant [&>code]:bg-transparent [&>code]:p-0 [&>code]:text-on-surface">
         {children}
@@ -149,30 +151,32 @@ function ImageRenderer({ src, alt }: { src?: string | Blob; alt?: string }) {
   return (
     <>
       <span className="group relative inline-block max-w-full">
-        <button
-          type="button"
-          onClick={() => setZoomed(true)}
-          aria-label={t("zoomImage")}
-          title={t("zoomImage")}
-          className="inline-block max-w-full align-top cursor-zoom-in rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
-        >
-          {renderImage("rounded-lg max-w-full")}
-        </button>
-        {handleCrop && (
+        <Tooltip content={t("zoomImage")}>
           <button
             type="button"
-            onClick={(e) => {
-              e.stopPropagation();
-              e.preventDefault();
-              handleCrop();
-            }}
-            aria-label={t("cropImage")}
-            title={t("cropImage")}
-            className="absolute top-2 end-2 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-inverse-surface/80 hover:bg-inverse-surface text-inverse-on-surface text-label-sm font-label-sm shadow-md transition-opacity opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
+            onClick={() => setZoomed(true)}
+            aria-label={t("zoomImage")}
+            className="inline-block max-w-full align-top cursor-zoom-in rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
           >
-            <Icon name="crop" size={14} />
-            <span>{t("crop")}</span>
+            {renderImage("rounded-lg max-w-full")}
           </button>
+        </Tooltip>
+        {handleCrop && (
+          <Tooltip content={t("cropImage")}>
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                e.preventDefault();
+                handleCrop();
+              }}
+              aria-label={t("cropImage")}
+              className="absolute top-2 end-2 z-10 flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-inverse-surface/80 hover:bg-inverse-surface text-inverse-on-surface text-label-sm font-label-sm shadow-md transition-opacity opacity-90 sm:opacity-0 sm:group-hover:opacity-100 focus-visible:opacity-100"
+            >
+              <Icon name="crop" size={14} />
+              <span>{t("crop")}</span>
+            </button>
+          </Tooltip>
         )}
       </span>
       <ImageLightbox open={zoomed} onOpenChange={setZoomed} caption={caption} onCrop={handleCrop}>
@@ -311,15 +315,16 @@ function Heading({ level, children }: { level: 1 | 2 | 3; children?: ReactNode }
     <Tag id={id || undefined} className={`group ${HEADING_CLASSES[level]}`}>
       {children}
       {id && (
-        <a
-          href={`#${id}`}
-          onClick={handleCopyLink}
-          aria-label={copied ? t("linkCopied") : t("copySectionLink")}
-          title={copied ? t("linkCopied") : t("copySectionLink")}
-          className="ms-2 inline-flex align-middle text-on-surface-variant hover:text-primary opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
-        >
-          <Icon name={copied ? "check" : "link"} size={16} />
-        </a>
+        <Tooltip content={copied ? t("linkCopied") : t("copySectionLink")}>
+          <a
+            href={`#${id}`}
+            onClick={handleCopyLink}
+            aria-label={copied ? t("linkCopied") : t("copySectionLink")}
+            className="ms-2 inline-flex align-middle text-on-surface-variant hover:text-primary opacity-0 group-hover:opacity-100 focus-visible:opacity-100 transition-opacity"
+          >
+            <Icon name={copied ? "check" : "link"} size={16} />
+          </a>
+        </Tooltip>
       )}
     </Tag>
   );

@@ -17,13 +17,16 @@ export const TOUR_STEP_IDS = [
   "nav-documents",
   "nav-training",
   "nav-bookmarks",
+  "nav-trash",
   "global-search",
   "account-menu",
   "nav-settings",
+  "nav-help",
 ] as const;
 
 // Ids in this range live in SideNav, an off-canvas drawer below `lg` that the tour must open
-// itself or the popover points at nothing. TopBar's ids are always on-screen, hence the "nav-"
+// itself or the popover points at nothing. At `lg`+ with the menu collapsed to icons, the same
+// "open" shows SideNav's hover preview, so the steps point at labelled items. TopBar's ids are always on-screen, hence the "nav-"
 // prefix convention.
 function needsMobileDrawer(step: DriveStep): boolean {
   return typeof step.element === "string" && /data-tour="nav-/.test(step.element);

@@ -1,6 +1,7 @@
 import { forwardRef, type ButtonHTMLAttributes } from "react";
 
 import { Icon } from "./Icon";
+import { Tooltip } from "./Tooltip";
 
 type Variant = "secondary" | "danger" | "ghost";
 
@@ -20,23 +21,23 @@ interface IconButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 // A compact, square counterpart to Button - for toolbars where a labeled
 // button would take too much space (e.g. the article/question detail page's
 // edit/archive/delete row next to ShareButton). aria-label is required since
-// there's no visible text; it also fills the native `title` tooltip (shown
-// on hover) unless a caller passes its own `title` - same pairing
-// MarkdownEditor.tsx's toolbar buttons already use, just centralized here so
-// every icon-only button gets a hover label for free.
+// there's no visible text; it also fills the hover Tooltip unless a caller
+// passes its own `title` (which becomes the tooltip, not a native title) -
+// centralized here so every icon-only button gets a hover label for free.
 export const IconButton = forwardRef<HTMLButtonElement, IconButtonProps>(function IconButton(
   { icon, variant = "ghost", size = 18, className, title, ...props },
   ref,
 ) {
   return (
-    <button
-      ref={ref}
-      type="button"
-      title={title ?? props["aria-label"]}
-      className={`inline-flex items-center justify-center p-2 rounded-lg transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${className ?? ""}`}
-      {...props}
-    >
-      <Icon name={icon} size={size} />
-    </button>
+    <Tooltip content={title ?? props["aria-label"]} disabled={props.disabled}>
+      <button
+        ref={ref}
+        type="button"
+        className={`inline-flex items-center justify-center p-2 rounded-lg transition-colors duration-150 focus:outline-none focus:ring-2 focus:ring-offset-2 disabled:opacity-60 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${className ?? ""}`}
+        {...props}
+      >
+        <Icon name={icon} size={size} />
+      </button>
+    </Tooltip>
   );
 });

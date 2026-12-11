@@ -5,6 +5,7 @@ import { useState } from "react";
 
 import { RelationPickerModal, RelationTypeModal } from "@/components/knowledge/RelationPicker";
 import { Icon } from "@/components/ui/Icon";
+import { Tooltip } from "@/components/ui/Tooltip";
 import type { CreationRelationInput, RelatableType } from "@/lib/api/types";
 import { RELATABLE_ICON as ICON_BY_TYPE } from "@/lib/knowledgeTypes";
 
@@ -71,24 +72,26 @@ export function PendingRelations({ sourceType, value, onChange }: PendingRelatio
                   </span>
                 )}
               </span>
-              <button
-                type="button"
-                onClick={() => setEditingIndex(index)}
-                aria-label={t("changeTypeButton")}
-                title={t("changeTypeButton")}
-                className="p-1 rounded text-on-surface-variant hover:text-primary transition-colors"
-              >
-                <Icon name="edit" size={14} />
-              </button>
-              <button
-                type="button"
-                onClick={() => onChange(value.filter((_, i) => i !== index))}
-                aria-label={t("removeButton")}
-                title={t("removeButton")}
-                className="p-1 rounded text-on-surface-variant hover:text-error transition-colors"
-              >
-                <Icon name="delete" size={14} />
-              </button>
+              <Tooltip content={t("changeTypeButton")}>
+                <button
+                  type="button"
+                  onClick={() => setEditingIndex(index)}
+                  aria-label={t("changeTypeButton")}
+                  className="p-1 rounded text-on-surface-variant hover:text-primary transition-colors"
+                >
+                  <Icon name="edit" size={14} />
+                </button>
+              </Tooltip>
+              <Tooltip content={t("removeButton")}>
+                <button
+                  type="button"
+                  onClick={() => onChange(value.filter((_, i) => i !== index))}
+                  aria-label={t("removeButton")}
+                  className="p-1 rounded text-on-surface-variant hover:text-error transition-colors"
+                >
+                  <Icon name="delete" size={14} />
+                </button>
+              </Tooltip>
             </li>
           ))}
         </ul>

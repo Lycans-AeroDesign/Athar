@@ -3,6 +3,7 @@
 import { useTranslations } from "next-intl";
 
 import { Avatar } from "@/components/ui/Avatar";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { Link } from "@/i18n/navigation";
 import type { KnowledgeAuthor } from "@/lib/api/types";
 import { formatPersonName } from "@/lib/format";
@@ -27,14 +28,11 @@ export function ContributorsRow({ contributors }: ContributorsRowProps) {
       </span>
       <div className="flex items-center gap-1.5 flex-wrap">
         {contributors.map((person) => (
-          <Link
-            key={person.id}
-            href={`/users/${person.id}`}
-            title={formatPersonName(person) ?? undefined}
-            className="hover:opacity-80 transition-opacity"
-          >
-            <Avatar person={person} size="sm" />
-          </Link>
+          <Tooltip key={person.id} content={formatPersonName(person) ?? undefined}>
+            <Link href={`/users/${person.id}`} className="hover:opacity-80 transition-opacity">
+              <Avatar person={person} size="sm" />
+            </Link>
+          </Tooltip>
         ))}
       </div>
     </div>

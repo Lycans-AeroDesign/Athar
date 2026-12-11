@@ -88,6 +88,7 @@ import {
   OctagonAlert,
   Package,
   PanelLeftClose,
+  PanelLeftOpen,
   PanelRightClose,
   Paperclip,
   Pencil,
@@ -224,6 +225,7 @@ const ICONS: Record<string, LucideIcon> = {
   link: Link2,
   link_off: Unlink,
   left_panel_close: PanelLeftClose,
+  left_panel_open: PanelLeftOpen,
   list: List,
   local_library: Library,
   local_shipping: Truck,
@@ -299,6 +301,7 @@ const DIRECTIONAL_ICONS = new Set([
   "chevron_right",
   "send",
   "left_panel_close",
+  "left_panel_open",
   "right_panel_close",
 ]);
 

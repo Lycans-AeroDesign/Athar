@@ -4,6 +4,7 @@ import * as Popover from "@radix-ui/react-popover";
 import { useTranslations } from "next-intl";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
+import { Tooltip } from "@/components/ui/Tooltip";
 import { Link } from "@/i18n/navigation";
 import { updateMe } from "@/lib/api/accounts";
 import { apiFetch } from "@/lib/api/client";
@@ -185,16 +186,11 @@ function ToolButton({
   disabled: boolean;
 }) {
   return (
-    <button
-      type="button"
-      onClick={onClick}
-      disabled={disabled}
-      aria-label={tooltip}
-      title={tooltip}
-      className={TOOLBAR_BUTTON_CLASS}
-    >
-      <Icon name={icon} size={18} />
-    </button>
+    <Tooltip content={tooltip} disabled={disabled}>
+      <button type="button" onClick={onClick} disabled={disabled} aria-label={tooltip} className={TOOLBAR_BUTTON_CLASS}>
+        <Icon name={icon} size={18} />
+      </button>
+    </Tooltip>
   );
 }
 
@@ -998,33 +994,37 @@ export function MarkdownEditor({
             disabled={tab === "preview"}
           />
           <Popover.Root open={cropMenuOpen} onOpenChange={setCropMenuOpen}>
-            <Popover.Trigger asChild>
-              <button
-                type="button"
-                disabled={imagesInDoc.length === 0 || isFetchingCrop}
-                aria-label={t("cropImageTooltip")}
-                title={imagesInDoc.length === 0 ? t("noImagesToCrop") : t("cropImageTooltip")}
-                onClick={(e) => {
-                  const atCursor =
-                    tab === "edit" && textareaRef.current
-                      ? findImageAtCursor(value, textareaRef.current.selectionStart)
-                      : null;
-                  if (atCursor) {
-                    e.preventDefault();
-                    void cropExistingImage(atCursor.url, atCursor.alt);
-                    return;
-                  }
-                  if (imagesInDoc.length === 1) {
-                    e.preventDefault();
-                    void cropExistingImage(imagesInDoc[0].url, imagesInDoc[0].alt);
-                    return;
-                  }
-                }}
-                className={TOOLBAR_BUTTON_CLASS}
-              >
-                <Icon name="crop" size={18} />
-              </button>
-            </Popover.Trigger>
+            <Tooltip
+              content={imagesInDoc.length === 0 ? t("noImagesToCrop") : t("cropImageTooltip")}
+              disabled={imagesInDoc.length === 0 || isFetchingCrop}
+            >
+              <Popover.Trigger asChild>
+                <button
+                  type="button"
+                  disabled={imagesInDoc.length === 0 || isFetchingCrop}
+                  aria-label={t("cropImageTooltip")}
+                  onClick={(e) => {
+                    const atCursor =
+                      tab === "edit" && textareaRef.current
+                        ? findImageAtCursor(value, textareaRef.current.selectionStart)
+                        : null;
+                    if (atCursor) {
+                      e.preventDefault();
+                      void cropExistingImage(atCursor.url, atCursor.alt);
+                      return;
+                    }
+                    if (imagesInDoc.length === 1) {
+                      e.preventDefault();
+                      void cropExistingImage(imagesInDoc[0].url, imagesInDoc[0].alt);
+                      return;
+                    }
+                  }}
+                  className={TOOLBAR_BUTTON_CLASS}
+                >
+                  <Icon name="crop" size={18} />
+                </button>
+              </Popover.Trigger>
+            </Tooltip>
             {imagesInDoc.length > 1 && (
               <Popover.Portal>
                 <Popover.Content
@@ -1065,17 +1065,18 @@ export function MarkdownEditor({
             disabled={tab === "preview"}
           />
           <Popover.Root open={calloutMenuOpen} onOpenChange={setCalloutMenuOpen}>
-            <Popover.Trigger asChild>
-              <button
-                type="button"
-                disabled={tab === "preview"}
-                aria-label={t("calloutTooltip")}
-                title={t("calloutTooltip")}
-                className={TOOLBAR_BUTTON_CLASS}
-              >
-                <Icon name="feedback" size={18} />
-              </button>
-            </Popover.Trigger>
+            <Tooltip content={t("calloutTooltip")} disabled={tab === "preview"}>
+              <Popover.Trigger asChild>
+                <button
+                  type="button"
+                  disabled={tab === "preview"}
+                  aria-label={t("calloutTooltip")}
+                  className={TOOLBAR_BUTTON_CLASS}
+                >
+                  <Icon name="feedback" size={18} />
+                </button>
+              </Popover.Trigger>
+            </Tooltip>
             <Popover.Portal>
               <Popover.Content
                 align="start"
@@ -1118,16 +1119,13 @@ export function MarkdownEditor({
           />
           <ToolbarSeparator />
           <Popover.Root open={helpOpen} onOpenChange={setHelpOpen}>
-            <Popover.Trigger asChild>
-              <button
-                type="button"
-                aria-label={t("helpTooltip")}
-                title={t("helpTooltip")}
-                className={TOOLBAR_BUTTON_CLASS}
-              >
-                <Icon name="help" size={18} />
-              </button>
-            </Popover.Trigger>
+            <Tooltip content={t("helpTooltip")}>
+              <Popover.Trigger asChild>
+                <button type="button" aria-label={t("helpTooltip")} className={TOOLBAR_BUTTON_CLASS}>
+                  <Icon name="help" size={18} />
+                </button>
+              </Popover.Trigger>
+            </Tooltip>
             <Popover.Portal>
               <Popover.Content
                 align="start"
@@ -1221,15 +1219,16 @@ export function MarkdownEditor({
               titles: unmatchedReferences.map((reference) => `"${reference}"`).join(", "),
             })}
           </span>
-          <button
-            type="button"
-            onClick={() => setUnmatchedReferences([])}
-            aria-label={t("referencesDismiss")}
-            title={t("referencesDismiss")}
-            className="shrink-0 text-on-surface-variant hover:text-on-surface transition-colors"
-          >
-            <Icon name="close" size={16} />
-          </button>
+          <Tooltip content={t("referencesDismiss")}>
+            <button
+              type="button"
+              onClick={() => setUnmatchedReferences([])}
+              aria-label={t("referencesDismiss")}
+              className="shrink-0 text-on-surface-variant hover:text-on-surface transition-colors"
+            >
+              <Icon name="close" size={16} />
+            </button>
+          </Tooltip>
         </div>
       )}
       {relationError && (

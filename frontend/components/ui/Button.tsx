@@ -1,5 +1,7 @@
 import { forwardRef, type ButtonHTMLAttributes } from "react";
 
+import { Tooltip } from "./Tooltip";
+
 type Variant = "primary" | "secondary" | "danger" | "ghost";
 type Size = "sm" | "md" | "lg";
 
@@ -32,26 +34,40 @@ interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
 }
 
 export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button(
-  { variant = "primary", size = "md", focusRing = true, loading = false, className, disabled, children, ...props },
+  {
+    variant = "primary",
+    size = "md",
+    focusRing = true,
+    loading = false,
+    className,
+    disabled,
+    title,
+    children,
+    ...props
+  },
   ref,
 ) {
+  // `title` is shown as a Tooltip, not the browser's native label (works on a disabled button too,
+  // e.g. "read-only" explanations).
   return (
-    <button
-      ref={ref}
-      disabled={disabled || loading}
-      aria-busy={loading || undefined}
-      className={`inline-flex items-center justify-center gap-1 rounded-lg font-label-caps uppercase transition-colors duration-150 focus:outline-none ${
-        focusRing ? "focus:ring-2 focus:ring-offset-2" : "focus-visible:ring-2 focus-visible:ring-offset-2"
-      } disabled:opacity-60 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className ?? ""}`}
-      {...props}
-    >
-      {loading && (
-        <span
-          aria-hidden
-          className="h-3.5 w-3.5 shrink-0 rounded-full border-2 border-current border-t-transparent animate-spin"
-        />
-      )}
-      {children}
-    </button>
+    <Tooltip content={title} disabled={disabled || loading}>
+      <button
+        ref={ref}
+        disabled={disabled || loading}
+        aria-busy={loading || undefined}
+        className={`inline-flex items-center justify-center gap-1 rounded-lg font-label-caps uppercase transition-colors duration-150 focus:outline-none ${
+          focusRing ? "focus:ring-2 focus:ring-offset-2" : "focus-visible:ring-2 focus-visible:ring-offset-2"
+        } disabled:opacity-60 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className ?? ""}`}
+        {...props}
+      >
+        {loading && (
+          <span
+            aria-hidden
+            className="h-3.5 w-3.5 shrink-0 rounded-full border-2 border-current border-t-transparent animate-spin"
+          />
+        )}
+        {children}
+      </button>
+    </Tooltip>
   );
 });

@@ -232,29 +232,30 @@ export default function CollectionPage() {
                 }`}
               >
                 {canManage && (
-                  <button
-                    type="button"
-                    aria-label={t("item.dragHandle")}
-                    title={t("item.dragHandle")}
-                    data-drag-handle={item.id}
-                    onPointerDown={() => setDragReadyId(item.id)}
-                    onPointerUp={() => setDragReadyId(null)}
-                    // Keyboard reordering (and the fallback where native drag
-                    // and drop isn't available, e.g. most phones): with the
-                    // handle focused, ArrowUp/ArrowDown move the item one step
-                    // and focus follows it to its new position.
-                    onKeyDown={(e) => {
-                      if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
-                      e.preventDefault();
-                      if (isWorking) return;
-                      void handleReorder(index, index + (e.key === "ArrowUp" ? -1 : 1)).then(() =>
-                        document.querySelector<HTMLElement>(`[data-drag-handle="${item.id}"]`)?.focus(),
-                      );
-                    }}
-                    className="shrink-0 p-1 -m-1 cursor-grab text-on-surface-variant hover:text-on-surface transition-colors"
-                  >
-                    <Icon name="drag_handle" size={18} />
-                  </button>
+                  <Tooltip content={t("item.dragHandle")}>
+                    <button
+                      type="button"
+                      aria-label={t("item.dragHandle")}
+                      data-drag-handle={item.id}
+                      onPointerDown={() => setDragReadyId(item.id)}
+                      onPointerUp={() => setDragReadyId(null)}
+                      // Keyboard reordering (and the fallback where native drag
+                      // and drop isn't available, e.g. most phones): with the
+                      // handle focused, ArrowUp/ArrowDown move the item one step
+                      // and focus follows it to its new position.
+                      onKeyDown={(e) => {
+                        if (e.key !== "ArrowUp" && e.key !== "ArrowDown") return;
+                        e.preventDefault();
+                        if (isWorking) return;
+                        void handleReorder(index, index + (e.key === "ArrowUp" ? -1 : 1)).then(() =>
+                          document.querySelector<HTMLElement>(`[data-drag-handle="${item.id}"]`)?.focus(),
+                        );
+                      }}
+                      className="shrink-0 p-1 -m-1 cursor-grab text-on-surface-variant hover:text-on-surface transition-colors"
+                    >
+                      <Icon name="drag_handle" size={18} />
+                    </button>
+                  </Tooltip>
                 )}
                 <span className="shrink-0 w-8 h-8 flex items-center justify-center bg-surface-container-high text-on-surface-variant rounded-full font-headline-sm font-normal text-headline-sm">
                   {index + 1}

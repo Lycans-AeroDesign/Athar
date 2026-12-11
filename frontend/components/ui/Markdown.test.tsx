@@ -22,6 +22,12 @@ vi.mock("@/i18n/navigation", () => ({
   ),
 }));
 
+// jsdom treats every focus as keyboard focus (:focus-visible), so the lightbox focusing its first
+// button would open a real tooltip, whose positioning never settles without a layout engine.
+vi.mock("@/components/ui/Tooltip", () => ({
+  Tooltip: ({ children }: { children: React.ReactNode }) => children,
+}));
+
 function renderMarkdown(content: string) {
   return render(
     <NextIntlClientProvider locale="en" messages={messages}>

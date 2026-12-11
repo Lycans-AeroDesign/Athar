@@ -1,3 +1,4 @@
+import { Tooltip } from "@/components/ui/Tooltip";
 import { Link } from "@/i18n/navigation";
 import type { Tag } from "@/lib/api/types";
 
@@ -7,12 +8,13 @@ import type { Tag } from "@/lib/api/types";
  * that renders a content type's tags, so they all navigate the same way. */
 export function TagChip({ tag }: { tag: Tag }) {
   return (
-    <Link
-      href={`/knowledge/tags/${tag.id}`}
-      title={`#${tag.name}`}
-      className="inline-block max-w-full truncate align-middle px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-caps text-label-caps uppercase border border-outline-variant hover:border-primary hover:text-primary transition-colors"
-    >
-      #{tag.name}
-    </Link>
+    <Tooltip content={`#${tag.name}`}>
+      <Link
+        href={`/knowledge/tags/${tag.id}`}
+        className="inline-block max-w-full truncate align-middle px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-caps text-label-caps uppercase border border-outline-variant hover:border-primary hover:text-primary transition-colors"
+      >
+        #{tag.name}
+      </Link>
+    </Tooltip>
   );
 }

@@ -37,3 +37,5 @@ export function usePersistentFlag(storageKey: string, defaultValue = false): [bo
 /** Shared keys, so a panel's collapsed state follows the reader from page to page. */
 export const TOC_COLLAPSED_KEY = "athar.toc.collapsed";
 export const RELATED_COLLAPSED_KEY = "athar.related.collapsed";
+/** Whether the desktop side menu is collapsed to an icon rail (components/layout/SideNav.tsx). */
+export const SIDENAV_COLLAPSED_KEY = "athar.sidenav.collapsed";

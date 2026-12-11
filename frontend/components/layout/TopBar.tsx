@@ -25,9 +25,11 @@ interface TopBarProps {
   /** Closes that same drawer - needed here too so a manual tour replay (below) can
    * close it again once the tour walks past the sidebar steps. */
   onCloseMenu: () => void;
+  /** The desktop side menu is collapsed: its brand name then sits at the start of this bar. */
+  navCollapsed?: boolean;
 }
 
-export function TopBar({ onOpenMenu, onCloseMenu }: TopBarProps) {
+export function TopBar({ onOpenMenu, onCloseMenu, navCollapsed = false }: TopBarProps) {
   const { user, logout, updateUser } = useAuth();
   const { theme, setTheme } = useTheme();
   const { settings } = useOrganization();
@@ -70,6 +72,10 @@ export function TopBar({ onOpenMenu, onCloseMenu }: TopBarProps) {
       >
         <Icon name="menu" />
       </button>
+
+      {/* Holds the space for the collapsed side menu's brand name, which SideNav draws over the
+          start of this bar - the same width as the name's box there (w-[148px]). */}
+      {navCollapsed && <span aria-hidden="true" className="hidden lg:block shrink-0 w-[148px] me-2" />}
 
       <div className="flex-1 flex items-center max-w-2xl" data-tour="global-search">
         <GlobalSearch />

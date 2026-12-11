@@ -7,6 +7,7 @@ import { RelationPickerModal, RelationTypeModal } from "@/components/knowledge/R
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { Link } from "@/i18n/navigation";
 import { createRelation, deleteRelation, getRelations, updateRelation } from "@/lib/api/knowledge";
 import type { KnowledgeRelation, RelatableType, SearchResult } from "@/lib/api/types";
@@ -129,31 +130,32 @@ export function RelatedContent({
     // Desktop: a narrow rail with the count. Mobile (panel sits under the
     // body, full width): a one-line bar that expands in place.
     return (
-      <aside className="w-full lg:w-auto shrink-0 lg:sticky lg:top-6 self-start">
-        <button
-          type="button"
-          onClick={() => setCollapsed(false)}
-          aria-expanded={false}
-          aria-label={t("expandPanel")}
-          title={t("expandPanel")}
-          className="flex w-full lg:w-auto lg:flex-col items-center gap-2 p-3 bg-surface-container-low border border-outline-variant rounded-xl text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors"
-        >
-          <Icon name="hub" size={18} />
-          <span className="lg:hidden font-label-caps text-label-caps uppercase tracking-wide flex-1 text-start">
-            {t("title")}
-          </span>
-          {relations.length > 0 && (
-            <span className="min-w-5 px-1.5 rounded-full bg-primary-container text-on-primary-container font-label-caps text-label-caps text-center">
-              {relations.length}
+      <aside className="w-full lg:w-auto shrink-0 lg:sticky lg:top-6 self-start animate-panel-in-end">
+        <Tooltip content={t("expandPanel")}>
+          <button
+            type="button"
+            onClick={() => setCollapsed(false)}
+            aria-expanded={false}
+            aria-label={t("expandPanel")}
+            className="flex w-full lg:w-auto lg:flex-col items-center gap-2 p-3 bg-surface-container-low border border-outline-variant rounded-xl text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors"
+          >
+            <Icon name="hub" size={18} />
+            <span className="lg:hidden font-label-caps text-label-caps uppercase tracking-wide flex-1 text-start">
+              {t("title")}
             </span>
-          )}
-        </button>
+            {relations.length > 0 && (
+              <span className="min-w-5 px-1.5 rounded-full bg-primary-container text-on-primary-container font-label-caps text-label-caps text-center">
+                {relations.length}
+              </span>
+            )}
+          </button>
+        </Tooltip>
       </aside>
     );
   }
 
   return (
-    <aside className="w-full lg:w-80 shrink-0 bg-surface-container-low border border-outline-variant rounded-xl lg:sticky lg:top-6 self-start">
+    <aside className="w-full lg:w-80 shrink-0 animate-panel-in-end bg-surface-container-low border border-outline-variant rounded-xl lg:sticky lg:top-6 self-start">
       <div className="flex items-center justify-between gap-2 p-4 border-b border-outline-variant bg-surface-container-high rounded-t-xl">
         <h3 className="font-label-caps text-label-caps text-on-surface uppercase tracking-wide flex items-center gap-2">
           <Icon name="hub" size={16} />
@@ -218,24 +220,26 @@ export function RelatedContent({
                     </Link>
                     {canEdit && (
                       <div className="flex shrink-0 items-center pt-1.5 lg:opacity-60 lg:group-hover:opacity-100 lg:focus-within:opacity-100 transition-opacity">
-                        <button
-                          type="button"
-                          onClick={() => setEditing(relation)}
-                          aria-label={t("changeTypeButton")}
-                          title={t("changeTypeButton")}
-                          className="p-1 rounded text-on-surface-variant hover:text-primary transition-colors"
-                        >
-                          <Icon name="edit" size={14} />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => setRemoving(relation)}
-                          aria-label={t("removeButton")}
-                          title={t("removeButton")}
-                          className="p-1 rounded text-on-surface-variant hover:text-error transition-colors"
-                        >
-                          <Icon name="delete" size={14} />
-                        </button>
+                        <Tooltip content={t("changeTypeButton")}>
+                          <button
+                            type="button"
+                            onClick={() => setEditing(relation)}
+                            aria-label={t("changeTypeButton")}
+                            className="p-1 rounded text-on-surface-variant hover:text-primary transition-colors"
+                          >
+                            <Icon name="edit" size={14} />
+                          </button>
+                        </Tooltip>
+                        <Tooltip content={t("removeButton")}>
+                          <button
+                            type="button"
+                            onClick={() => setRemoving(relation)}
+                            aria-label={t("removeButton")}
+                            className="p-1 rounded text-on-surface-variant hover:text-error transition-colors"
+                          >
+                            <Icon name="delete" size={14} />
+                          </button>
+                        </Tooltip>
                       </div>
                     )}
                   </li>

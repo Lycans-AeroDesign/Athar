@@ -391,6 +391,44 @@ body {
   animation: fade-in-up 200ms ease-out;
 }
 
+/* A side panel (table of contents, related content) unfolding or folding to its rail: it fades
+   in while sliding a little from the edge it's docked to. --panel-from is the physical start
+   offset; the start/end utilities flip it for right-to-left pages. Transform + opacity only, so
+   it never re-lays-out the page. */
+@keyframes panel-in {
+  from {
+    opacity: 0;
+    transform: translateX(var(--panel-from));
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+  }
+}
+
+.animate-panel-in-start,
+.animate-panel-in-end {
+  animation: panel-in 200ms cubic-bezier(0.2, 0, 0, 1);
+}
+.animate-panel-in-start {
+  --panel-from: -12px;
+}
+.animate-panel-in-end {
+  --panel-from: 12px;
+}
+[dir="rtl"] .animate-panel-in-start {
+  --panel-from: 12px;
+}
+[dir="rtl"] .animate-panel-in-end {
+  --panel-from: -12px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .animate-panel-in-start,
+  .animate-panel-in-end {
+    animation: none;
+  }
+}
+
 /* Clipped `truncate` text rolling into view - lib/truncateRoll.ts sets
    [data-rolling] while it moves; the ellipsis is swapped for a plain clip
    meanwhile so the "…" doesn't sit over the moving text. */

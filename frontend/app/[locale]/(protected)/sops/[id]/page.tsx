@@ -2,7 +2,7 @@
 
 import { useTranslations } from "next-intl";
 import { useParams } from "next/navigation";
-import { useMemo, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 
 import { Attachments } from "@/components/knowledge/Attachments";
 import { CoAuthorsByline } from "@/components/knowledge/CoAuthorsByline";
@@ -29,6 +29,7 @@ import { errorMessage } from "@/lib/errors";
 import { extractHeadings } from "@/lib/toc";
 import { RELATED_COLLAPSED_KEY, TOC_COLLAPSED_KEY, usePersistentFlag } from "@/lib/usePersistentFlag";
 import { useResource } from "@/lib/useResource";
+import { useMeasuredSlide } from "@/lib/useSlideTransition";
 
 export default function SopDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -46,6 +47,18 @@ export default function SopDetailPage() {
   const [actionError, setActionError] = useState<string | null>(null);
   const [tocCollapsed, setTocCollapsed] = usePersistentFlag(TOC_COLLAPSED_KEY);
   const [relatedCollapsed, setRelatedCollapsed] = usePersistentFlag(RELATED_COLLAPSED_KEY);
+  // Folding a panel moves the body (the TOC's width goes to it): it glides over instead of
+  // jumping, while the panel itself fades in at its new size (animate-panel-in-* in globals.css).
+  const bodyColumn = useRef<HTMLDivElement>(null);
+  const captureBody = useMeasuredSlide(bodyColumn, `${tocCollapsed}-${relatedCollapsed}`);
+  function changeTocCollapsed(next: boolean) {
+    captureBody();
+    setTocCollapsed(next);
+  }
+  function changeRelatedCollapsed(next: boolean) {
+    captureBody();
+    setRelatedCollapsed(next);
+  }
   const headings = useMemo(() => (sop?.content ? extractHeadings(sop.content) : []), [sop]);
 
   if (notFound) {
@@ -71,9 +84,9 @@ export default function SopDetailPage() {
 
   return (
     <div className="flex flex-col lg:flex-row gap-8 items-start">
-      <TableOfContents headings={headings} collapsed={tocCollapsed} onCollapsedChange={setTocCollapsed} />
+      <TableOfContents headings={headings} collapsed={tocCollapsed} onCollapsedChange={changeTocCollapsed} />
 
-      <div className={`flex-1 w-full min-w-0 space-y-6 ${isWide ? "" : "max-w-[800px]"}`}>
+      <div ref={bodyColumn} className={`flex-1 w-full min-w-0 space-y-6 ${isWide ? "" : "max-w-[800px]"}`}>
         <Link
           href="/sops"
           className="inline-flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-on-surface transition-colors"
@@ -190,7 +203,7 @@ export default function SopDetailPage() {
         id={sop.id}
         canEdit={canUpdate}
         collapsed={relatedCollapsed}
-        onCollapsedChange={setRelatedCollapsed}
+        onCollapsedChange={changeRelatedCollapsed}
       />
     </div>
   );

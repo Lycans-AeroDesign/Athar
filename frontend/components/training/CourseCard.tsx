@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { AuthenticatedImage } from "@/components/ui/AuthenticatedImage";
 import { Icon } from "@/components/ui/Icon";
 import { Skeleton, SkeletonRegion, SkeletonText } from "@/components/ui/Skeleton";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { Link } from "@/i18n/navigation";
 import type { CourseSummary } from "@/lib/api/types";
 import { formatPersonName } from "@/lib/format";
@@ -44,13 +45,14 @@ export function CourseCard({ course, progressPercent }: CourseCardProps) {
           </span>
           <div className="flex items-center gap-1.5">
             {course.visibility === "RESTRICTED" && (
-              <span
-                className="flex items-center text-on-error-container bg-error-container rounded-full p-1"
-                title={t("manage.visibilityRESTRICTED")}
-                aria-label={t("manage.visibilityRESTRICTED")}
-              >
-                <Icon name="lock" size={12} />
-              </span>
+              <Tooltip content={t("manage.visibilityRESTRICTED")}>
+                <span
+                  className="flex items-center text-on-error-container bg-error-container rounded-full p-1"
+                  aria-label={t("manage.visibilityRESTRICTED")}
+                >
+                  <Icon name="lock" size={12} />
+                </span>
+              </Tooltip>
             )}
             {course.status !== "PUBLISHED" && <CourseStatusPill status={course.status} />}
           </div>

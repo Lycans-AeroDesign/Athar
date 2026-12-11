@@ -1,3 +1,5 @@
+import { Tooltip } from "@/components/ui/Tooltip";
+
 import { Icon } from "./Icon";
 
 // Deliberately a solid-filled pill (secondary-container) with a folder icon,
@@ -8,12 +10,11 @@ import { Icon } from "./Icon";
 // `CourseCategory` object) so it works for either type without a union.
 export function CategoryBadge({ name }: { name: string }) {
   return (
-    <span
-      title={name}
-      className="inline-flex max-w-full items-center gap-1.5 font-label-caps text-label-caps uppercase rounded-full px-3 py-1 bg-secondary-container text-on-secondary-container"
-    >
-      <Icon name="folder" size={12} className="shrink-0" />
-      <span className="truncate">{name}</span>
-    </span>
+    <Tooltip content={name}>
+      <span className="inline-flex max-w-full items-center gap-1.5 font-label-caps text-label-caps uppercase rounded-full px-3 py-1 bg-secondary-container text-on-secondary-container">
+        <Icon name="folder" size={12} className="shrink-0" />
+        <span className="truncate">{name}</span>
+      </span>
+    </Tooltip>
   );
 }

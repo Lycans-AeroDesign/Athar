@@ -2,6 +2,7 @@ import { useTranslations } from "next-intl";
 
 import { Icon } from "@/components/ui/Icon";
 import { Skeleton, SkeletonPill, SkeletonRegion, SkeletonText } from "@/components/ui/Skeleton";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { Link } from "@/i18n/navigation";
 import type { DocumentSummary } from "@/lib/api/types";
 import { formatBytes } from "@/lib/bytes";
@@ -44,13 +45,14 @@ export function DocumentCard({ document }: { document: DocumentSummary }) {
               {docTypeT(document.doc_type)}
             </span>
             {document.visibility === "RESTRICTED" && (
-              <span
-                className="flex items-center text-on-error-container bg-error-container rounded-full p-1 shrink-0"
-                title={t("visibilityRESTRICTED")}
-                aria-label={t("visibilityRESTRICTED")}
-              >
-                <Icon name="lock" size={12} />
-              </span>
+              <Tooltip content={t("visibilityRESTRICTED")}>
+                <span
+                  className="flex items-center text-on-error-container bg-error-container rounded-full p-1 shrink-0"
+                  aria-label={t("visibilityRESTRICTED")}
+                >
+                  <Icon name="lock" size={12} />
+                </span>
+              </Tooltip>
             )}
           </div>
           <h3 className="font-headline-md text-headline-md text-on-surface line-clamp-2 group-hover:text-primary transition-colors">

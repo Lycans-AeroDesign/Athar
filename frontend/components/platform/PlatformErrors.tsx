@@ -9,6 +9,7 @@ import { INPUT_CLASS } from "@/components/ui/inputStyles";
 import { LoadError } from "@/components/ui/LoadError";
 import { Pagination } from "@/components/ui/Pagination";
 import { Skeleton, SkeletonText } from "@/components/ui/Skeleton";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { Link } from "@/i18n/navigation";
 import {
   getPlatformErrors,
@@ -133,12 +134,11 @@ export function PlatformErrors() {
                       {item.exception_type && <span className="font-bold">{item.exception_type}: </span>}
                       {item.message}
                     </p>
-                    <span
-                      className="shrink-0 rounded-full px-2 py-0.5 bg-surface-container-high font-mono-sm text-mono-sm text-on-surface"
-                      title={t("occurrences", { count: item.count })}
-                    >
-                      ×{item.count}
-                    </span>
+                    <Tooltip content={t("occurrences", { count: item.count })}>
+                      <span className="shrink-0 rounded-full px-2 py-0.5 bg-surface-container-high font-mono-sm text-mono-sm text-on-surface">
+                        ×{item.count}
+                      </span>
+                    </Tooltip>
                   </div>
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-sm text-mono-sm text-on-surface-variant">
                     <SourceBadge source={item.source} />

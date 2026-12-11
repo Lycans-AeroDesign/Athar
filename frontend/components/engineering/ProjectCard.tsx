@@ -3,6 +3,7 @@ import { useTranslations } from "next-intl";
 import { Avatar } from "@/components/ui/Avatar";
 import { Icon } from "@/components/ui/Icon";
 import { Skeleton, SkeletonPill, SkeletonRegion, SkeletonText } from "@/components/ui/Skeleton";
+import { Tooltip } from "@/components/ui/Tooltip";
 import { Link } from "@/i18n/navigation";
 import type { ProjectCard as ProjectCardData } from "@/lib/api/types";
 import { formatRelativeTime } from "@/lib/datetime";
@@ -34,13 +35,14 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
             {statusT(project.status)}
           </span>
           {project.visibility === "RESTRICTED" && (
-            <span
-              className="flex items-center text-on-error-container bg-error-container rounded-full p-1"
-              title={t("visibilityRESTRICTED")}
-              aria-label={t("visibilityRESTRICTED")}
-            >
-              <Icon name="lock" size={12} />
-            </span>
+            <Tooltip content={t("visibilityRESTRICTED")}>
+              <span
+                className="flex items-center text-on-error-container bg-error-container rounded-full p-1"
+                aria-label={t("visibilityRESTRICTED")}
+              >
+                <Icon name="lock" size={12} />
+              </span>
+            </Tooltip>
           )}
         </div>
         <span className="flex items-center gap-1 font-mono-sm text-mono-sm text-on-surface-variant shrink-0">
@@ -85,13 +87,11 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
           >
             <div className="flex -space-x-2 rtl:space-x-reverse">
               {project.collaborators.map((person) => (
-                <div
-                  key={person.id}
-                  title={formatPersonName(person) ?? undefined}
-                  className="rounded-full ring-2 ring-surface-container-low"
-                >
-                  <Avatar person={person} size="sm" />
-                </div>
+                <Tooltip key={person.id} content={formatPersonName(person) ?? undefined}>
+                  <div className="rounded-full ring-2 ring-surface-container-low">
+                    <Avatar person={person} size="sm" />
+                  </div>
+                </Tooltip>
               ))}
             </div>
             {hiddenCollaborators > 0 && (
@@ -102,19 +102,20 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
           <span className="font-body-md text-body-md text-on-surface-variant/60 italic">{t("noCollaborators")}</span>
         )}
         <div className="flex items-center gap-3 shrink-0 font-mono-sm text-mono-sm text-on-surface-variant">
-          <span className="flex items-center gap-1" title={t("testCount", { count: project.test_count })}>
-            <Icon name="science" size={14} />
-            <span aria-hidden>{project.test_count}</span>
-            <span className="sr-only">{t("testCount", { count: project.test_count })}</span>
-          </span>
-          <span
-            className={`flex items-center gap-1 ${project.failure_count > 0 ? "text-error" : ""}`}
-            title={t("failureCount", { count: project.failure_count })}
-          >
-            <Icon name="report_problem" size={14} />
-            <span aria-hidden>{project.failure_count}</span>
-            <span className="sr-only">{t("failureCount", { count: project.failure_count })}</span>
-          </span>
+          <Tooltip content={t("testCount", { count: project.test_count })}>
+            <span className="flex items-center gap-1">
+              <Icon name="science" size={14} />
+              <span aria-hidden>{project.test_count}</span>
+              <span className="sr-only">{t("testCount", { count: project.test_count })}</span>
+            </span>
+          </Tooltip>
+          <Tooltip content={t("failureCount", { count: project.failure_count })}>
+            <span className={`flex items-center gap-1 ${project.failure_count > 0 ? "text-error" : ""}`}>
+              <Icon name="report_problem" size={14} />
+              <span aria-hidden>{project.failure_count}</span>
+              <span className="sr-only">{t("failureCount", { count: project.failure_count })}</span>
+            </span>
+          </Tooltip>
         </div>
       </div>
     </Link>
