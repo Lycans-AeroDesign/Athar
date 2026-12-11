@@ -1,3 +1,9 @@
+## [1.44.1](https://github.com/Lycans-AeroDesign/Athar/compare/v1.44.0...v1.44.1) (2026-12-11)
+
+### Performance Improvements
+
+* **deploy:** run 2 gunicorn workers and 1 celery child to cut memory ([f334326](https://github.com/Lycans-AeroDesign/Athar/commit/f3343264e4f6071ae12a14925e90838bb38d06f1))
+
 ## [1.44.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.43.0...v1.44.0) (2026-12-07)
 
 ### Features
