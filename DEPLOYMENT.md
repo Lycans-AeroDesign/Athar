@@ -17,7 +17,7 @@ nginx terminates HTTPS itself using a free certificate from [Let's Encrypt](http
   sudo fallocate -l 2G /swapfile && sudo chmod 600 /swapfile && sudo mkswap /swapfile && sudo swapon /swapfile
   echo '/swapfile none swap sw 0 0' | sudo tee -a /etc/fstab
   ```
-  Swap only softens the failure mode (slower instead of the kernel SIGKILL-ing processes) - a 1GB instance is genuinely tight for this full stack (gunicorn's 3 workers, each a full Django process, plus Postgres/Redis/Celery/Next.js/nginx/certbot), and can still see workers OOM-killed mid-request under real usage, not just during a build. If that happens, resizing the instance up is the real fix, not further tuning.
+  Swap only softens the failure mode (slower instead of the kernel SIGKILL-ing processes) - a 1GB instance is genuinely tight for this full stack (gunicorn's 2 workers and Celery's child, each a full Django process, plus Postgres/Redis/Next.js/nginx/certbot; tune them with `WEB_CONCURRENCY`/`CELERY_CONCURRENCY` in `.env`, see `.env.example`), and can still see workers OOM-killed mid-request under real usage, not just during a build. If that happens, resizing the instance up is the real fix, not further tuning.
 
 ## 2. Publish the images (once, before first deploy)
 

@@ -391,6 +391,10 @@ CELERY_TASK_TIME_LIMIT = 30 * 60
 # Take one task at a time, so a worker busy with a long backup doesn't also
 # hold queued tasks that an idle worker could run.
 CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+# Replace a worker child once it has grown past this many KiB (checked after each task).
+# A backup or restore can leave a child holding memory Python never gives back to the OS;
+# a fresh child goes back to its baseline size. 0 turns it off.
+CELERY_WORKER_MAX_MEMORY_PER_CHILD = env.int("CELERY_WORKER_MAX_MEMORY_PER_CHILD", default=200_000) or None
 # Tests run tasks inline (no Redis/worker in CI), gated like the throttle override above.
 CELERY_TASK_ALWAYS_EAGER = "test" in sys.argv
 CELERY_TASK_EAGER_PROPAGATES = True

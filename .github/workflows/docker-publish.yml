@@ -166,3 +166,7 @@ jobs:
             git pull
             docker compose -f docker-compose.prod.yml pull
             docker compose -f docker-compose.prod.yml up -d
+            # Each release leaves the previous backend/frontend images behind,
+            # untagged once `latest` moves on - delete those so the disk doesn't
+            # slowly fill. Only untagged images; nothing a container uses.
+            docker image prune -f

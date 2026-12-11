@@ -79,6 +79,11 @@ services:
       SECURE_HSTS_SECONDS: ${SECURE_HSTS_SECONDS:-0}
       AUDIT_IP_RETENTION_DAYS: ${AUDIT_IP_RETENTION_DAYS:-90}
       CELERY_BROKER_URL: redis://redis:6379/0
+      # Memory knobs - see .env.example. Each gunicorn worker and each Celery
+      # child is a full copy of Django in memory.
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
+      GUNICORN_THREADS: ${GUNICORN_THREADS:-4}
+      CELERY_WORKER_MAX_MEMORY_PER_CHILD: ${CELERY_WORKER_MAX_MEMORY_PER_CHILD:-200000}
     volumes:
       - backend_media:/app/media
       - backend_backups:/app/backup_archives
@@ -110,7 +115,11 @@ services:
     image: ghcr.io/lycans-aerodesign/athar-backend:${IMAGE_TAG:-latest}
     restart: unless-stopped
     logging: *default-logging
-    command: ["celery", "-A", "config", "worker", "-l", "info"]
+    # --concurrency: Celery defaults to one child process per CPU, each a full
+    # copy of Django. The jobs here (emails, backups, cleanup) are light and
+    # rare, so one child is enough; queued tasks wait their turn. Raise
+    # CELERY_CONCURRENCY in .env if emails start lagging behind backups.
+    command: ["celery", "-A", "config", "worker", "-l", "info", "--concurrency=${CELERY_CONCURRENCY:-1}"]
     environment:
       <<: *backend_env
       RUN_MIGRATIONS: "false"

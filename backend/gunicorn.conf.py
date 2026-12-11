@@ -14,9 +14,11 @@ import os
 
 bind = "0.0.0.0:8000"
 
-# 3 x 4 = 12 requests in flight. Workers are the memory cost (~150 MB each), so
-# small VMs keep few workers and get concurrency from threads instead.
-workers = int(os.environ.get("WEB_CONCURRENCY", "3"))
+# 2 x 4 = 8 requests in flight. Each worker is a separate copy of Django (about
+# 75-125 MB resident), so memory follows the worker count, while threads are
+# almost free. Requests mostly wait on Postgres, so threads cover concurrency.
+# Keep at least 2 so one hung worker doesn't take the whole API down.
+workers = int(os.environ.get("WEB_CONCURRENCY", "2"))
 worker_class = "gthread"
 threads = int(os.environ.get("GUNICORN_THREADS", "4"))
 
