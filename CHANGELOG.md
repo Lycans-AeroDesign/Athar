@@ -1,3 +1,9 @@
+## [1.48.1](https://github.com/Lycans-AeroDesign/Athar/compare/v1.48.0...v1.48.1) (2026-12-11)
+
+### Bug Fixes
+
+* **ui:** stop the drawer tagline overlapping the menu and fix theme color fields ([737484f](https://github.com/Lycans-AeroDesign/Athar/commit/737484fbdcb84dce2e52686811bf05f30df6b549))
+
 ## [1.48.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.47.0...v1.48.0) (2026-12-11)
 
 ### Features
