@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { useEffect, useId, useState } from "react";
 
 import { BrandingPreview, SettingsWithPreview } from "@/components/settings/BrandingPreview";
 import { Button } from "@/components/ui/Button";
@@ -279,7 +279,9 @@ export function IdentitySettingsForm({
           </div>
         </div>
 
-        <div className="bg-surface rounded-xl border border-outline-variant p-6 space-y-6">
+        {/* Its own container: the form shares its width with the preview, so the color pairs go
+            side by side only when this card has room, whatever the window width. */}
+        <div className="@container bg-surface rounded-xl border border-outline-variant p-6 space-y-6">
           <div>
             <h2 className="font-headline-md text-headline-md text-on-surface">{t("colorsTitle")}</h2>
             <p className="font-body-md text-body-md text-on-surface-variant mt-1">{t("colorsDescription")}</p>
@@ -289,7 +291,7 @@ export function IdentitySettingsForm({
             <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">
               {t("lightThemeLabel")}
             </h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 @md:grid-cols-2 gap-4">
               <ColorInputField
                 label={t("primaryAccent")}
                 value={primaryColor}
@@ -309,7 +311,7 @@ export function IdentitySettingsForm({
 
           <div className="space-y-3">
             <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">{t("darkThemeLabel")}</h3>
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 @md:grid-cols-2 gap-4">
               <ColorInputField
                 label={t("primaryAccent")}
                 value={primaryColorDark}
@@ -354,22 +356,31 @@ interface ColorInputFieldProps {
 function ColorInputField({ label, value, onChange, canEdit, changed }: ColorInputFieldProps) {
   const t = useTranslations("settings.branding");
   const lowContrast = hasLowContrast(value);
+  const inputId = useId();
 
   return (
-    <div className="space-y-2">
-      <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">{label}</label>
-      <ChangedIndicator changed={changed} className="flex items-center gap-2">
+    <div className="space-y-2 min-w-0">
+      <label htmlFor={inputId} className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+        {label}
+      </label>
+      {/* Swatch and hex box share one fixed height (h-10) so they line up; min-w-0 lets the hex
+          box shrink in a narrow column instead of overflowing into the next field. */}
+      <ChangedIndicator changed={changed} className="flex items-center gap-2 min-w-0">
         <input
           type="color"
+          aria-label={label}
           // Strips the browser's default inner padding/border so the swatch
           // fills the whole box instead of sitting inset inside it.
-          className="h-9 w-9 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-outline-variant bg-transparent p-0 disabled:cursor-not-allowed disabled:opacity-60 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch]:rounded-none [&::-moz-color-swatch]:border-none [&::-moz-color-swatch]:rounded-none"
+          className="h-10 w-10 shrink-0 cursor-pointer overflow-hidden rounded-lg border border-outline-variant bg-transparent p-0 disabled:cursor-not-allowed disabled:opacity-60 [&::-webkit-color-swatch-wrapper]:p-0 [&::-webkit-color-swatch]:border-none [&::-webkit-color-swatch]:rounded-none [&::-moz-color-swatch]:border-none [&::-moz-color-swatch]:rounded-none"
           disabled={!canEdit}
           value={value}
           onChange={(e) => onChange(e.target.value)}
         />
         <input
-          className="flex-1 px-4 py-2 font-mono-sm text-mono-sm text-on-surface bg-surface-container border border-outline-variant rounded-lg focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-colors disabled:opacity-60"
+          id={inputId}
+          spellCheck={false}
+          autoComplete="off"
+          className="h-10 min-w-0 w-full flex-1 px-3 font-mono-sm text-mono-sm text-on-surface bg-surface-container border border-outline-variant rounded-lg focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-colors disabled:opacity-60"
           disabled={!canEdit}
           value={value}
           onChange={(e) => onChange(e.target.value)}

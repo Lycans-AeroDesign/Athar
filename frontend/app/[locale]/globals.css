@@ -406,9 +406,13 @@ body {
   }
 }
 
-.animate-panel-in-start,
-.animate-panel-in-end {
-  animation: panel-in 200ms cubic-bezier(0.2, 0, 0, 1);
+/* Desktop only (lg+): below that the related panel is full width under the body, where a
+   sideways slide would briefly widen the page and flash a horizontal scrollbar on phones. */
+@media (min-width: 64rem) {
+  .animate-panel-in-start,
+  .animate-panel-in-end {
+    animation: panel-in 200ms cubic-bezier(0.2, 0, 0, 1);
+  }
 }
 .animate-panel-in-start {
   --panel-from: -12px;

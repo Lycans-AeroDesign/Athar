@@ -251,10 +251,13 @@ export function SideNav({ open, onClose, collapsed, onCollapsedChange }: SideNav
         {/* The brand. Expanded: a large logo with the name and tagline beside it. Collapsed: the
             logo shrinks into the rail's top cell and the name stays on the same line, now in the
             top bar's row (TopBar reserves the space), while the tagline fades out. One element
-            moving, not two copies swapping. */}
+            moving, not two copies swapping.
+            Below lg (the drawer, which never collapses) the text is laid out normally instead of
+            positioned, so the header grows to fit a tagline that wraps in the narrow drawer
+            rather than spilling into the menu below. */}
         <div
-          className={`relative shrink-0 h-[104px] border-b border-outline-variant transition-[height] ${MOTION} ${
-            collapsed ? "lg:h-16" : ""
+          className={`relative shrink-0 border-b border-outline-variant max-lg:flex max-lg:items-center max-lg:min-h-[104px] max-lg:py-6 max-lg:ps-[92px] max-lg:pe-12 lg:transition-[height] ${MOTION} ${
+            collapsed ? "lg:h-16" : "lg:h-[104px]"
           }`}
         >
           <div
@@ -288,13 +291,13 @@ export function SideNav({ open, onClose, collapsed, onCollapsedChange }: SideNav
           <div
             // Collapsed, the name is drawn over the top bar: pointer-events-none so hovering it
             // doesn't count as hovering the menu.
-            className={`absolute start-[92px] top-1/2 -translate-y-1/2 w-[120px] lg:w-[148px] transition-[margin] ${MOTION} ${
-              collapsed ? "lg:pointer-events-none" : "-mt-2"
+            className={`lg:absolute lg:start-[92px] lg:top-1/2 lg:-translate-y-1/2 min-w-0 lg:w-[148px] transition-[margin] ${MOTION} ${
+              collapsed ? "lg:pointer-events-none" : "lg:-mt-2"
             }`}
           >
             <span className="block truncate font-headline-md text-headline-md font-bold text-primary">{name}</span>
             <span
-              className={`absolute top-full start-0 w-full font-label-caps text-label-caps text-on-surface-variant transition-opacity ${MOTION} ${
+              className={`block lg:absolute lg:top-full lg:start-0 w-full font-label-caps text-label-caps text-on-surface-variant transition-opacity ${MOTION} ${
                 collapsed ? "lg:opacity-0" : ""
               }`}
             >
