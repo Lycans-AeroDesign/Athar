@@ -63,6 +63,13 @@ class FullInstanceBackupRestoreTests(TransactionTestCase):
             with self.assertRaises(CommandError):
                 call_command("restore_full_backup", dump_file.name)
 
+    def test_restore_full_backup_rejects_an_unencrypted_dump(self):
+        with tempfile.TemporaryDirectory() as tmp_dir:
+            dump_path = Path(tmp_dir) / "athar-db-old.dump"
+            dump_path.write_bytes(b"PGDMP not encrypted")
+            with self.assertRaisesMessage(CommandError, "not an encrypted Athar backup"):
+                call_command("restore_full_backup", str(dump_path), "--yes")
+
 
 class CryptoStreamTests(SimpleTestCase):
     PASSPHRASE = "a long enough passphrase"
@@ -126,3 +133,22 @@ class CryptoStreamTests(SimpleTestCase):
         with override_settings(BACKUP_ENCRYPTION_KEY="QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE="):
             with self.assertRaises(crypto.DecryptionError):
                 self._decrypt(encrypted, None)
+
+    def test_a_prepared_stream_reproduces_identical_output(self):
+        data = os.urandom(2 * crypto.CHUNK_SIZE + 5)
+        stream = crypto.new_stream(self.PASSPHRASE)
+        first = b"".join(crypto.iter_encrypt([data], stream=stream))
+        second = b"".join(crypto.iter_encrypt([data[:7], data[7:]], stream=stream))
+        self.assertEqual(first, second)
+        self.assertEqual(self._decrypt(first), data)
+        # A fresh stream (new salt and nonce prefix) never repeats it.
+        self.assertNotEqual(first, self._encrypt(data))
+
+    def test_sealed_key_opens_only_under_the_same_server_key(self):
+        key = os.urandom(32)
+        sealed = crypto.seal_key(key)
+        self.assertNotIn(key, sealed)
+        self.assertEqual(crypto.open_sealed_key(sealed), key)
+        with override_settings(BACKUP_ENCRYPTION_KEY="QUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUFBQUE="):
+            with self.assertRaises(crypto.DecryptionError):
+                crypto.open_sealed_key(sealed)

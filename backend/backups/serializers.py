@@ -53,10 +53,15 @@ class DownloadBackupSerializer(serializers.Serializer):
     )
 
 
+class BackupDownloadLinkSerializer(serializers.Serializer):
+    url = serializers.CharField(help_text="Path to fetch the backup from (views.BackupDownloadByLinkView).")
+    expires_in = serializers.IntegerField(help_text="Seconds the link stays usable.")
+
+
 class UploadRestoreJobSerializer(serializers.Serializer):
     archive = serializers.FileField()
-    # Required for an encrypted (.athar) backup; a plaintext .zip from before
-    # backups were encrypted restores without one.
+    # Every downloaded backup is passphrase-encrypted; the view reports a
+    # missing or wrong passphrase as one error.
     passphrase = serializers.CharField(
         required=False, allow_blank=True, max_length=1024, trim_whitespace=False, write_only=True
     )

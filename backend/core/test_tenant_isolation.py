@@ -150,7 +150,7 @@ ROUTES = [
     ("training-knowledge-reference-list-create", [GET, POST], {"pk": "lesson"}),
     ("training-knowledge-reference-detail", [DELETE], {"pk": "knowledge_reference"}),
     ("backups-detail", [GET], {"pk": "backup_job"}),
-    ("backups-download", [POST], {"pk": "backup_job"}),
+    ("backups-download-link", [POST], {"pk": "backup_job"}),
     ("backups-restore-detail", [GET], {"pk": "restore_job"}),
 ]
 

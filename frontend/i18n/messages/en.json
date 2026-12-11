@@ -567,14 +567,14 @@
       "restoreSummaryUsersWithoutPassword": "{count, plural, one {# member was restored without a password (older backup) and needs a password reset link.} other {# members were restored without a password (older backup) and need password reset links.}}",
       "downloadTitle": "Encrypt and download",
       "downloadDescription": "Choose a passphrase to encrypt this backup with. You'll need it to restore the file - on this server or any other.",
+      "downloadStarted": "Download started - check your browser's downloads.",
       "passphraseLabel": "Passphrase",
       "passphraseConfirmLabel": "Repeat passphrase",
       "passphraseHint": "At least {min} characters.",
       "passphraseTooShort": "The passphrase must be at least {min} characters.",
       "passphraseMismatch": "The passphrases don't match.",
       "passphraseWarning": "Store this passphrase somewhere safe, like a password manager. It can't be recovered - without it, this backup can't be restored.",
-      "uploadPassphraseHint": "The passphrase this backup was downloaded with.",
-      "uploadLegacyNote": "This looks like an older, unencrypted backup (.zip) - no passphrase is needed."
+      "uploadPassphraseHint": "The passphrase this backup was downloaded with."
     },
     "componentCategories": {
       "title": "Component Categories",

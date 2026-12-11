@@ -1,5 +1,6 @@
 import io
 import zipfile
+from datetime import timedelta
 from unittest import mock
 
 import zstandard
@@ -12,6 +13,7 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from accounts.models import User
+from audit.models import AuditLog
 from core import crypto
 from core.testing import RoleLoginMixin, create_test_organization
 from files.models import StoredFile
@@ -49,18 +51,35 @@ from training.models import (
 )
 
 from . import restore, services, tasks
-from .models import BackupJob, RestoreJob
+from .models import BackupDownloadLink, BackupJob, RestoreJob
 
 PASSPHRASE = "correct horse battery"
 
 
-class BackupJobTestCase(RoleLoginMixin, APITestCase):
+class DownloadHelpers(APITestCase):
+    def _auth(self, access_token):
+        return {"HTTP_AUTHORIZATION": f"Bearer {access_token}"}
+
+    def _create_link(self, access, job_id, passphrase=PASSPHRASE):
+        return self.client.post(
+            reverse("backups-download-link", args=[job_id]),
+            {"passphrase": passphrase},
+            format="json",
+            **self._auth(access),
+        )
+
+    def _download(self, access, job_id, passphrase=PASSPHRASE) -> bytes:
+        response = self._create_link(access, job_id, passphrase)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        response = self.client.get(response.data["url"])
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        return response.getvalue()
+
+
+class BackupJobTestCase(RoleLoginMixin, DownloadHelpers):
     @classmethod
     def setUpTestData(cls):
         cls.organization = create_test_organization()
-
-    def _auth(self, access_token):
-        return {"HTTP_AUTHORIZATION": f"Bearer {access_token}"}
 
 
 class BackupJobPermissionTests(BackupJobTestCase):
@@ -81,12 +100,7 @@ class BackupJobPermissionTests(BackupJobTestCase):
         response = self.client.get(reverse("backups-detail", args=[job_id]), **self._auth(member_access))
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
-        response = self.client.post(
-            reverse("backups-download", args=[job_id]),
-            {"passphrase": PASSPHRASE},
-            format="json",
-            **self._auth(member_access),
-        )
+        response = self._create_link(member_access, job_id)
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
         job = BackupJob.objects.get(pk=job_id)
@@ -94,14 +108,11 @@ class BackupJobPermissionTests(BackupJobTestCase):
             job.archive.delete(save=False)
 
 
-class BackupJobCrossOrgIsolationTests(RoleLoginMixin, APITestCase):
+class BackupJobCrossOrgIsolationTests(RoleLoginMixin, DownloadHelpers):
     @classmethod
     def setUpTestData(cls):
         cls.org_a = create_test_organization(name="Backup Org A")
         cls.org_b = create_test_organization(name="Backup Org B")
-
-    def _auth(self, access_token):
-        return {"HTTP_AUTHORIZATION": f"Bearer {access_token}"}
 
     def test_admin_cannot_see_or_download_another_orgs_backup_job(self):
         _, a_admin_access = self._login_with_role("a-backupadmin@example.com", "Organization Admin", self.org_a)
@@ -113,12 +124,7 @@ class BackupJobCrossOrgIsolationTests(RoleLoginMixin, APITestCase):
         response = self.client.get(reverse("backups-detail", args=[job_id]), **self._auth(b_admin_access))
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
-        response = self.client.post(
-            reverse("backups-download", args=[job_id]),
-            {"passphrase": PASSPHRASE},
-            format="json",
-            **self._auth(b_admin_access),
-        )
+        response = self._create_link(b_admin_access, job_id)
         self.assertEqual(response.status_code, status.HTTP_404_NOT_FOUND)
 
         response = self.client.get(reverse("backups-list-create"), **self._auth(b_admin_access))
@@ -158,20 +164,12 @@ class BackupJobGenerationTests(BackupJobTestCase):
             self.assertTrue(crypto.is_encrypted(stored))
             self.assertFalse(crypto.needs_passphrase(stored))
 
-        response = self.client.post(
-            reverse("backups-download", args=[job_id]),
-            {"passphrase": "too short"},
-            format="json",
-            **self._auth(admin_access),
-        )
+        response = self._create_link(admin_access, job_id, passphrase="too short")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
 
-        response = self.client.post(
-            reverse("backups-download", args=[job_id]),
-            {"passphrase": PASSPHRASE},
-            format="json",
-            **self._auth(admin_access),
-        )
+        response = self._create_link(admin_access, job_id)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        response = self.client.get(response.data["url"])
         self.assertEqual(response.status_code, status.HTTP_200_OK)
 
         archive_bytes = b"".join(response.streaming_content)
@@ -609,13 +607,7 @@ class RestoreJobTests(BackupJobTestCase):
 
     def _backup_bytes(self, admin_access) -> bytes:
         backup_job = self._run_backup(admin_access)
-        response = self.client.post(
-            reverse("backups-download", args=[backup_job.id]),
-            {"passphrase": PASSPHRASE},
-            format="json",
-            **self._auth(admin_access),
-        )
-        return b"".join(response.streaming_content)
+        return self._download(admin_access, backup_job.id)
 
     def _upload(self, access, archive_bytes, name="athar-backup.athar", passphrase=PASSPHRASE):
         data = {"archive": SimpleUploadedFile(name, archive_bytes, content_type="application/octet-stream")}
@@ -744,20 +736,31 @@ class RestoreJobTests(BackupJobTestCase):
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertFalse(RestoreJob.objects.exists())
 
-    def test_upload_still_accepts_a_plaintext_zip_from_before_encryption(self):
-        author, _ = self._login_with_role("legacy-author@example.com", "Subteam Head")
+    def test_upload_rejects_an_unencrypted_zip(self):
         _, admin_access = self._login_with_role("legacy-admin@example.com", "Organization Admin")
-        _, article, _ = self._seed_content(author)
         backup_job = self._run_backup(admin_access)
         with services.open_decrypted_archive(backup_job.archive) as archive:
             legacy_bytes = archive.read()
-        Article.objects.filter(pk=article.pk).delete()
 
         response = self._upload(admin_access, legacy_bytes, name="old-backup.zip", passphrase=None)
-        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
-        job = RestoreJob.objects.get(pk=response.data["id"])
-        self.assertEqual(job.status, RestoreJob.Status.DONE, job.error)
-        self.assertTrue(Article.objects.filter(pk=article.pk).exists())
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertIn("isn't an encrypted Athar backup", str(response.data))
+        self.assertFalse(RestoreJob.objects.exists())
+
+    def test_a_stored_unencrypted_archive_fails_to_open(self):
+        job = BackupJob.objects.create(
+            organization=self.organization,
+            status=BackupJob.Status.DONE,
+            archive=SimpleUploadedFile("old.zip", b"PK\x03\x04 plaintext"),
+        )
+        archive = job.archive
+        assert archive
+        try:
+            with self.assertRaises(crypto.DecryptionError):
+                with services.open_decrypted_archive(archive):
+                    pass
+        finally:
+            archive.delete(save=False)
 
     def test_upload_rejects_a_non_backup_file(self):
         _, admin_access = self._login_with_role("junk-admin@example.com", "Organization Admin")
@@ -771,8 +774,9 @@ class RestoreJobTests(BackupJobTestCase):
         _, admin_access = self._login_with_role("bomb-admin@example.com", "Organization Admin")
         bomb = zstandard.ZstdCompressor(level=19).compress(b"\0" * (11 * 1024 * 1024))
         self.assertLess(len(bomb), 64 * 1024)
+        encrypted_bomb = b"".join(crypto.iter_encrypt([bomb], PASSPHRASE))
 
-        response = self._upload(admin_access, bomb, name="bomb.athar", passphrase=None)
+        response = self._upload(admin_access, encrypted_bomb, name="bomb.athar")
         self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
         self.assertIn("unreasonable size", str(response.data))
         self.assertFalse(RestoreJob.objects.exists())
@@ -1052,3 +1056,99 @@ class RestoreJobCrossOrgIsolationTests(RoleLoginMixin, APITestCase):
 
         if a_backup_job.archive:
             a_backup_job.archive.delete(save=False)
+
+
+@override_settings(BACKUP_DOWNLOAD_LINK_MAX_USES=3)
+class BackupDownloadLinkTests(BackupJobTestCase):
+    """The two-step download: an authenticated POST checks the passphrase and
+    returns a short-lived link, which a plain GET (no login) then fetches."""
+
+    def setUp(self):
+        self.admin, self.admin_access = self._login_with_role("linkadmin@example.com", "Organization Admin")
+        response = self.client.post(reverse("backups-list-create"), **self._auth(self.admin_access))
+        self.job = BackupJob.objects.get(pk=response.data["id"])
+        self.addCleanup(self._delete_archive)
+
+    def _delete_archive(self):
+        if self.job.archive:
+            self.job.archive.delete(save=False)
+
+    def _url(self):
+        response = self._create_link(self.admin_access, self.job.id)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED, response.data)
+        self.assertEqual(response.data["expires_in"], 120)
+        return response.data["url"]
+
+    def test_link_downloads_without_login_and_every_fetch_is_identical(self):
+        url = self._url()
+        first = self.client.get(url)
+        self.assertEqual(first.status_code, status.HTTP_200_OK)
+        first_bytes = first.getvalue()
+        second_bytes = self.client.get(url).getvalue()
+
+        self.assertEqual(first_bytes, second_bytes)
+        self.assertEqual(int(first["Content-Length"]), len(first_bytes))
+        self.assertEqual(
+            first["Content-Disposition"], f'attachment; filename="backup-{self.job.created_at:%Y-%m-%d}.athar"'
+        )
+        self.assertEqual(first["Cache-Control"], "no-store")
+        self.assertEqual(first["Accept-Ranges"], "none")
+        plaintext = b"".join(crypto.iter_decrypt(io.BytesIO(first_bytes), PASSPHRASE))
+        self.assertTrue(plaintext.startswith(services.ZSTD_MAGIC))
+
+    def test_link_is_used_up_after_max_uses(self):
+        url = self._url()
+        for _ in range(3):
+            response = self.client.get(url)
+            self.assertEqual(response.status_code, status.HTTP_200_OK)
+            response.getvalue()
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_expired_wrong_or_foreign_ip_links_are_404(self):
+        url = self._url()
+        self.assertEqual(self.client.get(url, REMOTE_ADDR="203.0.113.9").status_code, status.HTTP_404_NOT_FOUND)
+        self.assertEqual(
+            self.client.get(reverse("backups-download-by-link", args=["not-a-real-token"])).status_code,
+            status.HTTP_404_NOT_FOUND,
+        )
+        BackupDownloadLink.objects.update(expires_at=timezone.now() - timedelta(seconds=1))
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
+        # Failed attempts don't count as uses.
+        self.assertEqual(BackupDownloadLink.objects.get().uses, 0)
+
+    def test_link_stops_working_when_its_creator_is_deactivated_or_the_backup_deleted(self):
+        url = self._url()
+        User.objects.filter(pk=self.admin.pk).update(is_active=False)
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
+
+        User.objects.filter(pk=self.admin.pk).update(is_active=True)
+        url = self._url()
+        self.client.delete(reverse("backups-detail", args=[self.job.id]), **self._auth(self.admin_access))
+        self.assertFalse(BackupDownloadLink.objects.exists())
+        self.assertEqual(self.client.get(url).status_code, status.HTTP_404_NOT_FOUND)
+
+    def test_only_a_hash_of_the_token_and_a_sealed_key_are_stored(self):
+        url = self._url()
+        token = url.rstrip("/").rsplit("/", 1)[-1]
+        link = BackupDownloadLink.objects.get()
+        self.assertNotEqual(link.token_hash, token)
+        self.assertEqual(link.created_by, self.admin)
+        self.assertNotIn(PASSPHRASE.encode(), bytes(link.sealed_key) + bytes(link.stream_header))
+
+    def test_creating_and_fetching_are_audited(self):
+        url = self._url()
+        self.client.get(url).getvalue()
+        actions = list(
+            AuditLog.objects.filter(action__startswith="backup.download")
+            .order_by("created_at", "id")
+            .values_list("action", "actor")
+        )
+        self.assertEqual(actions, [("backup.download_link.create", self.admin.pk), ("backup.download", self.admin.pk)])
+
+    def test_expired_links_are_cleaned_up(self):
+        self._url()
+        self._url()
+        oldest = BackupDownloadLink.objects.order_by("created_at").values_list("pk", flat=True)[:1]
+        BackupDownloadLink.objects.filter(pk__in=list(oldest)).update(expires_at=timezone.now() - timedelta(minutes=1))
+        self.assertEqual(tasks.delete_expired_download_links(), 1)
+        self.assertEqual(BackupDownloadLink.objects.count(), 1)

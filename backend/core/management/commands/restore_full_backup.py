@@ -15,12 +15,10 @@ from core.management.passphrase import add_passphrase_argument, resolve_passphra
 @contextmanager
 def _decrypted(path: Path, options, passphrase_cache: dict):
     """Yields a plaintext path for `path` - a decrypted temp copy of an
-    encrypted .enc file, or `path` itself for one made before the CLI
-    backups were encrypted."""
+    encrypted .enc file made by create_full_backup."""
     with open(path, "rb") as source:
         if not crypto.is_encrypted(source):
-            yield path
-            return
+            raise CommandError(f"{path}: not an encrypted Athar backup (.enc) - unencrypted backups aren't supported.")
         if "value" not in passphrase_cache:
             passphrase_cache["value"] = resolve_passphrase(options, confirm=False)
         with tempfile.TemporaryDirectory() as tmp_dir:

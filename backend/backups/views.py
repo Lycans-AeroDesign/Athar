@@ -7,19 +7,22 @@ import zstandard
 from django.conf import settings
 from django.core.files import File
 from django.db import transaction
-from django.http import StreamingHttpResponse
+from django.http import Http404, StreamingHttpResponse
 from django.shortcuts import get_object_or_404
+from django.urls import reverse
 from django.utils.decorators import method_decorator
+from django.utils.http import content_disposition_header
 from django.views.decorators.debug import sensitive_post_parameters
 from drf_spectacular.utils import OpenApiResponse, extend_schema
 from rest_framework import status
 from rest_framework.exceptions import ValidationError
 from rest_framework.parsers import FormParser, MultiPartParser
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
-from audit.services import log_action
+from audit.services import client_ip, log_action
 from config.openapi import BAD_REQUEST, COMMON_ERRORS, NOT_FOUND
 from config.pagination import paginated_response
 from core import crypto
@@ -30,6 +33,7 @@ from rbac.permissions import require_permission
 from . import restore, services, tasks
 from .models import BackupJob, RestoreJob
 from .serializers import (
+    BackupDownloadLinkSerializer,
     BackupJobSerializer,
     CreateRestoreJobSerializer,
     DownloadBackupSerializer,
@@ -102,14 +106,12 @@ class BackupJobDetailView(APIView):
 
 
 @method_decorator(sensitive_post_parameters("passphrase"), name="dispatch")
-class BackupJobDownloadView(APIView):
-    """POST, not GET, so the passphrase travels in the request body and never
-    in a URL (which ends up in nginx/browser history). The stored archive is
-    server-key encrypted; this streams it back re-encrypted with the admin's
-    passphrase instead, so the downloaded file can be restored on any server
-    given only that passphrase (see RestoreJobUploadView). Throttled on its
-    own scope: a download is a full export of the organization, so a stolen
-    admin token shouldn't be able to pull it repeatedly."""
+class BackupDownloadLinkCreateView(APIView):
+    """Step 1 of a download: checks the passphrase and returns a short-lived
+    link (BackupDownloadByLinkView) that fetches the backup encrypted with it.
+    POST, so the passphrase travels in the body and never in a URL. Throttled
+    on its own scope: a download is a full export of the organization, so a
+    stolen admin token shouldn't be able to pull it repeatedly."""
 
     permission_classes = [require_permission(BACKUP_PERMISSION)]
     throttle_classes = [ScopedRateThrottle]
@@ -117,10 +119,10 @@ class BackupJobDownloadView(APIView):
 
     @extend_schema(
         tags=["Backups"],
-        summary="Download a finished backup archive, encrypted with the given passphrase",
+        summary="Create a short-lived link to download a finished backup, encrypted with the given passphrase",
         request=DownloadBackupSerializer,
         responses={
-            200: OpenApiResponse(description="The encrypted .athar archive."),
+            201: BackupDownloadLinkSerializer,
             400: OpenApiResponse(description="Not ready yet, or passphrase too short."),
             404: NOT_FOUND,
             **COMMON_ERRORS,
@@ -132,29 +134,68 @@ class BackupJobDownloadView(APIView):
             raise ValidationError("This backup isn't ready yet.")
         serializer = DownloadBackupSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
-        passphrase = serializer.validated_data["passphrase"]
+        token = services.create_download_link(
+            job, serializer.validated_data["passphrase"], user=request.user, client_ip=client_ip(request)
+        )
+        log_action(request.user, "backup.download_link.create", target=job, request=request)
+        data = {
+            "url": reverse("backups-download-by-link", args=[token]),
+            "expires_in": settings.BACKUP_DOWNLOAD_LINK_TTL_SECONDS,
+        }
+        return Response(BackupDownloadLinkSerializer(data).data, status=status.HTTP_201_CREATED)
 
-        def stream():
-            with job.archive.open("rb") as stored:
-                # Archives from before at-rest encryption are plaintext.
-                plaintext = crypto.iter_decrypt(stored) if crypto.is_encrypted(stored) else crypto.iter_file(stored)
-                yield from crypto.iter_encrypt(plaintext, passphrase)
 
-        # Re-encrypting the same plaintext with the same chunking yields exactly the stored
-        # file's size. Declaring Content-Length matters: without it some proxies (e.g. Docker
-        # Desktop port forwarding) reset the connection and Chrome reports a failed fetch even
-        # though every byte arrived.
-        with job.archive.open("rb") as stored:
-            stored_encrypted = crypto.is_encrypted(stored)
-        size = job.archive.size if stored_encrypted else crypto.encrypted_size(job.archive.size)
+class BackupDownloadByLinkView(APIView):
+    """Step 2: streams the backup, encrypted with the passphrase the link was
+    created with. No login - the token decides (see services.consume_download_link
+    for everything it checks) - so the browser's own download manager, or a
+    download-manager extension that takes the download over, can fetch it.
 
-        log_action(request.user, "backup.download", target=job, request=request)
-        response = StreamingHttpResponse(stream(), content_type="application/octet-stream")
-        response["Content-Length"] = str(size)
-        # Deliberately no Content-Disposition: attachment - this is fetched
-        # by JS (Bearer auth, see lib/api/backups.ts, which names the file
-        # itself), and download-manager browser extensions hijack any
-        # response marked as an attachment, aborting the page's own fetch.
+    Every fetch of the same link returns byte-identical output (the stream
+    header and key are fixed when the link is created), so a download that's
+    taken over and fetched again still produces the same file."""
+
+    authentication_classes = []
+    permission_classes = [AllowAny]
+    throttle_classes = [ScopedRateThrottle]
+    throttle_scope = "backup_download_link"
+
+    @extend_schema(
+        tags=["Backups"],
+        summary="Download a backup through a link from the download-link endpoint",
+        responses={200: OpenApiResponse(description="The encrypted .athar archive."), 404: NOT_FOUND},
+    )
+    def get(self, request, token):
+        link = services.consume_download_link(token, client_ip=client_ip(request))
+        if link is None:
+            raise Http404
+        job, archive = link.backup, link.backup.archive
+        if not archive:  # consume_download_link already checked; narrows the type
+            raise Http404
+        stream = (bytes(link.stream_header), crypto.open_sealed_key(bytes(link.sealed_key)))
+
+        def content():
+            with archive.open("rb") as stored:
+                yield from crypto.iter_encrypt(crypto.iter_decrypt(stored), stream=stream)
+
+        log_action(
+            link.created_by,
+            "backup.download",
+            target=job,
+            metadata={"download_link": str(link.id), "fetch": link.uses},
+            request=request,
+        )
+        response = StreamingHttpResponse(content(), content_type="application/octet-stream")
+        # Re-encrypting with the same chunking yields exactly the stored file's size. Declaring
+        # it lets the browser show progress, and some proxies reset a long response without it.
+        response["Content-Length"] = str(archive.size)
+        response["Content-Disposition"] = content_disposition_header(True, f"backup-{job.created_at:%Y-%m-%d}.athar")
+        response["Cache-Control"] = "no-store"
+        response["Referrer-Policy"] = "no-referrer"
+        response["X-Robots-Tag"] = "noindex"
+        # Byte ranges aren't served (each fetch streams the whole file), so download
+        # managers fall back to one connection instead of splitting the download.
+        response["Accept-Ranges"] = "none"
         return response
 
 
@@ -306,40 +347,34 @@ class RestoreJobUploadView(APIView):
         # the passphrase never has to pass through the broker - and so a
         # wrong passphrase is reported straight away. What's stored until the
         # task runs is re-encrypted with the server key.
+        if not crypto.is_encrypted(uploaded_file):
+            raise ValidationError({"archive": ["This isn't an encrypted Athar backup (.athar) file."]})
         with tempfile.TemporaryDirectory() as tmp_dir:
-            if crypto.is_encrypted(uploaded_file):
-                plaintext_path = Path(tmp_dir) / "archive.zip"
-                try:
-                    crypto.verify_passphrase(uploaded_file, passphrase)
-                    with open(plaintext_path, "wb") as plaintext:
-                        crypto.decrypt_file(uploaded_file, plaintext, passphrase)
-                except crypto.DecryptionError as exc:
-                    # crypto deliberately raises one error for "wrong
-                    # passphrase" and "corrupted/tampered-with archive" (AES-GCM
-                    # can't tell them apart either) - so one static client
-                    # message covers every variant; the specific reason stays
-                    # server-side via the chained exception (CodeQL
-                    # stack-trace-exposure).
-                    logger.info("Backup upload decryption failed: %s", exc)
-                    raise ValidationError(
-                        {
-                            "passphrase": [
-                                "This archive couldn't be decrypted - the passphrase may be wrong, or the backup was made by an incompatible version."
-                            ]
-                        }
-                    ) from exc
-                archive_file = open(plaintext_path, "rb")
-            else:
-                # A plaintext .zip downloaded before backups were encrypted.
-                archive_file = uploaded_file
+            plaintext_path = Path(tmp_dir) / "archive.zip"
             try:
+                crypto.verify_passphrase(uploaded_file, passphrase)
+                with open(plaintext_path, "wb") as plaintext:
+                    crypto.decrypt_file(uploaded_file, plaintext, passphrase)
+            except crypto.DecryptionError as exc:
+                # crypto deliberately raises one error for "wrong
+                # passphrase" and "corrupted/tampered-with archive" (AES-GCM
+                # can't tell them apart either) - so one static client
+                # message covers every variant; the specific reason stays
+                # server-side via the chained exception (CodeQL
+                # stack-trace-exposure).
+                logger.info("Backup upload decryption failed: %s", exc)
+                raise ValidationError(
+                    {
+                        "passphrase": [
+                            "This archive couldn't be decrypted - the passphrase may be wrong, or the backup was made by an incompatible version."
+                        ]
+                    }
+                ) from exc
+            encrypted_path = Path(tmp_dir) / "archive.zip.enc"
+            with open(plaintext_path, "rb") as archive_file:
                 _validate_archive_contents(archive_file, request.user.organization)
-                encrypted_path = Path(tmp_dir) / "archive.zip.enc"
                 with open(encrypted_path, "wb") as encrypted:
                     crypto.encrypt_file(archive_file, encrypted)
-            finally:
-                if archive_file is not uploaded_file:
-                    archive_file.close()
             with open(encrypted_path, "rb") as encrypted:
                 job.uploaded_archive.save(f"{job.id}.zip.enc", File(encrypted), save=False)
         try:

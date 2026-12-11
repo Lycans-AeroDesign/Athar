@@ -1,4 +1,4 @@
-import { ApiError, apiFetch, apiJson, apiUpload, apiVoid, extractApiError } from "./client";
+import { apiJson, apiUpload, apiUrl, apiVoid } from "./client";
 import type { BackupJob, Paginated, RestoreJob } from "./types";
 
 export function getBackupJobs(): Promise<BackupJob[]> {
@@ -30,8 +30,8 @@ export function createRestoreJob(backupJobId: string): Promise<RestoreJob> {
 }
 
 /** Restores from a backup file the admin uploads (e.g. onto a fresh server) rather than one
- * stored server-side (RestoreJobUploadView). `passphrase` decrypts an encrypted .athar backup;
- * a plaintext .zip from before encryption needs none. Uses apiUpload for real progress. */
+ * stored server-side (RestoreJobUploadView). `passphrase` is the one the .athar file was
+ * downloaded with. Uses apiUpload for real progress. */
 export function uploadRestoreArchive(
   file: File,
   passphrase: string,
@@ -39,7 +39,7 @@ export function uploadRestoreArchive(
 ): Promise<RestoreJob> {
   const formData = new FormData();
   formData.append("archive", file);
-  if (passphrase) formData.append("passphrase", passphrase);
+  formData.append("passphrase", passphrase);
   return apiUpload<RestoreJob>("/api/v1/backups/restores/upload/", formData, onProgress);
 }
 
@@ -51,29 +51,21 @@ export function getRestoreJob(id: string): Promise<RestoreJob> {
  * enforces it either way, this just lets the form say so up front. */
 export const BACKUP_PASSPHRASE_MIN_LENGTH = 12;
 
-/** Downloads a finished backup, encrypted with `passphrase`, through the auth-gated endpoint
- * (BackupJobDownloadView; POST so the passphrase stays out of URLs). A plain <a href> can't
- * carry the Bearer header, so this fetches from JS and triggers the browser's download manager. */
-export async function downloadBackupJob(id: string, passphrase: string, filename: string): Promise<boolean> {
-  const path = `/api/v1/backups/${id}/download/`;
-  const res = await apiFetch(path, {
+/** Downloads a finished backup, encrypted with `passphrase`. The backend checks the passphrase
+ * and returns a short-lived link (BackupDownloadLinkCreateView; POST so the passphrase stays out
+ * of URLs), which the browser then fetches with a plain GET: its own download bar shows progress,
+ * download-manager extensions can take it over, and the file never sits in the page's memory. */
+export async function downloadBackupJob(id: string, passphrase: string): Promise<void> {
+  const { url } = await apiJson<{ url: string; expires_in: number }>(`/api/v1/backups/${id}/download-link/`, {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ passphrase }),
   });
-  if (!res.ok) {
-    const { message, fields } = await extractApiError(res, path);
-    throw new ApiError(message, res.status, fields);
-  }
-
-  const blob = await res.blob();
-  const objectUrl = URL.createObjectURL(blob);
+  // The response is an attachment, so following the link starts a download and the page stays.
   const anchor = document.createElement("a");
-  anchor.href = objectUrl;
-  anchor.download = filename;
+  anchor.href = apiUrl(url);
+  anchor.rel = "noopener";
   document.body.appendChild(anchor);
   anchor.click();
   anchor.remove();
-  setTimeout(() => URL.revokeObjectURL(objectUrl), 1000);
-  return true;
 }

@@ -269,6 +269,11 @@ BACKUP_PASSPHRASE_MIN_LENGTH = 12
 # scrypt cost for passphrase-encrypted backups (n = 2**this, ~128MB/0.5s). Tests use a
 # cheap cost; the parameters are stored in each file's header, so decryption is unaffected.
 BACKUP_SCRYPT_LOG2_N = 14 if "test" in sys.argv else 17
+# A backup download link (backups.services.create_download_link) must be started within
+# this many seconds, and can be fetched at most this many times - more than once, because
+# download-manager browser extensions abort the browser's request and fetch the link again.
+BACKUP_DOWNLOAD_LINK_TTL_SECONDS = env.int("BACKUP_DOWNLOAD_LINK_TTL_SECONDS", default=120)
+BACKUP_DOWNLOAD_LINK_MAX_USES = env.int("BACKUP_DOWNLOAD_LINK_MAX_USES", default=5)
 
 
 # CORS
@@ -311,6 +316,8 @@ REST_FRAMEWORK = {
         "auth": env("THROTTLE_AUTH_RATE", default="10/min"),
         "auth_refresh": env("THROTTLE_AUTH_REFRESH_RATE", default="60/min"),
         "backup_download": env("THROTTLE_BACKUP_DOWNLOAD_RATE", default="10/hour"),
+        # Fetching a backup download link (no login - the link's token decides), per client IP.
+        "backup_download_link": env("THROTTLE_BACKUP_DOWNLOAD_LINK_RATE", default="60/hour"),
         # Public share-link pages and their files, per client IP.
         "share_link": env("THROTTLE_SHARE_LINK_RATE", default="120/min"),
         # Browser error reports (platform_admin.views.ErrorReportView), per user or client IP.
@@ -331,6 +338,7 @@ if "test" in sys.argv:
     REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["auth"] = None
     REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["auth_refresh"] = None
     REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["backup_download"] = None
+    REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["backup_download_link"] = None
     REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["share_link"] = None
     REST_FRAMEWORK["DEFAULT_THROTTLE_RATES"]["error_report"] = None
 
@@ -419,6 +427,10 @@ CELERY_BEAT_SCHEDULE = {
     },
     "fail-stale-backup-jobs": {
         "task": "backups.tasks.fail_stale_jobs",
+        "schedule": 3600.0,
+    },
+    "delete-expired-backup-download-links": {
+        "task": "backups.tasks.delete_expired_download_links",
         "schedule": 3600.0,
     },
     "purge-expired-trash": {

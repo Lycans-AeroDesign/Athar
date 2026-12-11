@@ -21,8 +21,10 @@ docstring gives for not just reusing the real User model shape.
 """
 
 import csv
+import hashlib
 import io
 import json
+import secrets
 import shutil
 import tempfile
 import zipfile
@@ -33,6 +35,7 @@ from pathlib import Path
 import zstandard
 from django.conf import settings
 from django.core.files import File
+from django.db.models import F
 from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
@@ -84,7 +87,7 @@ from training.models import (
     LessonProgress,
 )
 
-from .models import BackupJob, RestoreJob
+from .models import BackupDownloadLink, BackupJob, RestoreJob
 
 
 def _s(value) -> str:
@@ -950,7 +953,7 @@ def build_org_backup_archive(job: BackupJob) -> None:
 
         # Encrypted at rest with the server key - the archive is as
         # sensitive as the database (see module docstring). Downloads
-        # re-encrypt it with the admin's passphrase (views.BackupJobDownloadView).
+        # re-encrypt it with the admin's passphrase (services.create_download_link).
         encrypted_path = Path(tmp_dir) / f"{job.id}.zip.enc"
         with open(compressed_path, "rb") as source, open(encrypted_path, "wb") as destination:
             crypto.encrypt_file(source, destination)
@@ -961,33 +964,89 @@ def build_org_backup_archive(job: BackupJob) -> None:
 @contextmanager
 def open_decrypted_archive(archive_field):
     """Yields a seekable plaintext zip file for a stored archive (BackupJob.archive
-    or RestoreJob.uploaded_archive) - decrypted and decompressed into a temp file
-    when encrypted/compressed, or the stored file itself for a legacy plaintext archive.
-    zipfile needs to seek, so this yields a seekable file positioned at 0."""
+    or RestoreJob.uploaded_archive) - decrypted, and decompressed when it's
+    Zstandard, into a temp file. zipfile needs to seek, so this yields a seekable
+    file positioned at 0. Stored archives are always encrypted; anything else
+    raises crypto.DecryptionError."""
     with archive_field.open("rb") as stored:
-        if crypto.is_encrypted(stored):
-            with tempfile.TemporaryFile() as decrypted:
-                crypto.decrypt_file(stored, decrypted)
-                decrypted.seek(0)
-                magic = decrypted.read(4)
-                decrypted.seek(0)
-                if magic == ZSTD_MAGIC:
-                    with tempfile.TemporaryFile() as decompressed:
-                        decompress_zstd_bounded(decrypted, decompressed)
-                        decompressed.seek(0)
-                        yield decompressed
-                else:
-                    yield decrypted
-        else:
-            magic = stored.read(4)
-            stored.seek(0)
+        with tempfile.TemporaryFile() as decrypted:
+            crypto.decrypt_file(stored, decrypted)
+            decrypted.seek(0)
+            magic = decrypted.read(4)
+            decrypted.seek(0)
             if magic == ZSTD_MAGIC:
                 with tempfile.TemporaryFile() as decompressed:
-                    decompress_zstd_bounded(stored, decompressed)
+                    decompress_zstd_bounded(decrypted, decompressed)
                     decompressed.seek(0)
                     yield decompressed
             else:
-                yield stored
+                yield decrypted
+
+
+# --- Download links -----------------------------------------------------------
+#
+# A backup is downloaded through a short-lived link rather than one POST that
+# streams the file back: the browser can then fetch it with a plain GET, which
+# browser download managers (and the browser's own download bar) handle, and the
+# file never has to sit in the page's memory. See BackupDownloadLink.
+
+
+def _hash_download_token(token: str) -> str:
+    return hashlib.sha256(token.encode()).hexdigest()
+
+
+def create_download_link(job: BackupJob, passphrase: str, *, user, client_ip: str | None) -> str:
+    """Creates a link to download `job` encrypted with `passphrase`; returns the
+    raw token (shown once - only its hash is stored). The passphrase itself is
+    never stored: its derived key is, sealed with the server key."""
+    header, key = crypto.new_stream(passphrase)
+    token = secrets.token_urlsafe(32)
+    BackupDownloadLink.objects.create(
+        backup=job,
+        created_by=user,
+        token_hash=_hash_download_token(token),
+        client_ip=client_ip,
+        stream_header=header,
+        sealed_key=crypto.seal_key(key),
+        expires_at=timezone.now() + timedelta(seconds=settings.BACKUP_DOWNLOAD_LINK_TTL_SECONDS),
+    )
+    return token
+
+
+def consume_download_link(token: str, *, client_ip: str | None) -> BackupDownloadLink | None:
+    """Counts one use of the link and returns it, or None when it doesn't exist,
+    has expired, has been used up, is fetched from another address, or its
+    backup or creator can no longer download. The use is counted in a single
+    UPDATE, so parallel fetches can't use it more than BACKUP_DOWNLOAD_LINK_MAX_USES
+    times. Every failure looks the same to the caller (a 404)."""
+    links = BackupDownloadLink.objects.filter(
+        token_hash=_hash_download_token(token),
+        expires_at__gt=timezone.now(),
+        uses__lt=settings.BACKUP_DOWNLOAD_LINK_MAX_USES,
+        client_ip=client_ip,
+    )
+    if not links.update(uses=F("uses") + 1):
+        return None
+    link = BackupDownloadLink.objects.select_related("backup__organization", "created_by").get(
+        token_hash=_hash_download_token(token)
+    )
+    job, creator = link.backup, link.created_by
+    if job.status != BackupJob.Status.DONE or not job.archive or not job.organization.is_active:
+        return None
+    # Someone demoted or deactivated after creating the link loses it too.
+    if (
+        creator is None
+        or not creator.is_active
+        or creator.organization_id != job.organization.pk
+        or not creator.has_permission("organization.manage")
+    ):
+        return None
+    return link
+
+
+def delete_expired_download_links() -> int:
+    deleted, _ = BackupDownloadLink.objects.filter(expires_at__lte=timezone.now()).delete()
+    return deleted
 
 
 # --- Job lifecycle guards --------------------------------------------------------

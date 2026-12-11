@@ -70,9 +70,7 @@ export function BackupsSettingsForm() {
   const [passphraseConfirm, setPassphraseConfirm] = useState("");
   const [downloadError, setDownloadError] = useState<string | null>(null);
   const [isDownloading, setIsDownloading] = useState(false);
-  // A plaintext .zip is a backup downloaded before encryption existed - it
-  // restores without a passphrase.
-  const uploadNeedsPassphrase = uploadTarget !== null && !uploadTarget.name.toLowerCase().endsWith(".zip");
+  const [downloadStarted, setDownloadStarted] = useState(false);
 
   useEffect(() => {
     const onError = (err: unknown) => setLoadError(errorMessage(err));
@@ -127,12 +125,11 @@ export function BackupsSettingsForm() {
   }
 
   function openDownload(job: BackupJob) {
-    // Cleared on open rather than after each attempt, so a cancelled save
-    // dialog or a failed download can be retried without retyping it.
     setDownloadTarget(job);
     setPassphrase("");
     setPassphraseConfirm("");
     setDownloadError(null);
+    setDownloadStarted(false);
   }
 
   async function handleDownload() {
@@ -148,13 +145,10 @@ export function BackupsSettingsForm() {
     setIsDownloading(true);
     setDownloadError(null);
     try {
-      const saved = await downloadBackupJob(
-        downloadTarget.id,
-        passphrase,
-        `backup-${downloadTarget.created_at.slice(0, 10)}.athar`,
-      );
-      // Cancelling the browser's save dialog keeps the modal open to retry.
-      if (saved) setDownloadTarget(null);
+      // Only creates the link - the file itself goes to the browser's download bar.
+      await downloadBackupJob(downloadTarget.id, passphrase);
+      setDownloadTarget(null);
+      setDownloadStarted(true);
     } catch (err) {
       setDownloadError(errorMessage(err));
     } finally {
@@ -192,13 +186,12 @@ export function BackupsSettingsForm() {
   async function handleConfirmUpload() {
     if (!uploadTarget) return;
     const file = uploadTarget;
-    const filePassphrase = uploadNeedsPassphrase ? uploadPassphrase : "";
     setUploadTarget(null);
     setUploadPassphrase("");
     setRestoreError(null);
     setUploadProgress(0);
     try {
-      const job = await uploadRestoreArchive(file, filePassphrase, setUploadProgress);
+      const job = await uploadRestoreArchive(file, uploadPassphrase, setUploadProgress);
       setRestoreJobs((prev) => [job, ...(prev ?? [])]);
       pollRestoreJob(job.id);
     } catch (err) {
@@ -291,6 +284,12 @@ export function BackupsSettingsForm() {
           </ul>
         )}
 
+        {downloadStarted && (
+          <p className="font-body-md text-body-md text-on-surface-variant" role="status">
+            {t("downloadStarted")}
+          </p>
+        )}
+
         {error && (
           <p className="font-body-md text-body-md text-error" role="alert">
             {error}
@@ -307,7 +306,7 @@ export function BackupsSettingsForm() {
           <input
             ref={fileInput}
             type="file"
-            accept=".athar,.zip,application/zip,application/octet-stream"
+            accept=".athar,application/octet-stream"
             className="hidden"
             onChange={(e) => {
               const file = e.target.files?.[0];
@@ -497,12 +496,7 @@ export function BackupsSettingsForm() {
             >
               {commonT("cancel")}
             </Button>
-            <Button
-              type="submit"
-              form="backup-upload-form"
-              variant="danger"
-              disabled={uploadNeedsPassphrase && uploadPassphrase.length === 0}
-            >
+            <Button type="submit" form="backup-upload-form" variant="danger" disabled={uploadPassphrase.length === 0}>
               {t("restoreConfirmButton")}
             </Button>
           </>
@@ -516,19 +510,15 @@ export function BackupsSettingsForm() {
             handleConfirmUpload();
           }}
         >
-          {uploadNeedsPassphrase ? (
-            <FloatingLabelInput
-              type="password"
-              autoComplete="off"
-              icon="lock"
-              label={t("passphraseLabel")}
-              value={uploadPassphrase}
-              onChange={(e) => setUploadPassphrase(e.target.value)}
-              hint={t("uploadPassphraseHint")}
-            />
-          ) : (
-            <p className="font-body-md text-body-md text-on-surface-variant">{t("uploadLegacyNote")}</p>
-          )}
+          <FloatingLabelInput
+            type="password"
+            autoComplete="off"
+            icon="lock"
+            label={t("passphraseLabel")}
+            value={uploadPassphrase}
+            onChange={(e) => setUploadPassphrase(e.target.value)}
+            hint={t("uploadPassphraseHint")}
+          />
         </form>
       </Modal>
     </div>

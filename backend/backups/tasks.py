@@ -19,7 +19,7 @@ _LONG_TASK_LIMITS = {"soft_time_limit": 5 * 3600, "time_limit": int(5.5 * 3600)}
 def generate_org_backup(job_id) -> None:
     """Runs build_org_backup_archive in the background (see BackupJob) -
     triggered by BackupJobListCreateView.post, polled via
-    BackupJobDetailView, downloaded via BackupJobDownloadView once DONE."""
+    BackupJobDetailView, downloaded through a download link (views.BackupDownloadLinkCreateView) once DONE."""
     try:
         job = BackupJob.objects.select_related("organization").get(pk=job_id)
     except BackupJob.DoesNotExist:
@@ -95,3 +95,9 @@ def restore_org_backup(restore_job_id) -> None:
 def fail_stale_jobs() -> int:
     """Hourly (CELERY_BEAT_SCHEDULE) - see services.fail_stale_jobs."""
     return services.fail_stale_jobs()
+
+
+@shared_task
+def delete_expired_download_links() -> int:
+    """Hourly (CELERY_BEAT_SCHEDULE) - see services.delete_expired_download_links."""
+    return services.delete_expired_download_links()

@@ -80,3 +80,35 @@ class RestoreJob(UUIDPrimaryKeyModel, OrganizationScopedModel, TimeStampedModel)
 
     def __str__(self):
         return f"{self.organization_id} restore ({self.status}) @ {self.created_at:%Y-%m-%d %H:%M}"
+
+
+class BackupDownloadLink(UUIDPrimaryKeyModel, TimeStampedModel):
+    """A short-lived link that downloads one backup, encrypted with the
+    passphrase the admin chose when creating it - so the browser (or a
+    download manager) can fetch it with a plain GET, without the Bearer
+    token or the passphrase. See services.create_download_link.
+
+    Not an OrganizationScopedModel: it's only ever valid for its backup, which
+    already carries the organization. Only a SHA-256 hash of the token is
+    stored. The stream key is sealed with the server key (core.crypto.seal_key),
+    and stream_header holds the salt and nonce prefix, so every fetch of the
+    link returns byte-identical output. Expired links are deleted hourly
+    (tasks.delete_expired_download_links)."""
+
+    backup = models.ForeignKey(BackupJob, on_delete=models.CASCADE, related_name="download_links")
+    created_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
+    )
+    token_hash = models.CharField(max_length=64, unique=True)
+    # The address the link was created from; it only works from there.
+    client_ip = models.GenericIPAddressField(null=True, blank=True)
+    stream_header = models.BinaryField()
+    sealed_key = models.BinaryField()
+    expires_at = models.DateTimeField()
+    uses = models.PositiveSmallIntegerField(default=0)
+
+    class Meta:
+        ordering = ["-created_at"]
+
+    def __str__(self):
+        return f"download link for {self.backup_id} (expires {self.expires_at:%Y-%m-%d %H:%M})"

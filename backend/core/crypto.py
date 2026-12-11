@@ -28,7 +28,7 @@ import base64
 import os
 import struct
 from collections.abc import Iterable, Iterator
-from typing import BinaryIO
+from typing import IO, BinaryIO
 
 from cryptography.exceptions import InvalidTag
 from cryptography.hazmat.primitives import hashes
@@ -109,6 +109,15 @@ class _Header:
             raise DecryptionError("This backup's key parameters are out of range.") from exc
 
 
+def new_stream(passphrase: str | None = None) -> tuple[bytes, bytes]:
+    """Returns (header bytes, key) for a new encrypted stream - the slow part
+    of iter_encrypt (scrypt) done up front. Passing the same pair to
+    iter_encrypt again reproduces byte-identical output for the same input,
+    which is what lets a backup download link be fetched more than once
+    (backups.services.create_download_link)."""
+    return _new_header(passphrase)
+
+
 def _new_header(passphrase: str | None) -> tuple[bytes, bytes]:
     """Returns (header bytes, key) for a new encrypted stream."""
     salt = os.urandom(16)
@@ -143,12 +152,15 @@ def encrypted_size(plaintext_size: int) -> int:
     return HEADER_SIZE + plaintext_size + (plaintext_size // CHUNK_SIZE + 1) * TAG_SIZE
 
 
-def iter_encrypt(chunks: Iterable[bytes], passphrase: str | None = None) -> Iterator[bytes]:
+def iter_encrypt(
+    chunks: Iterable[bytes], passphrase: str | None = None, *, stream: tuple[bytes, bytes] | None = None
+) -> Iterator[bytes]:
     """Encrypts a stream of plaintext chunks (any sizes) - with the server
-    key when passphrase is None. Yields the header, then each encrypted
-    chunk; memory use stays at about one CHUNK_SIZE regardless of input
-    size, so this can feed a StreamingHttpResponse directly."""
-    header, key = _new_header(passphrase)
+    key when passphrase is None, or with a (header, key) pair from
+    new_stream() when `stream` is given. Yields the header, then each
+    encrypted chunk; memory use stays at about one CHUNK_SIZE regardless of
+    input size, so this can feed a StreamingHttpResponse directly."""
+    header, key = stream if stream is not None else _new_header(passphrase)
     aead = AESGCM(key)
     nonce_prefix = header[-7:]
     yield header
@@ -161,6 +173,25 @@ def iter_encrypt(chunks: Iterable[bytes], passphrase: str | None = None) -> Iter
         pending = piece
     # _rechunk always yields at least one (possibly empty) final piece.
     yield aead.encrypt(_nonce(nonce_prefix, counter, last=True), pending, header)
+
+
+_SEALED_KEY_AAD = b"athar-sealed-key-v1"
+
+
+def seal_key(key: bytes) -> bytes:
+    """Encrypts a stream key with the server key, for holding it briefly in
+    the database (a download link's key) - nonce | ciphertext+tag. Anyone
+    who can open it already holds the server key, which reads the stored
+    archives directly, so this exposes nothing new."""
+    nonce = os.urandom(12)
+    return nonce + AESGCM(server_key()).encrypt(nonce, key, _SEALED_KEY_AAD)
+
+
+def open_sealed_key(sealed: bytes) -> bytes:
+    try:
+        return AESGCM(server_key()).decrypt(sealed[:12], sealed[12:], _SEALED_KEY_AAD)
+    except InvalidTag as exc:
+        raise DecryptionError("This key was sealed under a different server key.") from exc
 
 
 def iter_decrypt(source: BinaryIO, passphrase: str | None = None) -> Iterator[bytes]:
@@ -205,12 +236,12 @@ def iter_file(source: BinaryIO, chunk_size: int = 1024 * 1024) -> Iterator[bytes
         yield chunk
 
 
-def encrypt_file(source: BinaryIO, destination: BinaryIO, passphrase: str | None = None) -> None:
+def encrypt_file(source: BinaryIO, destination: IO[bytes], passphrase: str | None = None) -> None:
     for piece in iter_encrypt(iter_file(source), passphrase):
         destination.write(piece)
 
 
-def decrypt_file(source: BinaryIO, destination: BinaryIO, passphrase: str | None = None) -> None:
+def decrypt_file(source: BinaryIO, destination: IO[bytes], passphrase: str | None = None) -> None:
     for piece in iter_decrypt(source, passphrase):
         destination.write(piece)
 
