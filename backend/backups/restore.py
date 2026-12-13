@@ -429,7 +429,13 @@ def _restore_users(ctx: _RestoreContext, zf: zipfile.ZipFile) -> list[dict]:
         ctx.user_map[archive_id] = user.pk
         kept_ids.add(user.pk)
 
-    deactivate = User.objects.filter(organization=organization, is_active=True).exclude(pk__in=kept_ids)
+    # Platform admins are instance accounts, not archive content - a restore
+    # never locks one out.
+    deactivate = (
+        User.objects.filter(organization=organization, is_active=True)
+        .exclude(pk__in=kept_ids)
+        .exclude(is_superuser=True)
+    )
     if actor is not None:
         deactivate = deactivate.exclude(pk=actor.pk)
     ctx.summary.deactivated_users = deactivate.update(is_active=False)
@@ -554,8 +560,9 @@ def _restore_organization_settings(ctx: _RestoreContext, zf: zipfile.ZipFile, fi
         if row.get(color_field):
             setattr(settings_row, color_field, row[color_field][:7])
     # Column absent from archive generations before the per-org upload limit
-    # existed - leave the server-side value alone then.
-    if row.get("max_upload_size_mb"):
+    # existed - leave the server-side value alone then. Present but empty means
+    # "platform default" and is restored as such.
+    if "max_upload_size_mb" in row:
         max_upload_size_mb = _int_or_default(row["max_upload_size_mb"], default=0)
         settings_row.max_upload_size_mb = max_upload_size_mb or None
     if "logo_id" in row:
@@ -563,6 +570,8 @@ def _restore_organization_settings(ctx: _RestoreContext, zf: zipfile.ZipFile, fi
         settings_row.favicon = files_by_id.get(_uuid_or_none(row["favicon_id"]))
     if row.get("product_tour_enabled"):
         settings_row.product_tour_enabled = _bool(row["product_tour_enabled"])
+    if row.get("share_links_enabled"):
+        settings_row.share_links_enabled = _bool(row["share_links_enabled"])
     settings_row.save()
 
 
@@ -811,6 +820,7 @@ def _restore_sops(ctx, zf, categories_by_id, tags_by_id) -> set[uuid.UUID]:
             **_trash_fields(ctx, row),
         )
         _set_tags(sop, ctx, row, tags_by_id)
+        _set_co_authors(sop, ctx, row)
         ids.add(sop.id)
     ctx.summary.created["sops"] = len(ids)
     ctx.track("sop", ids)

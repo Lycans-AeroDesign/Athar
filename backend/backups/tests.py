@@ -401,7 +401,7 @@ class RestoreJobTests(BackupJobTestCase):
 
     def test_restore_round_trips_collections_items_and_upload_limit(self):
         author, _ = self._login_with_role("collectionauthor@example.com", "Subteam Head")
-        _, admin_access = self._login_with_role("collectionadmin@example.com", "Organization Admin")
+        admin, admin_access = self._login_with_role("collectionadmin@example.com", "Organization Admin")
 
         tag = Tag.objects.create(organization=self.organization, name="series")
         category = Category.objects.create(organization=self.organization, name="Analysis", slug="analysis")
@@ -418,6 +418,7 @@ class RestoreJobTests(BackupJobTestCase):
             created_by=author,
             visibility=Visibility.PUBLIC,
         )
+        sop.co_authors.add(admin)
         collection = Collection.objects.create(
             organization=self.organization,
             title="Wing Sizing Series",
@@ -491,6 +492,9 @@ class RestoreJobTests(BackupJobTestCase):
         self.assertEqual(restored_items[0].phase_title, "Phase 1 - 2D")
         self.assertEqual(restored_items[0].note, "Open first")
         self.assertEqual(restored_items[1].phase_title, "Phase 2 - 3D")
+
+        # The SOP came back with its co-authors, not just its creator.
+        self.assertEqual(list(Sop.objects.get(pk=sop.id).co_authors.values_list("id", flat=True)), [admin.id])
 
         # The per-org upload limit made it into organization_settings.csv and
         # back out of the restore.
@@ -660,6 +664,70 @@ class RestoreJobTests(BackupJobTestCase):
         newcomer.refresh_from_db()
         self.assertFalse(newcomer.is_active)
         self.assertTrue(User.objects.get(email="orphanadmin@example.com").is_active)
+
+    def test_restore_never_deactivates_a_platform_admin(self):
+        _, admin_access = self._login_with_role("keepadmin@example.com", "Organization Admin")
+        backup_job = self._run_backup(admin_access)
+        # Joined after the backup, so the archive doesn't know them - an
+        # ordinary member would be deactivated, a platform admin must not be.
+        platform_admin, _ = self._login_with_role("platformadmin@example.com", "Member")
+        User.objects.filter(pk=platform_admin.pk).update(is_superuser=True)
+
+        summary = self._restore_from(admin_access, backup_job)
+
+        self.assertEqual(summary["deactivated_users"], 0)
+        self.assertTrue(User.objects.get(pk=platform_admin.pk).is_active)
+
+    def test_restore_round_trips_share_link_switch_and_default_upload_limit(self):
+        _, admin_access = self._login_with_role("settingsadmin@example.com", "Organization Admin")
+        org_settings = OrganizationSettings.load(self.organization)
+        org_settings.share_links_enabled = True
+        org_settings.max_upload_size_mb = None
+        org_settings.save(update_fields=["share_links_enabled", "max_upload_size_mb"])
+
+        backup_job = self._run_backup(admin_access)
+        org_settings.share_links_enabled = False
+        org_settings.max_upload_size_mb = 3
+        org_settings.save(update_fields=["share_links_enabled", "max_upload_size_mb"])
+
+        self._restore_from(admin_access, backup_job)
+
+        restored = OrganizationSettings.load(self.organization)
+        self.assertTrue(restored.share_links_enabled)
+        # Empty in the archive means "platform default", not "leave it alone".
+        self.assertIsNone(restored.max_upload_size_mb)
+
+    def test_backup_skips_a_file_whose_bytes_are_gone_instead_of_failing(self):
+        author, _ = self._login_with_role("missingbytes@example.com", "Subteam Head")
+        _, admin_access = self._login_with_role("missingbytesadmin@example.com", "Organization Admin")
+        lost = StoredFile.objects.create(
+            organization=self.organization,
+            file=SimpleUploadedFile("lost.pdf", b"gone", content_type="application/pdf"),
+            original_filename="lost.pdf",
+            content_type="application/pdf",
+            size=4,
+            uploaded_by=author,
+            confirmed_at=timezone.now(),
+        )
+        kept = StoredFile.objects.create(
+            organization=self.organization,
+            file=SimpleUploadedFile("kept.pdf", b"here", content_type="application/pdf"),
+            original_filename="kept.pdf",
+            content_type="application/pdf",
+            size=4,
+            uploaded_by=author,
+            confirmed_at=timezone.now(),
+        )
+        lost.file.storage.delete(lost.file.name)
+
+        archive_bytes = self._backup_bytes(admin_access)
+
+        plaintext = b"".join(crypto.iter_decrypt(io.BytesIO(archive_bytes), PASSPHRASE))
+        decompressed = zstandard.ZstdDecompressor().stream_reader(io.BytesIO(plaintext)).read()
+        with zipfile.ZipFile(io.BytesIO(decompressed)) as zf:
+            names = zf.namelist()
+        self.assertIn(f"files/{kept.id}/kept.pdf", names)
+        self.assertNotIn(f"files/{lost.id}/lost.pdf", names)
 
     def test_restore_nulls_out_references_to_users_missing_from_the_archive(self):
         archive = io.BytesIO()

@@ -24,6 +24,7 @@ import csv
 import hashlib
 import io
 import json
+import logging
 import secrets
 import shutil
 import tempfile
@@ -88,6 +89,8 @@ from training.models import (
 )
 
 from .models import BackupDownloadLink, BackupJob, RestoreJob
+
+logger = logging.getLogger(__name__)
 
 
 def _s(value) -> str:
@@ -234,7 +237,7 @@ def _export_specs(organization):
         (
             Article.all_objects.filter(organization=organization)
             .select_related("category", "author")
-            .prefetch_related("tags"),
+            .prefetch_related("tags", "co_authors"),
             "articles.csv",
             [
                 ("id", lambda o: _s(o.id)),
@@ -408,7 +411,7 @@ def _export_specs(organization):
         (
             Sop.all_objects.filter(organization=organization)
             .select_related("category", "created_by")
-            .prefetch_related("tags"),
+            .prefetch_related("tags", "co_authors"),
             "sops.csv",
             [
                 ("id", lambda o: _s(o.id)),
@@ -423,6 +426,7 @@ def _export_specs(organization):
                 ("tags", _tags),
                 ("created_by_id", lambda o: _s(o.created_by_id)),
                 ("created_by_email", lambda o: _s(o.created_by and o.created_by.email)),
+                ("co_author_ids", _co_author_ids),
                 ("created_at", lambda o: _s(o.created_at)),
                 ("updated_at", lambda o: _s(o.updated_at)),
             ],
@@ -486,9 +490,9 @@ def _export_specs(organization):
             # Items point at content via a generic FK; the CSV stores the raw
             # model name plus id pair (same shape as knowledge_relations.csv)
             # so restore can map them through ctx.generic_target.
-            CollectionItem.objects.filter(collection__organization=organization).order_by(
-                "collection_id", "order", "id"
-            ),
+            CollectionItem.objects.filter(collection__organization=organization)
+            .select_related("content_type")
+            .order_by("collection_id", "order", "id"),
             "collection_items.csv",
             [
                 ("id", lambda o: _s(o.id)),
@@ -833,6 +837,7 @@ def _write_organization_settings(zf: zipfile.ZipFile, organization) -> None:
                 "secondary_color_dark",
                 "max_upload_size_mb",
                 "product_tour_enabled",
+                "share_links_enabled",
                 "updated_at",
             ]
         )
@@ -847,6 +852,7 @@ def _write_organization_settings(zf: zipfile.ZipFile, organization) -> None:
                 settings_row.secondary_color_dark,
                 _s(settings_row.max_upload_size_mb),
                 _s(settings_row.product_tour_enabled),
+                _s(settings_row.share_links_enabled),
                 _s(settings_row.updated_at),
             ]
         )
@@ -875,7 +881,15 @@ def _write_files(zf: zipfile.ZipFile, organization) -> None:
         if not stored_file.file:
             continue
         entry_name = f"files/{stored_file.id}/{stored_file.original_filename}"
-        with stored_file.file.open("rb") as source, zf.open(entry_name, "w") as destination:
+        try:
+            source = stored_file.file.open("rb")
+        except FileNotFoundError:
+            # Bytes gone from storage - skip the one file rather than fail the
+            # whole backup. Restore already treats a file row without bytes as
+            # missing (summary.missing_files).
+            logger.warning("Backup skipped stored file %s: bytes missing from storage", stored_file.id)
+            continue
+        with source, zf.open(entry_name, "w") as destination:
             shutil.copyfileobj(source, destination, length=1024 * 1024)
 
 

@@ -2144,6 +2144,10 @@
         "title": "Collapse the side menu",
         "body": "Use the arrow on the menu's edge to shrink it to icons and give pages more room; click the logo to bring it back. Hover the icons to peek at the full menu. Your choice is remembered on each device."
       },
+      "sopCoAuthorsBackup": {
+        "title": "Backups keep more of your data",
+        "body": "Backups now include each SOP's co-authors and your share-link setting, so restoring no longer drops them. A file missing from storage no longer makes the whole backup fail, and a restore never locks out a platform admin. Backups made before this fix don't have the new data, so take a new one."
+      },
       "backupDownloadLinks": {
         "title": "Backup downloads that don't break",
         "body": "Backups now download through a short-lived link, so download managers and slow connections no longer cut them off. Older unencrypted backups were removed, and restoring now takes encrypted .athar files only."

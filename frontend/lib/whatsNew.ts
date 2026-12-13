@@ -34,6 +34,13 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
+  {
+    id: "sopCoAuthorsBackup",
+    date: "2026-12-13",
+    kind: "fixed",
+    href: "/settings/backups",
+    permission: "organization.manage",
+  },
   { id: "listContext", date: "2026-12-11", kind: "improved", href: "/knowledge/search" },
   { id: "collapsibleSideMenu", date: "2026-12-11", kind: "new" },
   {
