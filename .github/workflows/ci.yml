@@ -197,7 +197,7 @@ jobs:
           target: dev
           push: false
           cache-from: type=gha,scope=backend-dev
-          cache-to: type=gha,scope=backend-dev,mode=max
+          cache-to: type=gha,scope=backend-dev,mode=max,ignore-error=true
 
       - name: Build backend image (prod target)
         if: needs.changes.outputs.backend == 'true'
@@ -207,7 +207,7 @@ jobs:
           target: prod
           push: false
           cache-from: type=gha,scope=backend-prod
-          cache-to: type=gha,scope=backend-prod,mode=max
+          cache-to: type=gha,scope=backend-prod,mode=max,ignore-error=true
 
       - name: Build frontend image (prod target)
         if: needs.changes.outputs.frontend == 'true'
@@ -219,4 +219,4 @@ jobs:
           build-args: |
             NEXT_PUBLIC_API_URL=http://localhost:8000
           cache-from: type=gha,scope=frontend-ci
-          cache-to: type=gha,scope=frontend-ci,mode=max
+          cache-to: type=gha,scope=frontend-ci,mode=max,ignore-error=true

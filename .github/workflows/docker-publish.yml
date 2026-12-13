@@ -116,7 +116,7 @@ jobs:
             ghcr.io/${{ steps.repo.outputs.name }}-backend:${{ steps.version.outputs.tag }}
             ${{ steps.version.outputs.is_latest == 'true' && format('ghcr.io/{0}-backend:latest', steps.repo.outputs.name) || '' }}
           cache-from: type=gha,scope=backend-prod
-          cache-to: type=gha,scope=backend-prod,mode=max
+          cache-to: type=gha,scope=backend-prod,mode=max,ignore-error=true
 
       - name: Build and push frontend image
         uses: docker/build-push-action@v7
@@ -132,7 +132,7 @@ jobs:
           cache-from: |
             type=gha,scope=frontend-prod
             type=gha,scope=frontend-ci
-          cache-to: type=gha,scope=frontend-prod,mode=max
+          cache-to: type=gha,scope=frontend-prod,mode=max,ignore-error=true
 
   # Auto-deploy after the publish job pushes the images - the same
   # ssh + git checkout <tag> + compose pull + up -d you'd run by hand. ACTIVE: runs on
