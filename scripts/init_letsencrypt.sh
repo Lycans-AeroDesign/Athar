@@ -18,6 +18,8 @@
 #   3. Delete the throwaway certificate.
 #   4. Ask certbot for the real certificate via the now-running nginx.
 #   5. Reload nginx onto the real certificate.
+#   6. Start the rest of the stack (celery-beat included), so nothing is
+#      left stopped after the first deploy.
 
 set -euo pipefail
 cd "$(dirname "$0")/.."
@@ -27,8 +29,23 @@ if [ ! -f .env ]; then
     exit 1
 fi
 
-# shellcheck disable=SC1091
-set -a; source .env; set +a
+# Reads one KEY=value from .env without executing the file. `source .env`
+# used to break on any other unquoted value with shell syntax in it (e.g.
+# DEFAULT_FROM_EMAIL=Athar <noreply@...>). A variable already exported in
+# this shell wins, the same precedence docker compose gives it.
+env_value() {
+    local line value
+    line="$(grep -E "^$1=" .env | tail -n 1 || true)"
+    value="${line#*=}"
+    value="${value%$'\r'}"
+    case "$value" in
+        \"*\") value="${value#\"}"; value="${value%\"}" ;;
+        \'*\') value="${value#\'}"; value="${value%\'}" ;;
+    esac
+    printf '%s' "$value"
+}
+DOMAIN="${DOMAIN:-$(env_value DOMAIN)}"
+LETSENCRYPT_EMAIL="${LETSENCRYPT_EMAIL:-$(env_value LETSENCRYPT_EMAIL)}"
 
 : "${DOMAIN:?Set DOMAIN in .env first (your real public domain)}"
 : "${LETSENCRYPT_EMAIL:?Set LETSENCRYPT_EMAIL in .env first - used only for certificate expiry/renewal-problem notices from the CA}"
@@ -74,23 +91,29 @@ with open(f"{live_dir}/fullchain.pem", "wb") as f:
 print(f"Wrote a temporary self-signed certificate to {live_dir}")
 '
 
-echo "==> [1/5] Writing a temporary self-signed certificate so nginx can start..."
+echo "==> [1/6] Writing a temporary self-signed certificate so nginx can start..."
 "${COMPOSE[@]}" run --rm -e DOMAIN="$DOMAIN" --entrypoint python3 certbot -c "$DUMMY_CERT_SCRIPT"
 
-echo "==> [2/5] Starting nginx..."
+echo "==> [2/6] Starting nginx..."
 "${COMPOSE[@]}" up -d nginx
 
-echo "==> [3/5] Deleting the temporary certificate..."
+echo "==> [3/6] Deleting the temporary certificate..."
 "${COMPOSE[@]}" run --rm --entrypoint rm certbot -rf "/etc/letsencrypt/live/$DOMAIN" "/etc/letsencrypt/archive/$DOMAIN" "/etc/letsencrypt/renewal/$DOMAIN.conf"
 
-echo "==> [4/5] Requesting the real certificate from Let's Encrypt for $DOMAIN..."
+echo "==> [4/6] Requesting the real certificate from Let's Encrypt for $DOMAIN..."
 "${COMPOSE[@]}" run --rm --entrypoint certbot certbot certonly \
     --webroot -w /var/www/certbot \
     --email "$LETSENCRYPT_EMAIL" -d "$DOMAIN" \
     --rsa-key-size 2048 --agree-tos --non-interactive
 
-echo "==> [5/5] Reloading nginx onto the real certificate..."
+echo "==> [5/6] Reloading nginx onto the real certificate..."
 "${COMPOSE[@]}" exec nginx nginx -s reload
+
+# `up -d nginx` above only started nginx's own dependencies (backend,
+# frontend, db, redis) - celery-worker, celery-beat and certbot's renewal
+# loop would otherwise stay down until someone ran a plain `up -d`.
+echo "==> [6/6] Starting the rest of the stack..."
+"${COMPOSE[@]}" up -d
 
 echo
 echo "Done - https://$DOMAIN should now be serving a real, trusted certificate."

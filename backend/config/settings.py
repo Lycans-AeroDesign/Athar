@@ -7,10 +7,12 @@ from pathlib import Path
 import environ
 from django.core.exceptions import ImproperlyConfigured
 
+from core.origins import normalize_origins
+
 BASE_DIR = Path(__file__).resolve().parent.parent
 
 env = environ.Env(
-    DEBUG=(bool, True),
+    DEBUG=(bool, False),
 )
 # Local dev convenience: `docker-compose` and CI inject real env vars directly,
 # but running manage.py on a bare host still picks up backend/.env if present.
@@ -26,7 +28,10 @@ SECRET_KEY = env(
 )
 
 # SECURITY WARNING: don't run with debug turned on in production!
-DEBUG = env.bool("DEBUG", default=True)
+# Off unless asked for: a deployment that forgets DEBUG gets production behaviour
+# (no Django admin, no open API schema, no tracebacks), never the reverse. Local
+# dev turns it on explicitly - backend/.env.example and docker-compose.yml set it.
+DEBUG = env.bool("DEBUG", default=False)
 
 # Refuse to start outside DEBUG with a placeholder SECRET_KEY: the JWT signing
 # key and the backup encryption key both derive from it unless set separately,
@@ -279,7 +284,9 @@ BACKUP_DOWNLOAD_LINK_MAX_USES = env.int("BACKUP_DOWNLOAD_LINK_MAX_USES", default
 # CORS
 # https://github.com/adamchainz/django-cors-headers
 
-CORS_ALLOWED_ORIGINS = env.list("CORS_ALLOWED_ORIGINS", default=["http://localhost:3000"])
+# Normalized (core/origins.py): a bare domain becomes https://domain, a trailing slash
+# is dropped, anything else malformed stops startup with a clear message.
+CORS_ALLOWED_ORIGINS = normalize_origins(env.list("CORS_ALLOWED_ORIGINS", default=["http://localhost:3000"]))
 # Lets the browser send/receive the httpOnly refresh cookie on cross-origin fetches.
 CORS_ALLOW_CREDENTIALS = True
 

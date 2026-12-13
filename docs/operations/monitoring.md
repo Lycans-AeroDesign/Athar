@@ -4,7 +4,7 @@ What Athar reports when something goes wrong, and the alerts to set up so someon
 
 ## Error tracking (Sentry, optional)
 
-Off by default: with no `SENTRY_DSN` nothing leaves the server. To enable it, create a Sentry project (Python/Django) and set in `backend/.env`:
+Off by default: with no `SENTRY_DSN` nothing leaves the server. To enable it, create a Sentry project (Python/Django) and set these in the root `.env` that `docker-compose.prod.yml` reads (or `backend/.env` when running without Docker):
 
 ```
 SENTRY_DSN=https://<key>@<host>/<project>
@@ -13,7 +13,7 @@ SENTRY_TRACES_SAMPLE_RATE=0        # performance tracing off; raise deliberately
 LOG_LEVEL=INFO
 ```
 
-Restart `backend`, `celery-worker` and `celery-beat` so all three report. Unhandled exceptions and ERROR-level logs are sent. **Privacy:** request bodies, cookies, authorization headers and user identity/IP are never attached (`send_default_pii=False`, `max_request_body_size="never"`). Record the provider and region in your sub-processor list before enabling it.
+Then apply it to `backend`, `celery-worker` and `celery-beat` so all three report: `docker compose -f docker-compose.prod.yml up -d backend celery-worker celery-beat`. Unhandled exceptions and ERROR-level logs are sent. **Privacy:** request bodies, cookies, authorization headers and user identity/IP are never attached (`send_default_pii=False`, `max_request_body_size="never"`). Record the provider and region in your sub-processor list before enabling it.
 
 The frontend does not report to Sentry yet; browser-side errors only show in the browser console.
 

@@ -5,7 +5,7 @@
 # dev.conf.template for the plain-HTTP dev equivalent. Both share
 # locations.inc.template for the actual proxy/security behavior.
 #
-# Templated via envsubst (nginx:1.27-alpine runs this automatically over
+# Templated via envsubst (the nginx:stable-alpine image runs this automatically over
 # every *.template file under /etc/nginx/templates/ at container start) -
 # DOMAIN is the only variable, required (no default) by
 # docker-compose.prod.yml.

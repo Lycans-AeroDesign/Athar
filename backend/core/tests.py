@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 from unittest.mock import patch
 
+from django.core.exceptions import ImproperlyConfigured
 from django.core.management import CommandError, call_command
 from django.db.utils import OperationalError
 from django.test import SimpleTestCase, TransactionTestCase, override_settings
@@ -12,8 +13,22 @@ from rest_framework import status
 from rest_framework.test import APITestCase
 
 from core import crypto
+from core.origins import normalize_origins
 from core.testing import create_test_organization
 from knowledge.models import Project
+
+
+class NormalizeOriginsTests(SimpleTestCase):
+    def test_bare_domain_becomes_https_and_trailing_slash_is_dropped(self):
+        self.assertEqual(
+            normalize_origins(["athar.example.com", "https://Athar.Example.com/", " http://localhost:3000 ", ""]),
+            ["https://athar.example.com", "https://athar.example.com", "http://localhost:3000"],
+        )
+
+    def test_anything_that_isnt_an_origin_stops_startup_with_a_clear_message(self):
+        for value in ("https://athar.example.com/app", "ftp://athar.example.com", "https://", "https://x.com/?a=1"):
+            with self.subTest(value=value), self.assertRaisesMessage(ImproperlyConfigured, "CORS_ALLOWED_ORIGINS"):
+                normalize_origins([value])
 
 
 class HealthCheckTests(APITestCase):

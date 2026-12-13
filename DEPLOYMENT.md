@@ -7,7 +7,7 @@ nginx terminates HTTPS itself using a free certificate from [Let's Encrypt](http
 ## 1. Prerequisites
 
 - A **static** public IP for your server, with a DNS `A` (and `AAAA`, if using IPv6) record pointed at it. On Google Cloud specifically: a fresh GCE instance's IP is ephemeral by default and can change on restart — reserve it as static first (**VPC network → IP addresses** → find the VM's IP → **Convert to static address**) before pointing DNS at it.
-- Docker + the Docker Compose plugin installed on the server.
+- Docker + the Docker Compose plugin installed on the server, usable by your login user without `sudo`: `sudo usermod -aG docker $USER`, then log out and back in (otherwise every `docker compose` command fails with `permission denied ... docker.sock`). Membership of the `docker` group is root-equivalent - only give it to the server's admins.
 - Inbound TCP ports **80 and 443** open in both the instance's cloud-side firewall and its OS-level firewall.
   - **Oracle Cloud**: open them in the instance's **Security List/Network Security Group**, *and* in the OS firewall (`iptables`/`firewalld`) — Oracle's images typically block these at the OS level even after the cloud-side security list allows them.
   - **Google Cloud (GCE)**: create a firewall rule under **VPC network → Firewall** (ingress, allow, `tcp:80,443`, source `0.0.0.0/0`) targeted at your VM via a network tag — then add that *same* tag to the VM itself (VM details → **Edit** → **Networking → Network tags**), and make sure you scroll down and click **Save** on the edit page, not just add the tag chip. A rule with no matching tag on the VM silently does nothing.
@@ -37,10 +37,13 @@ Repeat step 1 (a new tag) whenever you want to ship a new version - see [Every d
 ```bash
 git clone https://github.com/Lycans-AeroDesign/Athar.git
 cd Athar
-python scripts/generate_env.py
+python scripts/generate_env.py --prod
 ```
 
-This creates a root `.env` with a random `SECRET_KEY` and `POSTGRES_PASSWORD` already filled in. Never deploy with the `.env.example` placeholder values.
+This creates the root `.env` (the only one production reads - `backend/.env` and `frontend/.env` are for local development and `--prod` skips them) with a random `SECRET_KEY`, `POSTGRES_PASSWORD` and `BACKUP_ENCRYPTION_KEY` already filled in. Never deploy with the `.env.example` placeholder values.
+
+- Run it **once**, before the first `docker compose up`. Re-running it with `--force` later generates new secrets: a new `SECRET_KEY` signs everyone out and breaks share links, and Postgres keeps the password it was first created with, so the backend can no longer connect.
+- Keep a copy of the finished `.env` in a password manager - nothing else holds these values. The file is created readable only by you (`chmod 600`).
 
 ## 4. Edit `.env`
 
@@ -49,14 +52,18 @@ This creates a root `.env` with a random `SECRET_KEY` and `POSTGRES_PASSWORD` al
 | `DOMAIN` | your real domain, e.g. `athar.example.com` | nginx's `server_name` and the certificate's domain — required |
 | `LETSENCRYPT_EMAIL` | an email you actually check | Let's Encrypt sends expiry/renewal-problem notices here — required |
 | `ALLOWED_HOSTS` | same domain, e.g. `athar.example.com` | Django rejects requests for any host not listed here — required |
-| `CORS_ALLOWED_ORIGINS` | `https://athar.example.com` | required — exact scheme + host, no trailing slash; emailed password reset links are only ever sent to an address on this list |
+| `CORS_ALLOWED_ORIGINS` | `https://athar.example.com` | required — scheme + host (a bare domain is read as `https://`, a trailing slash is dropped, anything with a path stops startup with an error); emailed password reset links are only ever sent to an address on this list |
 | `IMAGE_TAG` | a published tag, e.g. `v1.0.0`, or `latest` | which GHCR image build to pull — see step 1 |
 | `ENABLE_REGISTRATION` | `True` or `False` | your call — whether public self-signup (via invitation code) should be open |
 | `ENABLE_ORGANIZATION_REGISTRATION` | `True` or `False` | your call — whether the public "Create a Team" self-service signup (a brand-new org, not joining yours) should be open; most single-team deployments want this `False` |
 | `AWS_STORAGE_BUCKET_NAME` + the 4 `AWS_*` vars below it | only if using S3/R2/B2/MinIO | optional — leave blank to keep local-disk storage |
 | `EMAIL_HOST` + the `EMAIL_*`/`DEFAULT_FROM_EMAIL` vars below it | your SMTP provider's settings | optional — see [Outgoing email](#outgoing-email-optional) below; leave `EMAIL_HOST` blank to keep email off |
 
-`NEXT_PUBLIC_API_URL` in this file is **not** used in production at all — the published frontend image ships with it empty (see [Publish the images](#2-publish-the-images-once-before-first-deploy) above), relying on `DOMAIN` (and the bundled nginx) instead. Everything else in `.env` (`POSTGRES_*`, `JWT_*`, `NGINX_PORT`/`NGINX_SSL_PORT`, `SECRET_KEY`) is already either generated for you or fine to leave at its default.
+`NEXT_PUBLIC_API_URL` in this file is **not** used in production at all — the published frontend image ships with it empty (see [Publish the images](#2-publish-the-images-once-before-first-deploy) above), relying on `DOMAIN` (and the bundled nginx) instead. `DEBUG` doesn't matter either: `docker-compose.prod.yml` always runs with it off. Everything else in `.env` (`POSTGRES_*`, `JWT_*`, `NGINX_PORT`/`NGINX_SSL_PORT`, `SECRET_KEY`, `BACKUP_ENCRYPTION_KEY`) is already either generated for you or fine to leave at its default - leave `JWT_REFRESH_COOKIE_SECURE` empty, which makes production's login cookie HTTPS-only.
+
+Only the variables `docker-compose.prod.yml` names reach the backend - besides the ones above, that includes `LOG_LEVEL`, `SENTRY_DSN`/`SENTRY_ENVIRONMENT`/`SENTRY_TRACES_SAMPLE_RATE` (error tracking, see [`docs/operations/monitoring.md`](docs/operations/monitoring.md)), `MAX_UPLOAD_SIZE_MB`, `MAX_ORG_UPLOAD_SIZE_CEILING_MB`, `UPLOAD_EXTRA_EXTENSIONS` and `BACKUP_UPLOAD_MAX_SIZE_MB`; see `backend/.env.example` for what each does.
+
+Keep any value that contains spaces or `<`/`>` in double quotes (e.g. `DEFAULT_FROM_EMAIL="Athar <noreply@example.com>"`).
 
 ### Outgoing email (optional)
 
@@ -81,13 +88,15 @@ DEFAULT_FROM_EMAIL=Your Team <noreply@mail.example.com>
 
 ```bash
 docker compose -f docker-compose.prod.yml pull
-docker compose -f docker-compose.prod.yml up -d db redis backend celery-worker frontend
+docker compose -f docker-compose.prod.yml up -d db redis backend celery-worker celery-beat frontend
 bash scripts/init_letsencrypt.sh
 ```
 
+Wait until `docker compose -f docker-compose.prod.yml ps` shows the backend as `healthy` (the first start runs every migration, up to ~3 minutes) before running the script. DNS for `DOMAIN` must already point at this server, or Let's Encrypt's check fails.
+
 Why this extra step exists: nginx refuses to start with `ssl_certificate` pointing at a file that doesn't exist, but Let's Encrypt's verification needs nginx already running on port 80 to serve the challenge that proves you own the domain. `scripts/init_letsencrypt.sh` breaks that chicken-and-egg loop for you — see the comments at the top of that script for exactly what it does. It prints progress as it goes and takes under a minute.
 
-After it finishes successfully, everything is up and `https://<your-domain>` is live with a real, trusted certificate.
+After it finishes successfully, everything is up (the script's last step starts any service still stopped, `celery-beat` and `certbot` included) and `https://<your-domain>` is live with a real, trusted certificate.
 
 ## 6. Every deploy after the first
 
@@ -101,11 +110,14 @@ docker compose -f docker-compose.prod.yml up -d
 
 No certificate steps needed again — the `certbot` service checks twice a day and renews automatically well before the 90-day Let's Encrypt certificate would expire.
 
+The `deploy` job in `.github/workflows/docker-publish.yml` does exactly this over SSH after every release, checking out the release's tag. Point it at your server with the repo secrets `DEPLOY_HOST`, `DEPLOY_USER` and `DEPLOY_SSH_KEY`, plus `DEPLOY_PATH` if the clone isn't at `~/athar` (e.g. `/opt/athar`). Keep server-specific settings in `.env`, not in edits to tracked files - an edited tracked file makes the checkout (and so the deploy) fail.
+
 Check `docker compose -f docker-compose.prod.yml logs -f` for startup issues, and `https://<your-domain>/api/v1/health/` to confirm the backend is reachable end-to-end.
 
 ## 7. After it's running
 
-- Create your first organization/admin account through the app itself (registration flow, or `docker compose -f docker-compose.prod.yml exec backend python manage.py createsuperuser` for a break-glass Django admin account — see [`docs/BACKUPS.md`](docs/BACKUPS.md) for what admin access is/isn't used for).
+- Create your first admin account. Every install already has one organization (slug `default`); put yourself in it as its admin and platform admin with `docker compose -f docker-compose.prod.yml exec backend python manage.py bootstrap_admin --email <you@example.com> --organization default`, then sign in. (The "Create a Team" signup makes a *second* organization instead.)
+- Moving from another server? Restore into that `default` organization - see [Moving to a new server](docs/BACKUPS.md#moving-to-a-new-server).
 - Set up periodic `manage.py create_full_backup` runs (cron, or your own scheduler) if you want off-server backups. Give them a passphrase through `BACKUP_PASSPHRASE` or `--passphrase-file`, since cron can't answer a prompt. See [`docs/BACKUPS.md`](docs/BACKUPS.md).
 - Once HTTPS is confirmed working, consider setting `SECURE_HSTS_SECONDS=31536000` in `.env`. Browsers will then refuse plain HTTP to your domain for a year.
 
@@ -120,7 +132,10 @@ The compose file uses floating tags (`postgres:18-alpine`, `redis:7-alpine`, `ng
 
 - **`nano`/`dig`: command not found** — minimal cloud VM images (e.g. GCE's `ubuntu-minimal` family) often ship without either. Use `vi` in place of `nano`, and in place of `dig` for checking DNS propagation: `getent hosts <your-domain>`, or `curl -s "https://dns.google/resolve?name=<your-domain>&type=A"` if you want to bypass the server's own resolver cache.
 - **`docker compose` hangs, then SSH stops responding entirely** — almost always the out-of-memory case described in Prerequisites above, not an actual hang. Check the VM's serial console output (cloud console → Logs → serial port, doesn't need SSH) for `Under memory pressure` / OOM-killer messages. Recovery is a hard reset of the instance (safe — nothing on disk is lost) followed by adding swap before retrying.
-- **"Restore from File" in Settings → Backups fails on a large archive** — uploads are capped at 5 GB. Beyond that, raise `client_max_body_size` for `/api/v1/backups/restores/upload/` in `nginx/templates/locations.inc.template` and `BACKUP_UPLOAD_MAX_SIZE_MB` for the backend together (the latter also needs adding to the backend's `environment:` in `docker-compose.prod.yml`, which only passes through the variables it names).
+- **"Restore from File" in Settings → Backups fails on a large archive** — uploads are capped at 5 GB. Beyond that, raise `client_max_body_size` for `/api/v1/backups/restores/upload/` in `nginx/templates/locations.inc.template` and `BACKUP_UPLOAD_MAX_SIZE_MB` in `.env` together.
+- **`permission denied while trying to connect to the docker API`** — your user isn't in the `docker` group; see [Prerequisites](#1-prerequisites).
+- **Backend keeps restarting, logs mention `CORS_ALLOWED_ORIGINS`** — it must be an origin like `https://athar.example.com` (no path). Fix it in `.env`, then `docker compose -f docker-compose.prod.yml up -d`.
+- **`POSTGRES_PASSWORD must be set`, or the backend logs `password authentication failed`** — set `POSTGRES_PASSWORD` in `.env` to the password the database was created with (older installs that never set it used `lycans`). Postgres only reads it when its volume is first created, so changing it later needs `ALTER ROLE` inside the database too.
 - **No "email the link" checkbox in Settings → Users, or Forgot password? says to ask an admin** — the backend isn't seeing `EMAIL_HOST`. Check it's set in `.env`, that you've `git pull`ed a `docker-compose.prod.yml` that passes the `EMAIL_*` vars through, then `docker compose -f docker-compose.prod.yml up -d backend celery-worker`.
 - **Reset emails don't arrive** — check `docker compose -f docker-compose.prod.yml logs backend celery-worker | grep -i -A5 "password reset email"` for the SMTP error (wrong credentials, unverified sender domain, or a blocked port — see [Outgoing email](#outgoing-email-optional)). **Forgot password?** returning a 400 instead usually means `CORS_ALLOWED_ORIGINS` doesn't exactly match the address you're browsing.
 

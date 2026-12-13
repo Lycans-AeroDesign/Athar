@@ -24,7 +24,10 @@ services:
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-lycans_kms}
       POSTGRES_USER: ${POSTGRES_USER:-lycans}
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-lycans}
+      # Required - no fallback. Postgres only reads this when it first creates the
+      # postgres_data volume, so changing it later in .env doesn't change the
+      # database's password (ALTER ROLE does).
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
     volumes:
       - postgres_data:/var/lib/postgresql
     healthcheck:
@@ -42,7 +45,7 @@ services:
       DEBUG: "False"
       ALLOWED_HOSTS: ${ALLOWED_HOSTS:?ALLOWED_HOSTS must be set}
       CORS_ALLOWED_ORIGINS: ${CORS_ALLOWED_ORIGINS:?CORS_ALLOWED_ORIGINS must be set}
-      DATABASE_URL: postgres://${POSTGRES_USER:-lycans}:${POSTGRES_PASSWORD:-lycans}@db:5432/${POSTGRES_DB:-lycans_kms}
+      DATABASE_URL: postgres://${POSTGRES_USER:-lycans}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@db:5432/${POSTGRES_DB:-lycans_kms}
       JWT_SIGNING_KEY: ${JWT_SIGNING_KEY:-}
       JWT_ACCESS_TOKEN_LIFETIME_MINUTES: ${JWT_ACCESS_TOKEN_LIFETIME_MINUTES:-15}
       JWT_REFRESH_TOKEN_LIFETIME_DAYS: ${JWT_REFRESH_TOKEN_LIFETIME_DAYS:-7}
@@ -84,12 +87,28 @@ services:
       WEB_CONCURRENCY: ${WEB_CONCURRENCY:-2}
       GUNICORN_THREADS: ${GUNICORN_THREADS:-4}
       CELERY_WORKER_MAX_MEMORY_PER_CHILD: ${CELERY_WORKER_MAX_MEMORY_PER_CHILD:-200000}
+      # Only variables named here reach Django in production (backend/.env is
+      # not in the image) - these are the operational ones worth tuning; see
+      # backend/.env.example for what each does. Defaults match settings.py.
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+      SENTRY_DSN: ${SENTRY_DSN:-}
+      SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-}
+      SENTRY_TRACES_SAMPLE_RATE: ${SENTRY_TRACES_SAMPLE_RATE:-0}
+      EMAIL_TIMEOUT: ${EMAIL_TIMEOUT:-10}
+      MAX_UPLOAD_SIZE_MB: ${MAX_UPLOAD_SIZE_MB:-2}
+      # Keep at or below nginx's 20m client_max_body_size for /api/
+      # (nginx/templates/prod.conf.template).
+      MAX_ORG_UPLOAD_SIZE_CEILING_MB: ${MAX_ORG_UPLOAD_SIZE_CEILING_MB:-20}
+      UPLOAD_EXTRA_EXTENSIONS: ${UPLOAD_EXTRA_EXTENSIONS:-}
+      # Keep at or below nginx's 5g cap on the restore-upload route
+      # (nginx/templates/locations.inc.template).
+      BACKUP_UPLOAD_MAX_SIZE_MB: ${BACKUP_UPLOAD_MAX_SIZE_MB:-5120}
     volumes:
       - backend_media:/app/media
       - backend_backups:/app/backup_archives
     # No `ports:` - only nginx is reachable from outside the compose
     # network; the backend is reached by other containers via its service
-    # name (see nginx/nginx.conf's `upstream backend`).
+    # name (see nginx/templates/prod.conf.template's `upstream backend`).
     expose:
       - "8000"
     # Passes once migrations are done and the server answers /api/v1/health/
@@ -139,8 +158,9 @@ services:
       redis:
         condition: service_healthy
 
-  # Fires CELERY_BEAT_SCHEDULE (config/settings.py) - currently just
-  # files.tasks.delete_unconfirmed_files, hourly. Same image/env as
+  # Fires CELERY_BEAT_SCHEDULE (config/settings.py) - PDF text extraction,
+  # unconfirmed-upload and trash purges, stale backup jobs, expired links and
+  # token rotations, error-log retention, subscription reminders. Same image/env as
   # celery-worker, which is the process that actually executes what this
   # schedules; a separate container (not `celery -A config worker -B`) so a
   # worker restart never drops/duplicates the schedule's own timer state.

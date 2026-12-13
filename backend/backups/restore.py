@@ -3,7 +3,7 @@ services.build_org_backup_archive) - the counterpart to services.py.
 
 Scope: everything the archive holds - members (with their password hashes,
 so they log in exactly as before), roles and role assignments, invitation
-codes, organization settings/branding, policies and acceptances, every
+codes, the organization's name, settings/branding, policies and acceptances, every
 knowledge/engineering/training type, relations, grants, bookmarks,
 attachments, the underlying files, and the audit log. The goal is that an
 organization can be rebuilt from its archive alone, including on a fresh
@@ -547,6 +547,18 @@ def _restore_invitation_codes(ctx: _RestoreContext, zf: zipfile.ZipFile) -> None
         )
         count += 1
     ctx.summary.created["invitation_codes"] = count
+
+
+def _restore_organization_name(organization, manifest: dict) -> None:
+    """The organization's own name (what Platform > Organizations and data
+    exports show), from manifest.json. Restoring onto a fresh server lands in
+    its seeded "Default Organization", which would otherwise keep that
+    placeholder name. The slug is left alone: it's unique across the server
+    and the operator may already be using it (bootstrap_admin --organization)."""
+    name = manifest.get("organization_name")
+    if isinstance(name, str) and name.strip() and name.strip() != organization.name:
+        organization.name = name.strip()[: organization._meta.get_field("name").max_length]
+        organization.save(update_fields=["name"])
 
 
 def _restore_organization_settings(ctx: _RestoreContext, zf: zipfile.ZipFile, files_by_id) -> None:
@@ -1471,7 +1483,8 @@ def _restore_in_transaction(organization, archive_file, actor, saved_files) -> R
     ctx = _RestoreContext(organization, summary, actor, saved_files)
 
     with zipfile.ZipFile(archive_file) as zf:
-        read_manifest(zf)  # validates it, if present
+        manifest = read_manifest(zf)  # validates it, if present
+        _restore_organization_name(organization, manifest)
         user_rows = _restore_users(ctx, zf)
 
         for model, org_lookup in _DELETE_SPECS:

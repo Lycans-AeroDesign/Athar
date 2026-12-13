@@ -866,6 +866,47 @@ class RestoreJobTests(BackupJobTestCase):
         response = self._upload(member_access, b"irrelevant")
         self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
 
+    def _encrypted_archive_for(self, organization_id) -> bytes:
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as zf:
+            zf.writestr("manifest.json", f'{{"organization_id": "{organization_id}", "organization_name": "Old"}}')
+            zf.writestr("users.csv", "id,email\n")
+        return b"".join(crypto.iter_encrypt([archive.getvalue()], PASSPHRASE))
+
+    def test_upload_of_an_empty_existing_orgs_backup_explains_where_to_restore_it(self):
+        # The fresh-server case: the backup is of the seeded default organization,
+        # which exists here with no members, and the admin signed up a new team.
+        _, admin_access = self._login_with_role("emptysource-admin@example.com", "Organization Admin")
+        empty_org = create_test_organization()
+
+        response = self._upload(admin_access, self._encrypted_archive_for(empty_org.id))
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        message = response.data["archive"][0]
+        self.assertIn("no members", message)
+        self.assertIn(f"bootstrap_admin --email <your email> --organization {empty_org.slug}", message)
+
+    def test_upload_of_an_occupied_other_orgs_backup_is_still_refused_plainly(self):
+        _, admin_access = self._login_with_role("occupiedsource-admin@example.com", "Organization Admin")
+        other_org = create_test_organization()
+        User.objects.create_user(email="occupant@example.com", password="password123", organization=other_org)
+
+        response = self._upload(admin_access, self._encrypted_archive_for(other_org.id))
+
+        self.assertEqual(response.status_code, status.HTTP_400_BAD_REQUEST)
+        self.assertEqual(response.data["archive"][0], "This backup belongs to another organization on this server.")
+
+    def test_restore_takes_the_organization_name_from_the_manifest(self):
+        archive = io.BytesIO()
+        with zipfile.ZipFile(archive, "w") as zf:
+            zf.writestr("manifest.json", '{"organization_id": "x", "organization_name": "  Lycans  "}')
+        archive.seek(0)
+
+        restore.restore_org_backup_archive(self.organization, archive)
+
+        self.organization.refresh_from_db()
+        self.assertEqual(self.organization.name, "Lycans")
+
     def test_crafted_archive_cannot_reach_into_another_organization(self):
         other_org = create_test_organization()
         other_user = User.objects.create_user(

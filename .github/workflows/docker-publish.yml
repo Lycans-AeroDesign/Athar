@@ -45,6 +45,8 @@ permissions:
 jobs:
   publish:
     runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.version.outputs.tag }}
     steps:
       # Full history + tags, so the newest release tag can be found and checked out.
       - uses: actions/checkout@v7
@@ -133,10 +135,17 @@ jobs:
           cache-to: type=gha,scope=frontend-prod,mode=max
 
   # Auto-deploy after the publish job pushes the images - the same
-  # ssh + git pull + compose pull + up -d you'd run by hand. ACTIVE: runs on
+  # ssh + git checkout <tag> + compose pull + up -d you'd run by hand. ACTIVE: runs on
   # every published tag. Uses three repo Secrets: DEPLOY_HOST (the VM's IP),
   # DEPLOY_USER (the ssh user on the VM) and DEPLOY_SSH_KEY (the PRIVATE half
-  # of a keypair whose public half is in that user's authorized_keys).
+  # of a keypair whose public half is in that user's authorized_keys), plus
+  # two optional ones: DEPLOY_PORT (default 22) and DEPLOY_PATH (the clone's
+  # directory on the VM, e.g. /opt/athar - default ~/athar, then ~/Athar).
+  #   * The clone is moved to exactly the tag this run built (not `git pull`,
+  #     which fails on a tag checkout and could pull a compose file newer than
+  #     the images), so docker-compose.prod.yml always matches the release.
+  #     Local edits to tracked files make the checkout fail instead of being
+  #     overwritten - keep server-specific settings in .env.
   #   * Runs in the `production` GitHub environment. With no protection rules
   #     it deploys straight away; add a required reviewer under Settings ->
   #     Environments -> production to make every deploy wait for a click
@@ -154,16 +163,21 @@ jobs:
     environment: production
     steps:
       - name: Deploy on the VM
+        env:
+          DEPLOY_TAG: ${{ needs.publish.outputs.tag }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
         uses: appleboy/ssh-action@0ff4204d59e8e51228ff73bce53f80d53301dee2 # v1.2.5
         with:
           host: ${{ secrets.DEPLOY_HOST }}
           username: ${{ secrets.DEPLOY_USER }}
           key: ${{ secrets.DEPLOY_SSH_KEY }}
           port: ${{ secrets.DEPLOY_PORT || 22 }}
+          envs: DEPLOY_TAG,DEPLOY_PATH
           script: |
             set -e
-            cd ~/athar 2>/dev/null || cd ~/Athar
-            git pull
+            if [ -n "$DEPLOY_PATH" ]; then cd "$DEPLOY_PATH"; else cd ~/athar 2>/dev/null || cd ~/Athar; fi
+            git fetch --tags --force origin
+            git checkout --detach "$DEPLOY_TAG"
             docker compose -f docker-compose.prod.yml pull
             docker compose -f docker-compose.prod.yml up -d
             # Each release leaves the previous backend/frontend images behind,

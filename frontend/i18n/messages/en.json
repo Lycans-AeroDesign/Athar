@@ -2144,6 +2144,10 @@
         "title": "Collapse the side menu",
         "body": "Use the arrow on the menu's edge to shrink it to icons and give pages more room; click the logo to bring it back. Hover the icons to peek at the full menu. Your choice is remembered on each device."
       },
+      "restoreOnNewServer": {
+        "title": "Restoring onto a new server is clearer",
+        "body": "Restoring a backup now brings back your organization's name as well. If a backup can't be restored into your current organization because it belongs to another, empty organization on the server, the message now tells you which organization to restore it into."
+      },
       "sopCoAuthorsBackup": {
         "title": "Backups keep more of your data",
         "body": "Backups now include each SOP's co-authors and your share-link setting, so restoring no longer drops them. A file missing from storage no longer makes the whole backup fail, and a restore never locks out a platform admin. Backups made before this fix don't have the new data, so take a new one."

@@ -305,8 +305,26 @@ def _validate_zip_archive(zip_file, organization, max_bytes: int) -> None:
     # organization. (One whose organization is gone - the disaster-recovery
     # case of a fresh server - is fine.)
     source_id = manifest.get("organization_id")
-    if source_id and source_id != str(organization.id) and Organization.objects.filter(id=source_id).exists():
-        raise ValidationError({"archive": ["This backup belongs to another organization on this server."]})
+    if source_id and source_id != str(organization.id):
+        source = Organization.objects.filter(id=source_id).first()
+        if source is not None:
+            if not source.users.exists():
+                # The usual fresh-server mistake: every install seeds an empty
+                # default organization (organization/migrations/0002), and a
+                # backup of the old server's default organization carries that
+                # same fixed id. Signing up through "Create a Team" makes a
+                # second organization, which can't take this archive.
+                raise ValidationError(
+                    {
+                        "archive": [
+                            f'This backup is of the organization "{source.name}", which already exists on this '
+                            "server with no members. Restore it from an admin account in that organization: the "
+                            "server operator can create one with `python manage.py bootstrap_admin --email "
+                            f"<your email> --organization {source.slug}`."
+                        ]
+                    }
+                )
+            raise ValidationError({"archive": ["This backup belongs to another organization on this server."]})
 
 
 @method_decorator(sensitive_post_parameters("passphrase"), name="dispatch")

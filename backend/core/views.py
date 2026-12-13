@@ -8,7 +8,7 @@ from rest_framework.views import APIView
 
 class HealthCheckView(APIView):
     """Liveness/readiness probe for external monitors and nginx's own
-    /api/v1/health/ location (see nginx/nginx.conf) - deliberately AllowAny
+    /api/v1/health/ location (see nginx/templates/locations.inc.template) - deliberately AllowAny
     and outside the "auth" throttle scope (see accounts/views.py) so
     monitoring traffic never counts against real users' rate limits; nginx
     applies its own separate, stricter limit to this path instead."""

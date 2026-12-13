@@ -35,6 +35,13 @@ export interface WhatsNewEntry {
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
   {
+    id: "restoreOnNewServer",
+    date: "2026-12-13",
+    kind: "fixed",
+    href: "/settings/backups",
+    permission: "organization.manage",
+  },
+  {
     id: "sopCoAuthorsBackup",
     date: "2026-12-13",
     kind: "fixed",

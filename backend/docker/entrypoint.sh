@@ -14,18 +14,21 @@ wait_postgres() {
 }
 
 # Named volumes may contain root-owned files from older runs; ensure appuser can write.
+# backup_archives is where `manage.py create_full_backup` writes (the backend_backups
+# volume in docker-compose.prod.yml) - without it, the command only worked through
+# `docker compose exec` (root), not `docker compose run` (appuser).
 fix_volume_permissions() {
-  mkdir -p /app/staticfiles /app/media
-  chown -R "${APP_USER}:${APP_USER}" /app/staticfiles /app/media
+  mkdir -p /app/staticfiles /app/media /app/backup_archives
+  chown -R "${APP_USER}:${APP_USER}" /app/staticfiles /app/media /app/backup_archives
 }
 
 run_as_appuser() {
   runuser -u "${APP_USER}" -- "$@"
 }
 
-# Matches django-environ's truthy strings (settings.py: env.bool("DEBUG", default=True)).
+# Matches django-environ's truthy strings (settings.py: env.bool("DEBUG", default=False)).
 is_debug() {
-  case "${DEBUG:-True}" in
+  case "${DEBUG:-False}" in
     [Tt]rue | 1 | [Yy]es | [Yy] | [Oo]n) return 0 ;;
     *) return 1 ;;
   esac
