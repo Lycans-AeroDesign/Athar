@@ -22,6 +22,7 @@ from rest_framework.response import Response
 from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 
+from accounts.models import User
 from audit.services import client_ip, log_action
 from config.openapi import BAD_REQUEST, COMMON_ERRORS, NOT_FOUND
 from config.pagination import paginated_response
@@ -308,7 +309,7 @@ def _validate_zip_archive(zip_file, organization, max_bytes: int) -> None:
     if source_id and source_id != str(organization.id):
         source = Organization.objects.filter(id=source_id).first()
         if source is not None:
-            if not source.users.exists():
+            if not User.objects.filter(organization=source).exists():
                 # The usual fresh-server mistake: every install seeds an empty
                 # default organization (organization/migrations/0002), and a
                 # backup of the old server's default organization carries that
