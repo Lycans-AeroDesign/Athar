@@ -1,3 +1,10 @@
+## [1.48.3](https://github.com/Lycans-AeroDesign/Athar/compare/v1.48.2...v1.48.3) (2026-12-13)
+
+### Bug Fixes
+
+* **backups:** query org members via User so pyrefly can type the check ([cb88274](https://github.com/Lycans-AeroDesign/Athar/commit/cb88274e8a6095bcf8f65b4ac6464b52d799d7db))
+* **deploy:** harden fresh-server setup, restore and production defaults ([da6398c](https://github.com/Lycans-AeroDesign/Athar/commit/da6398c7f25893409d1c749511613fc6cda13bf0))
+
 ## [1.48.2](https://github.com/Lycans-AeroDesign/Athar/compare/v1.48.1...v1.48.2) (2026-12-13)
 
 ### Bug Fixes
