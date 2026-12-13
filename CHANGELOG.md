@@ -1,3 +1,10 @@
+## [1.48.2](https://github.com/Lycans-AeroDesign/Athar/compare/v1.48.1...v1.48.2) (2026-12-13)
+
+### Bug Fixes
+
+* **backups:** keep SOP co-authors and org settings through backup and restore ([20733c6](https://github.com/Lycans-AeroDesign/Athar/commit/20733c62c7686a163cb0bb8b552a5314d68e4719))
+* **deps:** bump Django to 6.1.4 for CVE-2026-132092 and CVE-2026-124827 ([5109ab4](https://github.com/Lycans-AeroDesign/Athar/commit/5109ab4e96214e934987999c96ad65acd79ac8be))
+
 ## [1.48.1](https://github.com/Lycans-AeroDesign/Athar/compare/v1.48.0...v1.48.1) (2026-12-11)
 
 ### Bug Fixes
