@@ -1,3 +1,23 @@
+## [1.49.0](https://github.com/Lycans-AeroDesign/Athar/compare/v1.48.3...v1.49.0) (2026-12-20)
+
+### Features
+
+* **markdown:** show @-mentions as @Title instead of raw links ([89614ec](https://github.com/Lycans-AeroDesign/Athar/commit/89614ec82c3f19a9538b554dbe3d8f03282e1f3d))
+* **search:** navigate global search results with arrow keys ([3e37f87](https://github.com/Lycans-AeroDesign/Athar/commit/3e37f874ac372f8f753660b81f3c2cf28e809f28))
+* **ui:** revamp the interface ([afbc947](https://github.com/Lycans-AeroDesign/Athar/commit/afbc9473f08204d684ae074b26db1bf23d5b319e))
+* **ui:** roll clipped truncated text into view ([e84d67f](https://github.com/Lycans-AeroDesign/Athar/commit/e84d67f138250b857b37cfc7f215eb52ee969c8f))
+* **website:** add public landing page ([6a0bab4](https://github.com/Lycans-AeroDesign/Athar/commit/6a0bab44e1fa6131bb0ecd6615629f3b34a66a04))
+* **website:** merge the public landing page into main ([91179e2](https://github.com/Lycans-AeroDesign/Athar/commit/91179e298e04e4419b09408e32c917ac5026efe1))
+* **website:** new screenshots, missing features and a hosted option ([ca9cd0e](https://github.com/Lycans-AeroDesign/Athar/commit/ca9cd0ea70df0b81c2594cc1c777be903c721a97))
+* **website:** redesign the landing page and support static hosting ([8e9ee5d](https://github.com/Lycans-AeroDesign/Athar/commit/8e9ee5dc1e2847c814b5051eedbb5e68083f71aa))
+* **website:** tilt hero screenshot in 3D and enable static export ([bad6246](https://github.com/Lycans-AeroDesign/Athar/commit/bad6246933f7576c87768c2944fcf4390ebb14ff))
+
+### Bug Fixes
+
+* **auth:** stop reloads and multiple tabs from signing people out ([d64684c](https://github.com/Lycans-AeroDesign/Athar/commit/d64684ce0198853f391e34d5c15229b86c53c35e))
+* **ci:** don't fail image builds when the GHA cache export errors ([73d9cd5](https://github.com/Lycans-AeroDesign/Athar/commit/73d9cd576c20456c1d822f2d0fcdd1a780f0ea41))
+* **ui:** stack list page search, filters and actions on mobile ([c329085](https://github.com/Lycans-AeroDesign/Athar/commit/c32908589b4338308aed9c3aeaa8d101a7d67126))
+
 ## [1.48.3](https://github.com/Lycans-AeroDesign/Athar/compare/v1.48.2...v1.48.3) (2026-12-13)
 
 ### Bug Fixes
