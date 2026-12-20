@@ -51,6 +51,7 @@ export const links = {
   license: site.license.href,
   lycansGithub: "https://github.com/Lycans-AeroDesign",
   lycansSite: "https://www.lycansteam.com",
+  contact: "https://www.lycansteam.com/contact",
 };
 
 export const nav = [
@@ -125,7 +126,7 @@ export type FeatureGroup = {
 export type IconName =
   | "article" | "question" | "search" | "link" | "project" | "component"
   | "failure" | "sop" | "test" | "document" | "training" | "shield"
-  | "language" | "backup";
+  | "language" | "backup" | "share" | "trash";
 
 export const features: FeatureGroup[] = [
   {
@@ -133,10 +134,10 @@ export const features: FeatureGroup[] = [
     label: "Knowledge",
     summary: "The written record: explanations, answers and the links between them.",
     items: [
-      { icon: "article", title: "Articles & documentation", body: "Markdown articles with categories, tags, attachments, revision history and a draft → review → publish workflow." },
+      { icon: "article", title: "Articles & documentation", body: "Markdown articles with categories, tags and attachments, and a draft → review → publish workflow. Compare any two versions and restore an older one." },
       { icon: "question", title: "Questions & answers", body: "Answers to recurring questions stay searchable instead of getting lost in a chat thread." },
       { icon: "link", title: "Connected knowledge", body: "Link any record to any other. Each page shows its related articles, parts, failures, SOPs, tests and documents." },
-      { icon: "search", title: "Search & discovery", body: "Ranked full-text search across every content type, typo-tolerant matching, type filters and browse-by-tag pages." },
+      { icon: "search", title: "Search & discovery", body: "Ranked, typo-tolerant search across every content type, including the text inside attached PDFs. Press Ctrl+K to search from any page." },
     ],
   },
   {
@@ -145,7 +146,7 @@ export const features: FeatureGroup[] = [
     summary: "Structured records for the practical side of the work.",
     items: [
       { icon: "project", title: "Projects & components", body: "Projects with their parts. The component library doubles as workshop inventory, with stock status and two-way CSV sync." },
-      { icon: "failure", title: "Failure tracking", body: "Severity, status, root cause, and corrective and preventive actions, linked to the component, project and test involved." },
+      { icon: "failure", title: "Failure tracking", body: "Report a failure from your phone with a photo and a few words, then add the root cause and corrective and preventive actions later." },
       { icon: "sop", title: "Standard operating procedures", body: "Step-by-step procedures, linked to the components and failures that shaped them." },
       { icon: "test", title: "Tests & engineering records", body: "Test, flight, thrust and structural records, plus datasheets, manuals and reports in a document library." },
     ],
@@ -158,6 +159,8 @@ export const features: FeatureGroup[] = [
       { icon: "training", title: "Training Center", body: "Courses made of modules and lessons (text, video, documents, links and exercises), with enrollment and progress tracking." },
       { icon: "shield", title: "Roles & access control", body: "Five organization roles from Guest to Admin, enforced server-side on every request rather than hidden in the UI." },
       { icon: "language", title: "English & Arabic", body: "The full interface in both languages, with right-to-left layout for Arabic." },
+      { icon: "share", title: "Public share links", body: "Share a read-only article or SOP with someone who has no account, with an optional expiry date. Off until an admin turns it on." },
+      { icon: "trash", title: "Trash with undo", body: "Deleted records wait in the trash for 30 days and come back with their links intact." },
       { icon: "backup", title: "Backups you control", body: "Organization-level export and restore for admins, plus whole-instance backup commands for operators." },
     ],
   },
@@ -191,6 +194,14 @@ export const screenshots: Screenshot[] = [
     width: 3200, height: 2000,
     alt: "An Athar article titled 'Battery Thermal Runaway: Root Cause & Lessons Learned', with a table of contents on the left and a Related Content panel on the right listing linked projects, components, failures, SOPs, tests and documents.",
     caption: "A post-mortem article with its auto-generated contents and every linked record beside it.",
+  },
+  {
+    id: "dashboard",
+    label: "Dashboard",
+    src: "/screenshots/light-dashboard.png",
+    width: 3200, height: 2000,
+    alt: "The Athar dashboard for a subteam head, listing articles to review, open failures and unfinished drafts, next to the items opened most recently.",
+    caption: "Each person's dashboard starts with what is waiting for them.",
   },
   {
     id: "failure",
@@ -234,6 +245,20 @@ export const screenshots: Screenshot[] = [
   },
 ];
 
+/** Phone screenshots (390x844 at 3x), shown side by side. */
+export const phones = [
+  {
+    src: "/screenshots/light-mobile-article.png",
+    alt: "The Battery Thermal Runaway article in Athar on a phone-sized screen, showing the title, status, tags and summary.",
+    caption: "The same article on a phone.",
+  },
+  {
+    src: "/screenshots/light-mobile-report.png",
+    alt: "Athar's new failure report on a phone-sized screen, asking for a title, severity, component, photo and what happened.",
+    caption: "Reporting a failure.",
+  },
+];
+
 export const origin = {
   eyebrow: "About",
   heading: "Built by an AeroDesign team, for any engineering team.",
@@ -252,7 +277,7 @@ export const origin = {
 export const selfHost = {
   eyebrow: "Open source & self-hosted",
   heading: "Runs on your own server.",
-  body: "Athar isn't a hosted service. You run it on infrastructure you control, and your team's data stays there.",
+  body: "You run Athar on infrastructure you control, and your team's data stays there.",
   points: [
     { title: "Open source", body: `The full source code is public under the ${site.license.name}.` },
     { title: "Self-hosted", body: "Deploy with Docker Compose on your own server. No external account required." },
@@ -266,6 +291,13 @@ export const selfHost = {
     "docker compose up",
   ],
   stack: ["Django 6", "Next.js 16", "PostgreSQL", "Redis + Celery", "Docker Compose", "nginx"],
+};
+
+/** Gauging interest only: no such service exists yet, so don't word it as available. */
+export const hosted = {
+  heading: "Prefer not to host it yourself?",
+  body: "We're exploring a shared Athar instance, run by Lycans AeroDesign and paid for by subscription. It isn't available yet. If your team would use it, let us know. Self-hosting will always remain available.",
+  cta: { label: "Tell us you're interested", href: links.contact },
 };
 
 export const footer = {

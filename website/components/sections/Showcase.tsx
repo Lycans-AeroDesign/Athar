@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import { useRef, useState } from "react";
-import { asset, screenshots } from "@/content/site";
+import { asset, phones, screenshots } from "@/content/site";
 import { BrowserFrame, Section, SectionHeading } from "../ui";
 
 export function Showcase() {
@@ -84,31 +84,35 @@ export function Showcase() {
 
       {/* Mobile view */}
       <div className="mt-24 grid items-center gap-10 md:grid-cols-12">
-        <div className="md:col-span-7 md:col-start-1">
+        <div className="md:col-span-5">
           <h3 className="text-2xl font-medium tracking-[-0.01em]">Works on a phone, too.</h3>
           <p className="mt-4 max-w-lg leading-relaxed text-fg-muted">
-            The interface is responsive, so a procedure or failure write-up can be checked on a phone at the test stand. Arabic
-            users get the full interface in Arabic with a right-to-left layout.
+            The interface is responsive, so you can check a procedure at the test stand, or report a failure with a photo while
+            it is still in front of you. Arabic users get the full interface in Arabic with a right-to-left layout.
           </p>
         </div>
-        <div className="md:col-span-4 md:col-start-9">
-          <div
-            className="mx-auto w-full max-w-[260px] overflow-hidden rounded-[2rem] border-[6px] border-panel bg-panel ring-1 ring-line-strong"
-            style={{ boxShadow: "var(--shot-shadow)" }}
-          >
-            <Image
-              src={asset("/screenshots/light-mobile-article.png")}
-              width={1170}
-              height={2532}
-              sizes="260px"
-              alt="The Battery Thermal Runaway article in Athar on a phone-sized screen, showing the title, status, tags and summary."
-              className="block h-auto w-full rounded-[1.6rem]"
-            />
-          </div>
-          <p className="mt-4 text-center text-sm text-fg-muted">
-            <span className="fig">Fig. 5</span>
-            The same article on a phone.
-          </p>
+        <div className="grid grid-cols-2 gap-4 sm:gap-8 md:col-span-6 md:col-start-7">
+          {phones.map((phone, i) => (
+            <figure key={phone.src}>
+              <div
+                className="mx-auto w-full max-w-[260px] overflow-hidden rounded-[1.5rem] border-[5px] border-panel bg-panel ring-1 ring-line-strong sm:rounded-[2rem] sm:border-[6px]"
+                style={{ boxShadow: "var(--shot-shadow)" }}
+              >
+                <Image
+                  src={asset(phone.src)}
+                  width={1170}
+                  height={2532}
+                  sizes="(min-width: 640px) 260px, 45vw"
+                  alt={phone.alt}
+                  className="block h-auto w-full rounded-[1.2rem] sm:rounded-[1.6rem]"
+                />
+              </div>
+              <figcaption className="mt-4 text-center text-sm text-fg-muted">
+                <span className="fig">Fig. {5 + i}</span>
+                {phone.caption}
+              </figcaption>
+            </figure>
+          ))}
         </div>
       </div>
     </Section>
