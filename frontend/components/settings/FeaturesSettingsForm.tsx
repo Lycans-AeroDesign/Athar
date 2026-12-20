@@ -8,6 +8,7 @@ import { ChangedIndicator } from "@/components/ui/ChangedIndicator";
 import { Switch } from "@/components/ui/Switch";
 import { updateGeneralSettings } from "@/lib/api/organization";
 import type { OrganizationSettings } from "@/lib/api/types";
+import { toast } from "@/lib/toast";
 
 interface FeaturesSettingsFormProps {
   settings: OrganizationSettings;
@@ -26,7 +27,6 @@ export function FeaturesSettingsForm({ settings, onUpdate, canEdit, onDirtyChang
   const [productTourEnabled, setProductTourEnabled] = useState(settings.product_tour_enabled);
   const [shareLinksEnabled, setShareLinksEnabled] = useState(settings.share_links_enabled);
   const [isSaving, setIsSaving] = useState(false);
-  const [savedAt, setSavedAt] = useState<number | null>(null);
 
   const isDirty =
     productTourEnabled !== settings.product_tour_enabled || shareLinksEnabled !== settings.share_links_enabled;
@@ -44,7 +44,7 @@ export function FeaturesSettingsForm({ settings, onUpdate, canEdit, onDirtyChang
           share_links_enabled: shareLinksEnabled,
         }),
       );
-      setSavedAt(Date.now());
+      toast({ message: commonT("saved") });
     } finally {
       setIsSaving(false);
     }
@@ -92,9 +92,6 @@ export function FeaturesSettingsForm({ settings, onUpdate, canEdit, onDirtyChang
           <Button onClick={handleSave} disabled={!isDirty || isSaving}>
             {isSaving ? commonT("saving") : commonT("save")}
           </Button>
-          {savedAt && !isDirty && (
-            <span className="font-body-md text-body-md text-on-surface-variant">{commonT("saved")}</span>
-          )}
         </div>
       )}
     </div>

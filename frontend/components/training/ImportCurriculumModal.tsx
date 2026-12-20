@@ -86,7 +86,7 @@ export function ImportCurriculumModal({ courseId, open, onOpenChange, onSuccess 
     >
       <div className="space-y-4">
         <div className="flex items-center justify-between gap-2">
-          <label htmlFor={textareaId} className="font-label-caps text-label-caps uppercase text-on-surface-variant">
+          <label htmlFor={textareaId} className="font-label-caps text-label-caps text-on-surface-variant">
             {t("pasteOutlineLabel")}
           </label>
         </div>
@@ -109,7 +109,7 @@ export function ImportCurriculumModal({ courseId, open, onOpenChange, onSuccess 
         {parsedModules.length > 0 && (
           <div className="space-y-3 pt-2 border-t border-outline-variant">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="font-label-caps text-label-caps uppercase text-on-surface">
+              <h4 className="font-label-caps text-label-caps text-on-surface">
                 {t("parsedPreviewTitle")} ({parsedModules.length} Modules, {totalLessons} Lessons)
               </h4>
             </div>

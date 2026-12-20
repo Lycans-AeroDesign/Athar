@@ -36,9 +36,7 @@ export function CoAuthorPicker({ value, onChange, authorId, canEdit }: CoAuthorP
 
   return (
     <div className="space-y-2">
-      <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
-        {t("coAuthorsLabel")}
-      </label>
+      <label className="block font-label-caps text-label-caps text-on-surface-variant">{t("coAuthorsLabel")}</label>
       {value.length > 0 && (
         <ul className="flex flex-wrap gap-2">
           {value.map((user) => (

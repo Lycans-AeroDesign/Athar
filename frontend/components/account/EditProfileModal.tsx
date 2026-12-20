@@ -15,6 +15,7 @@ import type { StoredFileRef, User } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { errorMessage } from "@/lib/errors";
 import { getInitials } from "@/lib/format";
+import { toast } from "@/lib/toast";
 
 // The hint text starts at the platform default and swaps to the org's live
 // limit from the settings endpoint once it resolves (see
@@ -158,6 +159,7 @@ export function EditProfileModal({ user, onClose }: EditProfileModalProps) {
         ...(pendingPicture !== undefined ? { profile_picture_id: pendingPicture?.id ?? null } : {}),
       });
       updateUser(updated);
+      toast({ message: commonT("saved") });
       onClose();
     } catch (err) {
       if (err instanceof ApiError && err.fields.username) {
@@ -213,9 +215,7 @@ export function EditProfileModal({ user, onClose }: EditProfileModalProps) {
               className="h-24 w-24 shrink-0"
             />
             <div className="min-w-0">
-              <p className="font-label-caps text-label-caps text-on-surface-variant uppercase">
-                {t("profilePictureLabel")}
-              </p>
+              <p className="font-label-caps text-label-caps text-on-surface-variant">{t("profilePictureLabel")}</p>
               <p className="font-body-md text-body-md text-on-surface-variant mt-1">
                 {t("profilePictureHint", { maxSize: uploadLimitMb })}
               </p>
@@ -285,7 +285,7 @@ export function EditProfileModal({ user, onClose }: EditProfileModalProps) {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block space-y-2">
-      <span className="block font-label-caps text-label-caps text-on-surface-variant uppercase">{label}</span>
+      <span className="block font-label-caps text-label-caps text-on-surface-variant">{label}</span>
       {children}
     </label>
   );

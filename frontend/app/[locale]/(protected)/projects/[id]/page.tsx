@@ -8,30 +8,32 @@ import { PROJECT_STATUS_CLASSES } from "@/components/engineering/statusClasses";
 import { Attachments } from "@/components/knowledge/Attachments";
 import { ContributorsRow } from "@/components/knowledge/Contributors";
 import { RelatedContent } from "@/components/knowledge/RelatedContent";
-import { BookmarkButton } from "@/components/ui/BookmarkButton";
+import { BackLink } from "@/components/ui/BackLink";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { DetailActions } from "@/components/ui/DetailActions";
 import { DetailMessage } from "@/components/ui/DetailMessage";
 import { Icon } from "@/components/ui/Icon";
-import { IconButton } from "@/components/ui/IconButton";
 import { Markdown } from "@/components/ui/Markdown";
 import { DetailPageSkeleton } from "@/components/ui/Skeleton";
 import { TagChip } from "@/components/ui/TagChip";
 import { UpdatedBadge } from "@/components/ui/UpdatedBadge";
-import { Link, useRouter } from "@/i18n/navigation";
 import { deleteProject, getProject } from "@/lib/api/engineering";
 import { useHasPermission } from "@/lib/auth/permissions";
 import { errorMessage } from "@/lib/errors";
+import { useMoveToTrash } from "@/lib/useMoveToTrash";
+import { useRecordRecent } from "@/lib/useRecentItems";
 import { useResource } from "@/lib/useResource";
 
 export default function ProjectDetailPage() {
   const { id } = useParams<{ id: string }>();
   const t = useTranslations("engineering.project");
   const statusT = useTranslations("engineering.projectStatus");
-  const router = useRouter();
   const canUpdate = useHasPermission("project.update");
   const canDelete = useHasPermission("project.delete");
 
   const { data: project, notFound } = useResource(id, getProject);
+  useRecordRecent("project", id, project?.name);
+  const moveToTrash = useMoveToTrash();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -45,8 +47,11 @@ export default function ProjectDetailPage() {
   async function handleDelete() {
     setActionError(null);
     try {
-      await deleteProject(project!.id);
-      router.push("/projects");
+      await moveToTrash({
+        item: { type: "project", id: project!.id, title: project!.name },
+        remove: () => deleteProject(project!.id),
+        returnTo: "/projects",
+      });
     } catch (err) {
       setActionError(errorMessage(err));
     }
@@ -54,43 +59,32 @@ export default function ProjectDetailPage() {
 
   return (
     <div className="flex flex-col lg:flex-row gap-8 items-start">
-      <div className="flex-1 w-full min-w-0 max-w-[800px] space-y-6">
-        <Link
-          href="/projects"
-          className="inline-flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <Icon name="arrow_back" size={16} />
-          {t("backToList")}
-        </Link>
+      <div className="flex-1 w-full min-w-0 max-w-[800px] nav-min:max-w-none space-y-6">
+        <BackLink href="/projects">{t("backToList")}</BackLink>
 
-        <div className="border-t-4 border-primary rounded-t-xl bg-surface pt-6 space-y-3">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <span
-              className={`font-label-caps text-label-caps uppercase rounded-full px-2.5 py-1 ${PROJECT_STATUS_CLASSES[project.status]}`}
+              className={`font-label-caps text-label-caps rounded-full px-2.5 py-1 ${PROJECT_STATUS_CLASSES[project.status]}`}
             >
               {statusT(project.status)}
             </span>
-            <div className="flex items-center gap-2">
-              <BookmarkButton key={project.id} type="project" objectId={project.id} bookmarkId={project.bookmark_id} />
-              {canUpdate && (
-                <Link href={`/projects/${project.id}/edit`}>
-                  <IconButton icon="edit" variant="secondary" aria-label={t("editButton")} />
-                </Link>
-              )}
-              {canDelete && (
-                <IconButton
-                  icon="delete"
-                  variant="danger"
-                  aria-label={t("deleteButton")}
-                  onClick={() => setDeleteOpen(true)}
-                />
-              )}
-            </div>
+            <DetailActions
+              key={project.id}
+              bookmark={{ type: "project", objectId: project.id, bookmarkId: project.bookmark_id }}
+
+              edit={canUpdate ? { label: t("editButton"), href: `/projects/${project.id}/edit` } : undefined}
+              menuItems={[
+                ...(canDelete
+                  ? [{ label: t("deleteButton"), icon: "delete", danger: true, onSelect: () => setDeleteOpen(true) }]
+                  : []),
+              ]}
+            />
           </div>
           <div className="flex items-center gap-3">
             <h1 className="font-display text-display text-on-surface">{project.name}</h1>
             {project.visibility === "RESTRICTED" && (
-              <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-caps text-label-caps uppercase">
+              <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-caps text-label-caps">
                 <Icon name="lock" size={12} />
                 {t("visibilityRESTRICTED")}
               </span>

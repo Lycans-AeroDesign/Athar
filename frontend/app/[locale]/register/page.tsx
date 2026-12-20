@@ -181,7 +181,7 @@ function RegisterForm() {
             role="tab"
             aria-selected={mode === "invite"}
             onClick={() => setMode("invite")}
-            className={`flex-1 py-2 rounded-md font-label-caps text-label-caps uppercase transition-colors ${
+            className={`flex-1 py-2 rounded-md font-label-caps text-label-caps transition-colors ${
               mode === "invite"
                 ? "bg-surface-container-lowest text-primary shadow-[0_1px_3px_0_rgba(0,0,0,0.08)]"
                 : "text-on-surface-variant"
@@ -194,7 +194,7 @@ function RegisterForm() {
             role="tab"
             aria-selected={mode === "organization"}
             onClick={() => setMode("organization")}
-            className={`flex-1 py-2 rounded-md font-label-caps text-label-caps uppercase transition-colors ${
+            className={`flex-1 py-2 rounded-md font-label-caps text-label-caps transition-colors ${
               mode === "organization"
                 ? "bg-surface-container-lowest text-primary shadow-[0_1px_3px_0_rgba(0,0,0,0.08)]"
                 : "text-on-surface-variant"

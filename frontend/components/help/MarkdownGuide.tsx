@@ -46,7 +46,7 @@ export async function MarkdownGuide() {
                 tables and diagrams overflowed into their own scrollbars. */}
             <div className="border-t border-outline-variant">
               <div className="p-5 bg-surface-container-low min-w-0">
-                <p className="font-label-caps text-label-caps text-on-surface-variant uppercase mb-2">{t("youType")}</p>
+                <p className="font-label-caps text-label-caps text-on-surface-variant mb-2">{t("youType")}</p>
                 <pre
                   dir="auto"
                   className="font-mono-sm text-mono-sm text-on-surface whitespace-pre-wrap wrap-break-word"
@@ -56,9 +56,7 @@ export async function MarkdownGuide() {
               </div>
               {!SYNTAX_ONLY.has(key) && (
                 <div className="p-5 min-w-0 border-t border-outline-variant">
-                  <p className="font-label-caps text-label-caps text-on-surface-variant uppercase mb-2">
-                    {t("youGet")}
-                  </p>
+                  <p className="font-label-caps text-label-caps text-on-surface-variant mb-2">{t("youGet")}</p>
                   <Markdown content={syntax} />
                 </div>
               )}

@@ -89,7 +89,7 @@ export function InvitationsSettingsForm() {
   }
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-6 max-w-3xl nav-min:max-w-[1100px]">
       <div className="bg-surface rounded-xl border border-outline-variant p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
@@ -131,7 +131,7 @@ export function InvitationsSettingsForm() {
                     <div className="flex items-center gap-2">
                       <span className="font-mono-sm text-mono-sm text-on-surface">{code.code}</span>
                       {!isActive && (
-                        <span className="font-label-caps text-label-caps uppercase text-on-surface-variant">
+                        <span className="font-label-caps text-label-caps text-on-surface-variant">
                           {code.revoked_at ? t("statusRevoked") : t("statusExhaustedOrExpired")}
                         </span>
                       )}
@@ -184,9 +184,7 @@ export function InvitationsSettingsForm() {
       >
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
-              {t("maxUsesLabel")}
-            </label>
+            <label className="block font-label-caps text-label-caps text-on-surface-variant">{t("maxUsesLabel")}</label>
             <input
               type="number"
               min={1}

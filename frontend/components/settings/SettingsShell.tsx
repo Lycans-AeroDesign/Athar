@@ -68,7 +68,7 @@ export function SettingsShell({ children }: { children: ReactNode }) {
             {t("title")}
           </Link>
           {activeGroup && (
-            <p className="mt-3 font-label-caps text-label-caps font-bold text-on-surface uppercase">
+            <p className="mt-3 font-label-caps text-label-caps font-bold text-on-surface">
               {t(`groups.${activeGroup.id}`)}
             </p>
           )}
@@ -88,7 +88,7 @@ export function SettingsShell({ children }: { children: ReactNode }) {
           >
             {groups.map((group) => (
               <div key={group.id} className="space-y-2 lg:space-y-1">
-                <h2 className="px-1 lg:px-3 lg:pb-1 font-label-caps text-label-caps font-bold text-on-surface uppercase">
+                <h2 className="px-1 lg:px-3 lg:pb-1 font-label-caps text-label-caps font-bold text-on-surface">
                   {t(`groups.${group.id}`)}
                 </h2>
                 {/* A grouped card of rows on phones; plain list on desktop. */}

@@ -1032,7 +1032,7 @@ export function MarkdownEditor({
                   sideOffset={6}
                   className="z-50 min-w-[200px] max-w-sm max-h-64 overflow-y-auto rounded-lg border border-outline-variant bg-surface-container-lowest p-1 shadow-lg focus:outline-none"
                 >
-                  <p className="px-3 py-1.5 font-label-sm text-label-sm uppercase text-on-surface-variant font-semibold">
+                  <p className="px-3 py-1.5 font-label-sm text-label-sm text-on-surface-variant font-semibold">
                     {t("selectImageToCrop")}
                   </p>
                   <ul className="py-1">
@@ -1132,7 +1132,7 @@ export function MarkdownEditor({
                 sideOffset={8}
                 className="max-w-xs bg-surface-container-lowest border border-outline-variant rounded-xl p-4 shadow-[0_4px_16px_0_rgba(0,0,0,0.12)] z-50 space-y-3"
               >
-                <p className="font-label-caps text-label-caps text-on-surface-variant uppercase">{t("helpTitle")}</p>
+                <p className="font-label-caps text-label-caps text-on-surface-variant">{t("helpTitle")}</p>
                 <ul className="space-y-2.5">
                   <li className="flex items-start gap-2">
                     <Icon name="alternate_email" size={16} className="text-primary shrink-0 mt-0.5" />
@@ -1173,7 +1173,7 @@ export function MarkdownEditor({
           <button
             type="button"
             onClick={switchToEdit}
-            className={`flex-1 sm:flex-none px-3 py-1 rounded-lg font-label-caps text-label-caps uppercase transition-colors ${
+            className={`flex-1 sm:flex-none px-3 py-1 rounded-lg font-label-caps text-label-caps transition-colors ${
               tab === "edit" ? "bg-surface-container-lowest text-primary" : "text-on-surface-variant"
             }`}
           >
@@ -1182,7 +1182,7 @@ export function MarkdownEditor({
           <button
             type="button"
             onClick={switchToPreview}
-            className={`flex-1 sm:flex-none px-3 py-1 rounded-lg font-label-caps text-label-caps uppercase transition-colors ${
+            className={`flex-1 sm:flex-none px-3 py-1 rounded-lg font-label-caps text-label-caps transition-colors ${
               tab === "preview" ? "bg-surface-container-lowest text-primary" : "text-on-surface-variant"
             }`}
           >

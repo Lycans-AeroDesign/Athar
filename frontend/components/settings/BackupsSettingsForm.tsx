@@ -31,8 +31,8 @@ const POLL_INTERVAL_MS = 2000;
 
 const STATUS_CLASSES: Record<BackupJob["status"], string> = {
   PENDING: "bg-surface-container-high text-on-surface-variant",
-  RUNNING: "bg-callout-warning/15 text-callout-warning ring-1 ring-inset ring-callout-warning/40",
-  DONE: "bg-secondary-container text-on-secondary-container",
+  RUNNING: "bg-warning-container text-on-warning-container",
+  DONE: "bg-success-container text-on-success-container",
   FAILED: "bg-error-container text-on-error-container",
 };
 
@@ -202,7 +202,7 @@ export function BackupsSettingsForm() {
   }
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-6 max-w-3xl nav-min:max-w-[1100px]">
       <div className="bg-surface rounded-xl border border-outline-variant p-4 sm:p-6 space-y-4">
         <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
           <div>
@@ -245,7 +245,7 @@ export function BackupsSettingsForm() {
                   <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                     <span className="font-body-md text-body-md text-on-surface">{formatDateTime(job.created_at)}</span>
                     <span
-                      className={`font-label-caps text-label-caps uppercase rounded-full px-2 py-0.5 ${STATUS_CLASSES[job.status]}`}
+                      className={`font-label-caps text-label-caps rounded-full px-2 py-0.5 ${STATUS_CLASSES[job.status]}`}
                     >
                       {t(`status${job.status}`)}
                     </span>
@@ -340,7 +340,7 @@ export function BackupsSettingsForm() {
                 <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
                   <span className="font-body-md text-body-md text-on-surface">{formatDateTime(job.created_at)}</span>
                   <span
-                    className={`font-label-caps text-label-caps uppercase rounded-full px-2 py-0.5 ${STATUS_CLASSES[job.status]}`}
+                    className={`font-label-caps text-label-caps rounded-full px-2 py-0.5 ${STATUS_CLASSES[job.status]}`}
                   >
                     {t(`status${job.status}`)}
                   </span>

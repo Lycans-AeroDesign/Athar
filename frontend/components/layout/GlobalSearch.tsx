@@ -1,7 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 
 import { ItemContextLine } from "@/components/knowledge/ItemContextLine";
 import { Icon } from "@/components/ui/Icon";
@@ -10,9 +10,31 @@ import { usePathname, useRouter } from "@/i18n/navigation";
 import { quickSearch } from "@/lib/api/knowledge";
 import type { RelatableType, SearchResult } from "@/lib/api/types";
 import { useEngineeringListFiltersEnabled } from "@/lib/auth/permissions";
-import { RELATABLE_ICON, RELATABLE_ROUTE_PREFIX } from "@/lib/knowledgeTypes";
+import { matchCommands, useCreateCommands, useNavigateCommands } from "@/lib/commands";
+import { ITEM_ICON, ITEM_ROUTE_PREFIX, RELATABLE_ICON, RELATABLE_ROUTE_PREFIX } from "@/lib/knowledgeTypes";
+import { useRecentItems } from "@/lib/useRecentItems";
 
 type Scope = "all" | RelatableType;
+
+/** One selectable row of the dropdown, whatever it stands for. */
+interface Option {
+  key: string;
+  icon: string;
+  label: string;
+  href: string;
+  /** Set on search results, which also show where they belong and what matched. */
+  result?: SearchResult;
+}
+
+interface Section {
+  key: string;
+  title?: string;
+  options: Option[];
+}
+
+const MAX_RECENT = 5;
+const MAX_CREATE = 4;
+const MAX_MATCHING_COMMANDS = 4;
 
 // Every relatable type SearchView actually searches - kept in sync with
 // knowledge/search/page.tsx's CONTENT_TYPES so the scope menu here covers
@@ -56,14 +78,18 @@ const SCOPE_BY_PATH_PREFIX: [prefix: string, scope: RelatableType][] = [
   ["/documents", "document"],
 ];
 
+// Apple keyboards have no Ctrl+K habit. Read through useSyncExternalStore so the server render agrees.
+const noopSubscribe = () => () => {};
+const readShortcutLabel = () => (/Mac|iPhone|iPad/.test(navigator.platform) ? "⌘K" : "Ctrl K");
+
 function scopeForPathname(pathname: string): Scope {
   return SCOPE_BY_PATH_PREFIX.find(([prefix]) => pathname.startsWith(prefix))?.[1] ?? "all";
 }
 
-// The one global search bar (see TopBar.tsx) - searches every relatable type
-// together, with a scope dropdown to narrow to a single one. Debounced live
-// results in a dropdown; picking one or hitting Enter navigates straight to
-// it rather than to a separate results page.
+// The one search and command bar (see TopBar.tsx), opened from anywhere with Ctrl/Cmd+K. Empty, it
+// offers recent items and things to create; with text it lists matching commands ("New failure",
+// "Go to Tests") above debounced results from every relatable type, with a scope menu to narrow to
+// one. Enter without a highlighted row opens the full results page.
 export function GlobalSearch() {
   const t = useTranslations("topbar");
   const commonT = useTranslations("common");
@@ -105,11 +131,14 @@ export function GlobalSearch() {
   const [results, setResults] = useState<SearchResult[] | null>(null);
   const [isOpen, setIsOpen] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
-  // Keyboard highlight in the dropdown: 0..results.length-1 are results,
-  // results.length is the trailing "See all results" row, -1 is nothing.
+  // Keyboard highlight: an index into every row of the dropdown in order, -1 for none.
   const [activeIndex, setActiveIndex] = useState(-1);
   const inputRef = useRef<HTMLInputElement>(null);
-  const listRef = useRef<HTMLUListElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
+  const commandsT = useTranslations("commands");
+  const recentItems = useRecentItems();
+  const createCommands = useCreateCommands();
+  const navigateCommands = useNavigateCommands();
 
   useEffect(() => {
     const trimmed = query.trim();
@@ -126,7 +155,6 @@ export function GlobalSearch() {
             if (!active) return;
             setResults(data.results);
             setActiveIndex(-1);
-            setIsOpen(true);
           },
           () => {
             if (active) setResults([]);
@@ -153,15 +181,6 @@ export function GlobalSearch() {
     inputRef.current?.blur();
   }
 
-  function goToSearchPage() {
-    const trimmed = query.trim();
-    if (!trimmed) return;
-    resetBar();
-    const params = new URLSearchParams({ q: trimmed });
-    if (scope !== "all") params.set("type", scope);
-    router.push(`/knowledge/search?${params.toString()}`);
-  }
-
   useEffect(() => {
     function handleClickOutside(event: MouseEvent) {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
@@ -172,14 +191,89 @@ export function GlobalSearch() {
     return () => document.removeEventListener("mousedown", handleClickOutside);
   }, []);
 
-  function handleSelect(result: SearchResult) {
+  // On document, so it runs after (and yields to) anything on the page that handled the keys itself.
+  useEffect(() => {
+    function handleShortcut(event: KeyboardEvent) {
+      if (event.defaultPrevented || event.altKey || event.shiftKey || !(event.ctrlKey || event.metaKey)) return;
+      if (event.key.toLowerCase() !== "k") return;
+      // Behind an open dialog the bar is out of reach.
+      if (document.querySelector('[role="dialog"][data-state="open"]')) return;
+      event.preventDefault();
+      inputRef.current?.focus();
+      inputRef.current?.select();
+      setIsOpen(true);
+    }
+    document.addEventListener("keydown", handleShortcut);
+    return () => document.removeEventListener("keydown", handleShortcut);
+  }, []);
+
+  function openPath(path: string) {
     resetBar();
-    router.push(`${RELATABLE_ROUTE_PREFIX[result.type]}/${result.id}`);
+    router.push(path);
   }
 
-  const dropdownVisible = isOpen && Boolean(query.trim());
-  // Results plus the "See all results" row, when there are results to show.
-  const optionCount = !isSearching && results && results.length > 0 ? results.length + 1 : 0;
+  const trimmedQuery = query.trim();
+  const searchParams = new URLSearchParams({ q: trimmedQuery });
+  if (scope !== "all") searchParams.set("type", scope);
+  const searchPageHref = `/knowledge/search?${searchParams.toString()}`;
+  const toOption = ({ id, icon, label, href }: { id: string; icon: string; label: string; href: string }): Option => ({
+    key: id,
+    icon,
+    label,
+    href,
+  });
+  const sections: Section[] = (
+    trimmedQuery
+      ? [
+          {
+            key: "commands",
+            title: commandsT("actions"),
+            options: matchCommands([...createCommands, ...navigateCommands], trimmedQuery, MAX_MATCHING_COMMANDS).map(
+              toOption,
+            ),
+          },
+          {
+            key: "results",
+            title: commandsT("results"),
+            options: isSearching
+              ? []
+              : (results ?? []).map((result) => ({
+                  key: `${result.type}-${result.id}`,
+                  icon: RELATABLE_ICON[result.type],
+                  label: result.title,
+                  result,
+                  href: `${RELATABLE_ROUTE_PREFIX[result.type]}/${result.id}`,
+                })),
+          },
+          {
+            key: "all",
+            options:
+              !isSearching && results?.length
+                ? [{ key: "all", icon: "search", label: t("seeAllResults", { query }), href: searchPageHref }]
+                : [],
+          },
+        ]
+      : [
+          {
+            key: "recent",
+            title: commandsT("recent"),
+            options: recentItems.slice(0, MAX_RECENT).map((item) => ({
+              key: `${item.type}-${item.id}`,
+              icon: ITEM_ICON[item.type],
+              label: item.title,
+              href: `${ITEM_ROUTE_PREFIX[item.type]}/${item.id}`,
+            })),
+          },
+          {
+            key: "create",
+            title: commandsT("create"),
+            options: createCommands.slice(0, MAX_CREATE).map(toOption),
+          },
+        ]
+  ).filter((section) => section.options.length > 0);
+  const options = sections.flatMap((section) => section.options);
+  const showStatus = trimmedQuery !== "" && (isSearching || results !== null) && !(results?.length && !isSearching);
+  const dropdownVisible = isOpen && (options.length > 0 || showStatus);
 
   function moveActive(next: number) {
     setActiveIndex(next);
@@ -196,27 +290,25 @@ export function GlobalSearch() {
       return;
     }
     if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-      if (!results || results.length === 0) return;
+      if (options.length === 0) return;
       e.preventDefault();
-      if (!dropdownVisible) {
+      const step = e.key === "ArrowDown" ? 1 : -1;
+      if (!dropdownVisible || activeIndex < 0) {
         setIsOpen(true);
-        moveActive(e.key === "ArrowDown" ? 0 : optionCount - 1);
+        moveActive(step === 1 ? 0 : options.length - 1);
         return;
       }
-      if (optionCount === 0) return;
-      const step = e.key === "ArrowDown" ? 1 : -1;
-      moveActive((activeIndex + step + optionCount) % optionCount);
+      moveActive((activeIndex + step + options.length) % options.length);
       return;
     }
     if (e.key === "Enter") {
       e.preventDefault();
-      if (dropdownVisible && results && activeIndex >= 0 && activeIndex < results.length) {
-        handleSelect(results[activeIndex]);
-      } else {
-        goToSearchPage();
-      }
+      if (dropdownVisible && options[activeIndex]) openPath(options[activeIndex].href);
+      else if (trimmedQuery) openPath(searchPageHref);
     }
   }
+
+  const shortcutLabel = useSyncExternalStore(noopSubscribe, readShortcutLabel, () => "Ctrl K");
 
   const scopeLabels: Record<Scope, string> = {
     all: t(SCOPE_LABEL_KEYS.all),
@@ -231,7 +323,14 @@ export function GlobalSearch() {
   };
 
   return (
-    <div ref={containerRef} className="relative w-full">
+    <div
+      ref={containerRef}
+      className="relative w-full"
+      onBlur={(event) => {
+        // Tabbing out closes the list; moving to the scope menu inside the bar doesn't.
+        if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setIsOpen(false);
+      }}
+    >
       <Icon name="search" className="absolute start-4 top-1/2 -translate-y-1/2 text-outline" />
       <input
         ref={inputRef}
@@ -241,8 +340,17 @@ export function GlobalSearch() {
         // controls' own width + their end-2 offset + a small gap before the text
         style={controlsWidth ? { paddingInlineEnd: controlsWidth + 12 } : undefined}
         value={query}
-        onChange={(e) => setQuery(e.target.value)}
-        onFocus={() => results && setIsOpen(true)}
+        onChange={(e) => {
+          setQuery(e.target.value);
+          setActiveIndex(-1);
+          setIsOpen(true);
+          if (!e.target.value.trim()) setResults(null);
+        }}
+        onFocus={() => setIsOpen(true)}
+        // A click on the already focused bar (after Escape) reopens it.
+        onClick={() => setIsOpen(true)}
+        aria-label={t("searchLabel")}
+        aria-keyshortcuts="Control+K Meta+K"
         onKeyDown={handleKeyDown}
         role="combobox"
         aria-expanded={dropdownVisible}
@@ -251,12 +359,21 @@ export function GlobalSearch() {
         aria-activedescendant={dropdownVisible && activeIndex >= 0 ? `global-search-option-${activeIndex}` : undefined}
       />
       <div ref={controlsRef} className="absolute end-2 top-1/2 -translate-y-1/2 flex items-center gap-1">
+        {!query && (
+          <kbd
+            aria-hidden="true"
+            dir="ltr"
+            className="hidden md:inline-block rounded-md border border-outline-variant px-1.5 font-mono-sm text-[11px] leading-5 text-on-surface-variant pointer-events-none"
+          >
+            {shortcutLabel}
+          </kbd>
+        )}
         <Menu
           align="end"
           trigger={
             <button
               type="button"
-              className={`flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-full font-label-caps text-label-caps uppercase transition-colors ${
+              className={`flex items-center gap-1 px-1.5 sm:px-2 py-1 rounded-full font-label-caps text-label-caps transition-colors ${
                 scope === "all"
                   ? "text-on-surface-variant hover:bg-surface-variant"
                   : "bg-primary/10 text-primary border border-primary/20"
@@ -292,72 +409,82 @@ export function GlobalSearch() {
       </div>
 
       {dropdownVisible && (
-        <div className="absolute top-full mt-2 start-0 end-0 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-[0_4px_16px_0_rgba(0,0,0,0.12)] max-h-[400px] overflow-y-auto z-50">
-          {isSearching ? (
-            <p className="px-4 py-3 font-body-md text-body-md text-on-surface-variant">{t("searching")}</p>
-          ) : !results || results.length === 0 ? (
-            <p className="px-4 py-3 font-body-md text-body-md text-on-surface-variant">{t("noSearchResults")}</p>
-          ) : (
-            <ul ref={listRef} id="global-search-results" role="listbox" className="py-1">
-              {results.map((result, i) => (
-                <li key={`${result.type}-${result.id}`}>
+        <div
+          ref={listRef}
+          id="global-search-results"
+          role="listbox"
+          aria-label={t("searchLabel")}
+          // Phones: the bar is only a sliver between the menu and account buttons, so the list
+          // takes the screen's width instead of the bar's.
+          className="absolute top-full mt-2 inset-x-0 max-sm:fixed max-sm:top-16 max-sm:mt-0 max-sm:inset-x-2 bg-surface-container-lowest border border-outline-variant rounded-xl shadow-[0_4px_16px_0_rgba(0,0,0,0.12)] max-h-[min(480px,70dvh)] overflow-y-auto z-50 py-1"
+        >
+          {sections.map((section) => (
+            <div
+              key={section.key}
+              role="group"
+              aria-label={section.title}
+              className={section.title ? "" : "border-t border-outline-variant mt-1 pt-1"}
+            >
+              {section.title && (
+                <div
+                  aria-hidden="true"
+                  className="px-4 pt-2 pb-1 font-label-caps text-label-caps text-on-surface-variant"
+                >
+                  {section.title}
+                </div>
+              )}
+              {section.options.map((option) => {
+                const index = options.indexOf(option);
+                return (
                   <button
+                    key={option.key}
                     type="button"
-                    id={`global-search-option-${i}`}
+                    id={`global-search-option-${index}`}
                     role="option"
-                    aria-selected={i === activeIndex}
+                    aria-selected={index === activeIndex}
                     tabIndex={-1}
                     onMouseDown={(e) => e.preventDefault()}
-                    onMouseEnter={() => setActiveIndex(i)}
-                    onClick={() => handleSelect(result)}
-                    className={`flex w-full items-start gap-3 px-4 py-2.5 text-start transition-colors ${
-                      i === activeIndex ? "bg-surface-variant" : "hover:bg-surface-variant"
+                    onMouseEnter={() => setActiveIndex(index)}
+                    onClick={() => openPath(option.href)}
+                    className={`flex w-full items-start gap-3 px-4 py-2 text-start transition-colors ${
+                      index === activeIndex ? "bg-surface-variant" : ""
                     }`}
                   >
-                    <Icon
-                      name={RELATABLE_ICON[result.type]}
-                      size={18}
-                      className="mt-0.5 text-on-surface-variant shrink-0"
-                    />
+                    <Icon name={option.icon} size={18} className="mt-0.5 text-on-surface-variant shrink-0" />
                     <span className="min-w-0">
-                      <span className="block font-body-md text-body-md text-on-surface truncate">{result.title}</span>
-                      <ItemContextLine category={result.category} collections={result.collection_memberships} />
-                      {result.excerpt && (
-                        <span className="block font-body-md text-body-md text-on-surface-variant truncate">
-                          {result.excerpt}
-                        </span>
-                      )}
-                      {result.matched_files && result.matched_files.length > 0 && (
-                        <span className="flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant">
-                          <Icon name="attach_file" size={14} className="shrink-0" />
-                          <span className="truncate">{t("foundIn", { files: result.matched_files.join(", ") })}</span>
-                        </span>
-                      )}
+                      <span className="block font-body-md text-body-md text-on-surface truncate">{option.label}</span>
+                      {option.result && <ResultDetails result={option.result} />}
                     </span>
                   </button>
-                </li>
-              ))}
-              <li role="presentation" className="border-t border-outline-variant mt-1 pt-1">
-                <button
-                  type="button"
-                  id={`global-search-option-${results.length}`}
-                  role="option"
-                  aria-selected={activeIndex === results.length}
-                  tabIndex={-1}
-                  onMouseDown={(e) => e.preventDefault()}
-                  onMouseEnter={() => setActiveIndex(results.length)}
-                  onClick={goToSearchPage}
-                  className={`w-full px-4 py-2.5 text-start font-label-caps text-label-caps uppercase text-primary transition-colors ${
-                    activeIndex === results.length ? "bg-surface-variant" : "hover:bg-surface-variant"
-                  }`}
-                >
-                  {t("seeAllResults", { query })}
-                </button>
-              </li>
-            </ul>
+                );
+              })}
+            </div>
+          ))}
+          {showStatus && (
+            <p role="status" className="px-4 py-3 font-body-md text-body-md text-on-surface-variant">
+              {isSearching ? t("searching") : t("noSearchResults")}
+            </p>
           )}
         </div>
       )}
     </div>
+  );
+}
+
+function ResultDetails({ result }: { result: SearchResult }) {
+  const t = useTranslations("topbar");
+  return (
+    <>
+      <ItemContextLine category={result.category} collections={result.collection_memberships} />
+      {result.excerpt && (
+        <span className="block font-body-md text-body-md text-on-surface-variant truncate">{result.excerpt}</span>
+      )}
+      {result.matched_files && result.matched_files.length > 0 && (
+        <span className="flex items-center gap-1 font-body-sm text-body-sm text-on-surface-variant">
+          <Icon name="attach_file" size={14} className="shrink-0" />
+          <span className="truncate">{t("foundIn", { files: result.matched_files.join(", ") })}</span>
+        </span>
+      )}
+    </>
   );
 }

@@ -17,7 +17,7 @@ export function SearchResultsSkeleton({ rows = 5 }: { rows?: number }) {
   return (
     <SkeletonRegion className="space-y-3">
       {Array.from({ length: rows }).map((_, index) => (
-        <div key={index} className="bg-surface-container-low border border-outline-variant rounded-xl p-4">
+        <div key={index} className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
           <SkeletonText variant="label-caps" width="w-20" className="mb-1" />
           <SkeletonText variant="headline-md" width={index % 2 ? "w-1/2" : "w-2/3"} className="mb-1" />
           <SkeletonText lines={2} width="w-full" lastWidth="w-3/5" />
@@ -39,7 +39,7 @@ export function CollectionShelfSkeleton() {
         {Array.from({ length: 4 }).map((_, index) => (
           <div
             key={index}
-            className="shrink-0 w-64 flex flex-col gap-1 bg-surface-container-low border border-outline-variant rounded-xl p-4"
+            className="shrink-0 w-64 flex flex-col gap-1 bg-surface-container-lowest border border-outline-variant rounded-xl p-4"
           >
             <SkeletonText variant="label-caps" width="w-16" />
             <SkeletonText variant="body-lg" width="w-3/4" />
@@ -54,9 +54,9 @@ export function CollectionShelfSkeleton() {
 /** collections/[id]/page.tsx: single 800px column, header, description, numbered item list. */
 export function CollectionDetailSkeleton() {
   return (
-    <SkeletonRegion className="space-y-6 max-w-[800px]">
+    <SkeletonRegion className="space-y-6 max-w-[800px] nav-min:max-w-none">
       <SkeletonBackLink />
-      <div className="border-t-4 border-primary/40 rounded-t-xl bg-surface pt-6 space-y-3">
+      <div className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <SkeletonPill className="w-20" />
           <div className="flex items-center gap-2">
@@ -72,7 +72,7 @@ export function CollectionDetailSkeleton() {
         {Array.from({ length: 4 }).map((_, index) => (
           <div
             key={index}
-            className="flex items-center gap-3 rounded-xl p-4 bg-surface-container-low border border-outline-variant"
+            className="flex items-center gap-3 rounded-xl p-4 bg-surface-container-lowest border border-outline-variant"
           >
             <Skeleton className="w-8 h-8 rounded-full shrink-0" />
             <div className="min-w-0 flex-1">
@@ -89,7 +89,7 @@ export function CollectionDetailSkeleton() {
 /** ContributionsPanel.tsx's RecentActivity card. */
 export function RecentActivitySkeleton({ rows = 4 }: { rows?: number }) {
   return (
-    <div className="bg-surface-container-low border border-outline-variant rounded-xl p-4 space-y-3">
+    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-3">
       <SkeletonText variant="label-caps" width="w-32" />
       <div className="space-y-3">
         {Array.from({ length: rows }).map((_, index) => (
@@ -166,7 +166,7 @@ export function ContributionItemsSkeleton({ kind, count = 4 }: { kind: "card" | 
         kind === "row" ? (
           <div
             key={index}
-            className="flex items-center gap-3 bg-surface-container-low border border-outline-variant rounded-xl p-4"
+            className="flex items-center gap-3 bg-surface-container-lowest border border-outline-variant rounded-xl p-4"
           >
             <Skeleton className="h-5 w-5 rounded-md shrink-0" />
             <SkeletonText width={index % 2 ? "w-1/2" : "w-2/3"} className="flex-1" />

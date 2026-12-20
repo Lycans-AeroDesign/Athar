@@ -11,19 +11,18 @@ import { ContributorsRow } from "@/components/knowledge/Contributors";
 import { QuestionStatusPill } from "@/components/knowledge/QuestionStatusPill";
 import { RelatedContent } from "@/components/knowledge/RelatedContent";
 import { Avatar } from "@/components/ui/Avatar";
-import { BookmarkButton } from "@/components/ui/BookmarkButton";
+import { BackLink } from "@/components/ui/BackLink";
 import { Button } from "@/components/ui/Button";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { DetailActions } from "@/components/ui/DetailActions";
 import { DetailMessage } from "@/components/ui/DetailMessage";
 import { Icon } from "@/components/ui/Icon";
-import { IconButton } from "@/components/ui/IconButton";
 import { Markdown } from "@/components/ui/Markdown";
 import { MarkdownEditor } from "@/components/ui/MarkdownEditor";
-import { ShareButton } from "@/components/ui/ShareButton";
 import { DetailPageSkeleton } from "@/components/ui/Skeleton";
 import { TagChip } from "@/components/ui/TagChip";
 import { UpdatedBadge } from "@/components/ui/UpdatedBadge";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import {
   acceptAnswer,
   closeQuestion,
@@ -37,18 +36,21 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { useHasPermission } from "@/lib/auth/permissions";
 import { formatRelativeTime } from "@/lib/datetime";
 import { errorMessage } from "@/lib/errors";
-import { formatPersonName } from "@/lib/format";
+import { formatPersonName, userHref } from "@/lib/format";
+import { useMoveToTrash } from "@/lib/useMoveToTrash";
+import { useRecordRecent } from "@/lib/useRecentItems";
 import { useResource } from "@/lib/useResource";
 
 export default function QuestionDetailPage() {
   const { id } = useParams<{ id: string }>();
   const t = useTranslations("knowledge.question");
-  const router = useRouter();
   const { user } = useAuth();
   const canModerate = useHasPermission("question.moderate");
   const canCreateArticle = useHasPermission("article.create");
 
   const { data: question, setData: setQuestion, notFound } = useResource(id, getQuestion);
+  useRecordRecent("question", id, question?.title);
+  const moveToTrash = useMoveToTrash();
   const [newAnswerBody, setNewAnswerBody] = useState("");
   const [isSubmittingAnswer, setIsSubmittingAnswer] = useState(false);
   const [workingAnswerId, setWorkingAnswerId] = useState<string | null>(null);
@@ -115,8 +117,11 @@ export default function QuestionDetailPage() {
   async function handleDelete() {
     setActionError(null);
     try {
-      await deleteQuestion(question!.id);
-      router.push("/knowledge");
+      await moveToTrash({
+        item: { type: "question", id: question!.id, title: question!.title },
+        remove: () => deleteQuestion(question!.id),
+        returnTo: "/knowledge",
+      });
     } catch (err) {
       setActionError(errorMessage(err));
     }
@@ -137,14 +142,8 @@ export default function QuestionDetailPage() {
 
   return (
     <div className="flex flex-col lg:flex-row gap-8 items-start">
-      <div className="flex-1 w-full min-w-0 max-w-[800px] space-y-6">
-        <Link
-          href="/knowledge"
-          className="inline-flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <Icon name="arrow_back" size={16} />
-          {t("backToKnowledge")}
-        </Link>
+      <div className="flex-1 w-full min-w-0 max-w-[800px] nav-min:max-w-none space-y-6">
+        <BackLink href="/knowledge">{t("backToKnowledge")}</BackLink>
 
         <div className="pb-4 border-b border-outline-variant space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
@@ -153,10 +152,7 @@ export default function QuestionDetailPage() {
               <span>{questionId}</span>
               <span>•</span>
               {authorName && question.author && (
-                <Link
-                  href={`/users/${question.author.id}`}
-                  className="hover:text-primary hover:underline transition-colors"
-                >
+                <Link href={userHref(question.author)} className="hover:text-primary hover:underline transition-colors">
                   {t("askedBy", { name: authorName })}
                 </Link>
               )}
@@ -164,34 +160,23 @@ export default function QuestionDetailPage() {
               <span>•</span>
               <UpdatedBadge updatedAt={question.updated_at} createdAt={question.created_at} />
             </div>
-            <div className="flex items-center gap-2">
-              <BookmarkButton
-                key={question.id}
-                type="question"
-                objectId={question.id}
-                bookmarkId={question.bookmark_id}
-              />
-              <ShareButton title={question.title} />
-              {canEdit && (
-                <Link href={`/knowledge/questions/${question.id}/edit`}>
-                  <IconButton icon="edit" variant="secondary" aria-label={t("editButton")} />
-                </Link>
-              )}
-              {canManage && (
-                <IconButton
-                  icon="delete"
-                  variant="danger"
-                  aria-label={t("deleteButton")}
-                  onClick={() => setDeleteOpen(true)}
-                />
-              )}
-            </div>
+            <DetailActions
+              key={question.id}
+              bookmark={{ type: "question", objectId: question.id, bookmarkId: question.bookmark_id }}
+              share={{ title: question.title }}
+              edit={canEdit ? { label: t("editButton"), href: `/knowledge/questions/${question.id}/edit` } : undefined}
+              menuItems={[
+                ...(canManage
+                  ? [{ label: t("deleteButton"), icon: "delete", danger: true, onSelect: () => setDeleteOpen(true) }]
+                  : []),
+              ]}
+            />
           </div>
           <div className="flex items-center gap-3">
-            <h1 className="font-headline-lg text-headline-lg text-on-surface">{question.title}</h1>
+            <h1 className="font-display text-display text-on-surface">{question.title}</h1>
             <QuestionStatusPill status={question.status} />
             {question.visibility === "RESTRICTED" && (
-              <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-caps text-label-caps uppercase">
+              <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-caps text-label-caps">
                 <Icon name="lock" size={12} />
                 {t("visibilityRESTRICTED")}
               </span>
@@ -263,7 +248,7 @@ export default function QuestionDetailPage() {
                     <div className="flex items-center justify-between mb-3 gap-2 flex-wrap">
                       <div className="flex items-center gap-2">
                         {answer.author ? (
-                          <Link href={`/users/${answer.author.id}`} className="shrink-0">
+                          <Link href={userHref(answer.author)} className="shrink-0">
                             <Avatar person={answer.author} size="sm" />
                           </Link>
                         ) : (
@@ -273,7 +258,7 @@ export default function QuestionDetailPage() {
                           {answerAuthorName &&
                             (answer.author ? (
                               <Link
-                                href={`/users/${answer.author.id}`}
+                                href={userHref(answer.author)}
                                 className="block font-body-md text-body-md font-bold text-on-surface hover:text-primary hover:underline transition-colors"
                               >
                                 {answerAuthorName}
@@ -291,7 +276,7 @@ export default function QuestionDetailPage() {
                       </div>
                       <div className="flex items-center gap-2">
                         {answer.is_accepted && (
-                          <span className="flex items-center gap-1 text-primary bg-primary-fixed/30 px-2.5 py-1 rounded-full font-label-caps text-label-caps uppercase">
+                          <span className="flex items-center gap-1 text-primary bg-primary-fixed/30 px-2.5 py-1 rounded-full font-label-caps text-label-caps">
                             <Icon name="check_circle" size={14} />
                             {t("acceptedAnswerBadge")}
                           </span>

@@ -11,6 +11,8 @@ export interface MenuItemConfig {
   onSelect: () => void;
   danger?: boolean;
   icon?: string;
+  /** Only listed below `sm`, for an action that has its own button when there's room. */
+  narrowOnly?: boolean;
 }
 
 export interface MenuSubmenuOption {
@@ -169,7 +171,7 @@ export function Menu({ trigger, items, header, align = "end" }: MenuProps) {
               <DropdownMenu.Item
                 key={entry.label}
                 onSelect={entry.onSelect}
-                className={entry.danger ? dangerItemClass : itemClass}
+                className={`${entry.danger ? dangerItemClass : itemClass} ${entry.narrowOnly ? "sm:hidden" : ""}`}
               >
                 {entry.icon && <Icon name={entry.icon} size={18} />}
                 <span className="flex-1">{entry.label}</span>

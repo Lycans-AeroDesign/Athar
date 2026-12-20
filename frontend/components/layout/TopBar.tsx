@@ -4,6 +4,7 @@ import { useLocale, useTranslations } from "next-intl";
 import { useState } from "react";
 
 import { GlobalSearch } from "@/components/layout/GlobalSearch";
+import { NewMenu } from "@/components/layout/NewMenu";
 import { Avatar } from "@/components/ui/Avatar";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Icon } from "@/components/ui/Icon";
@@ -82,22 +83,23 @@ export function TopBar({ onOpenMenu, onCloseMenu, navCollapsed = false }: TopBar
       </div>
 
       <div className="flex items-center gap-2 sm:gap-4">
+        <NewMenu />
         {/* Notifications button hidden until the feature is implemented - see t("notifications"), kept in messages for when it returns. */}
         <Menu
           trigger={
             <button
-              className="flex items-center gap-2 rounded-xl border border-outline-variant ps-2 sm:ps-4 pe-2 py-1 bg-surface-container hover:bg-surface-container-high transition-colors cursor-pointer"
+              className="flex items-center gap-2 rounded-xl ps-1 sm:ps-3 pe-1 sm:pe-2 py-1 hover:bg-surface-container-high transition-colors cursor-pointer"
               type="button"
               aria-label={t("accountMenu")}
               data-tour="account-menu"
             >
               <Icon name="expand_more" size={18} className="hidden sm:block text-on-surface-variant shrink-0" />
               <span className="hidden sm:flex flex-col items-end min-w-0 max-w-48 leading-tight text-end">
-                <span className="max-w-full truncate font-body-md text-body-md font-semibold text-on-surface normal-case">
+                <span className="max-w-full truncate font-body-md text-body-md font-semibold text-on-surface">
                   {displayName}
                 </span>
                 {subtitle && (
-                  <span className="max-w-full truncate text-[11px] font-normal tracking-normal normal-case text-on-surface-variant">
+                  <span className="max-w-full truncate text-[11px] font-normal tracking-normal text-on-surface-variant">
                     {subtitle}
                   </span>
                 )}

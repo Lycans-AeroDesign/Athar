@@ -149,7 +149,7 @@ export function PlatformOrganizationSubscription({
       )}
 
       <div className="space-y-2">
-        <h3 className="font-label-caps text-label-caps uppercase text-on-surface-variant">{t("paymentHistory")}</h3>
+        <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("paymentHistory")}</h3>
         {s.payments.length === 0 ? (
           <p className="font-body-md text-body-md text-on-surface-variant">{t("noPayments")}</p>
         ) : (

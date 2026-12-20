@@ -386,11 +386,11 @@ export default function LessonEditorPage() {
   }
 
   return (
-    <div className="max-w-[800px] mx-auto space-y-6">
+    <div className="max-w-[800px] nav-min:max-w-[1100px] mx-auto space-y-6">
       <div className="flex items-center justify-between gap-3">
         <Link
           href={`/training/manage/courses/${id}`}
-          className="inline-flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-on-surface transition-colors"
+          className="inline-flex items-center gap-1 font-label-caps text-label-caps text-on-surface-variant hover:text-on-surface transition-colors"
         >
           <Icon name="arrow_back" size={16} />
           {t("backToCourse")}
@@ -410,7 +410,7 @@ export default function LessonEditorPage() {
             role="tab"
             aria-selected={mode === tab.value}
             onClick={() => setChosenMode(tab.value)}
-            className={`flex items-center gap-2 px-4 py-2.5 font-label-caps text-label-caps uppercase border-b-2 transition-colors ${
+            className={`flex items-center gap-2 px-4 py-2.5 font-label-caps text-label-caps border-b-2 transition-colors ${
               mode === tab.value
                 ? "border-primary text-primary font-bold"
                 : "border-transparent text-on-surface-variant hover:text-on-surface"
@@ -460,7 +460,7 @@ export default function LessonEditorPage() {
         </div>
       ) : (
         <>
-          <div className="space-y-4 bg-surface-container-low border border-outline-variant rounded-xl p-6">
+          <div className="space-y-4 bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
             <TitleInput value={title} onChange={setTitle} placeholder={t("titlePlaceholder")} />
             <input
               className="w-full bg-transparent border-none font-body-md text-body-md text-on-surface-variant placeholder:text-on-surface-variant/50 focus:ring-0 p-0 outline-none"
@@ -482,7 +482,7 @@ export default function LessonEditorPage() {
                 />
               </div>
               <div className="w-40">
-                <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase mb-2">
+                <label className="block font-label-caps text-label-caps text-on-surface-variant mb-2">
                   {t("estimatedMinutesLabel")}
                 </label>
                 <input
@@ -501,9 +501,7 @@ export default function LessonEditorPage() {
             {showMainContentEditor && (
               <div className="space-y-3 p-4 rounded-xl border border-primary bg-surface">
                 <div>
-                  <label className="block font-label-caps text-label-caps text-primary uppercase">
-                    {t("mainContentLabel")}
-                  </label>
+                  <label className="block font-label-caps text-label-caps text-primary">{t("mainContentLabel")}</label>
                   <p className="font-body-md text-body-md text-on-surface-variant">{t("mainContentHint")}</p>
                 </div>
                 <div className="flex flex-wrap items-end gap-3">
@@ -704,7 +702,7 @@ export default function LessonEditorPage() {
                       {resource.title}
                     </span>
                     {resource.is_primary && (
-                      <span className="font-label-caps text-label-caps text-primary uppercase shrink-0">
+                      <span className="font-label-caps text-label-caps text-primary shrink-0">
                         {resourceT("primaryLabel")}
                       </span>
                     )}
@@ -740,7 +738,7 @@ export default function LessonEditorPage() {
               )}
             </ul>
 
-            <div className="space-y-2 bg-surface-container-low border border-outline-variant rounded-xl p-4">
+            <div className="space-y-2 bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
               <div className="flex flex-wrap items-center gap-3">
                 <input
                   className="flex-1 min-w-[160px] px-3 py-2 font-body-md text-body-md text-on-surface bg-surface border border-outline-variant rounded-lg focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-colors"

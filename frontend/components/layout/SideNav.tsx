@@ -3,7 +3,6 @@
 import { useTranslations } from "next-intl";
 import { Fragment, useEffect, useRef, useState, type FocusEvent, type PointerEvent } from "react";
 
-import { Can } from "@/components/auth/Can";
 import { BrandMark } from "@/components/ui/BrandMark";
 import { Icon } from "@/components/ui/Icon";
 import { Tooltip } from "@/components/ui/Tooltip";
@@ -12,72 +11,7 @@ import { apiUrl } from "@/lib/api/client";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useOrganization } from "@/lib/organization/OrganizationProvider";
 
-interface NavItem {
-  href: string;
-  labelKey: string;
-  icon: string;
-  /** Omit for anything every authenticated user can see; set it once the backing endpoint
-   * enforces a permission, so users who'd get a 403 don't see the item. */
-  permission?: string;
-  /** Draws a divider above the item (Bookmarks starts the personal features). */
-  separatorBefore?: boolean;
-  /** Maps to a step target in lib/onboarding/tour.ts (data-tour="<tourId>"). */
-  tourId?: string;
-  /** Active on every page under href, not only href itself. */
-  matchPrefix?: boolean;
-  superuserOnly?: boolean;
-}
-
-const NAV_ITEMS: ReadonlyArray<NavItem> = [
-  { href: "/", labelKey: "dashboard", icon: "dashboard", tourId: "nav-dashboard" },
-  { href: "/knowledge", labelKey: "knowledge", icon: "menu_book", tourId: "nav-knowledge" },
-  {
-    href: "/projects",
-    labelKey: "projects",
-    icon: "architecture",
-    permission: "project.read",
-    tourId: "nav-projects",
-  },
-  {
-    href: "/components",
-    labelKey: "components",
-    icon: "settings_input_component",
-    permission: "component.read",
-    tourId: "nav-components",
-  },
-  { href: "/sops", labelKey: "sops", icon: "description", permission: "sop.read", tourId: "nav-sops" },
-  {
-    href: "/failures",
-    labelKey: "failures",
-    icon: "report_problem",
-    permission: "failure.read",
-    tourId: "nav-failures",
-  },
-  { href: "/tests", labelKey: "tests", icon: "science", permission: "test.read", tourId: "nav-tests" },
-  {
-    href: "/documents",
-    labelKey: "documents",
-    icon: "folder",
-    permission: "document.read",
-    tourId: "nav-documents",
-  },
-  {
-    href: "/training",
-    labelKey: "training",
-    icon: "school",
-    permission: "training.read",
-    tourId: "nav-training",
-  },
-  { href: "/bookmarks", labelKey: "bookmarks", icon: "bookmark", separatorBefore: true, tourId: "nav-bookmarks" },
-  { href: "/trash", labelKey: "trash", icon: "delete", tourId: "nav-trash" },
-];
-
-// Pinned to the bottom, under their own divider, in both the expanded and the collapsed menu.
-const BOTTOM_ITEMS: ReadonlyArray<NavItem> = [
-  { href: "/platform", labelKey: "platform", icon: "admin_panel_settings", matchPrefix: true, superuserOnly: true },
-  { href: "/settings", labelKey: "settings", icon: "settings", matchPrefix: true, tourId: "nav-settings" },
-  { href: "/help", labelKey: "help", icon: "help", tourId: "nav-help" },
-];
+import { BOTTOM_ITEMS, NAV_GROUPS, type NavItem } from "./navItems";
 
 // A pointer just passing over the rail shouldn't flash the preview open, and a small wobble
 // outside it shouldn't snap it shut.
@@ -206,7 +140,14 @@ export function SideNav({ open, onClose, collapsed, onCollapsedChange }: SideNav
     );
   }
 
+  // A group whose sections are all off-limits to this user goes away with its heading.
+  const visibleGroups = NAV_GROUPS.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => !item.permission || user?.permissions.includes(item.permission)),
+  })).filter((group) => group.items.length > 0);
+
   const name = settings?.name ?? "Athar";
+  const toggleLabel = t(collapsed ? "expandMenu" : "collapseMenu");
 
   return (
     <>
@@ -236,7 +177,7 @@ export function SideNav({ open, onClose, collapsed, onCollapsedChange }: SideNav
         // contain: layout keeps the width animation's reflow inside the menu (the page column
         // slides separately - see the protected layout). Not paint containment: that would clip
         // the chevron, and the brand name that extends into the top bar when collapsed.
-        className={`bg-surface-container-low text-primary font-body-md text-body-md h-dvh w-64 border-e border-outline-variant flex flex-col fixed start-0 top-0 z-40 [contain:layout] transition-[width,translate,box-shadow] ${MOTION} lg:translate-x-0 ${
+        className={`bg-surface text-primary font-body-md text-body-md h-dvh w-64 border-e border-outline-variant flex flex-col fixed start-0 top-0 z-40 [contain:layout] transition-[width,translate,box-shadow] ${MOTION} lg:translate-x-0 ${
           narrow ? "lg:w-[72px]" : ""
         } ${previewing ? "lg:shadow-[0_8px_32px_0_rgba(0,0,0,0.24)]" : ""} ${
           open ? "translate-x-0" : "max-lg:-translate-x-full max-lg:rtl:translate-x-full"
@@ -271,21 +212,13 @@ export function SideNav({ open, onClose, collapsed, onCollapsedChange }: SideNav
             ) : (
               <BrandMark className="size-full" />
             )}
-            {/* Collapsed: the logo is the expand button - a fixed spot that never moves (the
-                preview doesn't open from here), showing a "panel open" icon on hover/focus. */}
+            {/* A shortcut for the mouse only: the arrow on the edge is the real, visible control. */}
             {collapsed && (
-              <Tooltip content={t("expandMenu")} side="bottom">
-                <button
-                  type="button"
-                  onClick={toggleCollapsed}
-                  aria-label={t("expandMenu")}
-                  aria-expanded={false}
-                  aria-controls="side-nav"
-                  className="hidden lg:flex absolute inset-0 items-center justify-center rounded-lg bg-surface-container-high text-on-surface opacity-0 hover:opacity-100 focus-visible:opacity-100 transition-opacity duration-150 cursor-pointer"
-                >
-                  <Icon name="left_panel_open" size={20} />
-                </button>
-              </Tooltip>
+              <div
+                className="hidden lg:block absolute inset-0 cursor-pointer"
+                onClick={toggleCollapsed}
+                aria-hidden="true"
+              />
             )}
           </div>
           <div
@@ -314,23 +247,23 @@ export function SideNav({ open, onClose, collapsed, onCollapsedChange }: SideNav
           </button>
         </div>
 
-        {/* Collapse: a chevron on the expanded menu's edge, level with the line under the brand.
-            Collapsed, the logo above is the expand button instead, so neither control ever moves
-            out from under the pointer. */}
-        {!collapsed && (
-          <Tooltip content={t("collapseMenu")} side="bottom">
-            <button
-              type="button"
-              onClick={toggleCollapsed}
-              aria-label={t("collapseMenu")}
-              aria-expanded
-              aria-controls="side-nav"
-              className="hidden lg:flex absolute -end-3 top-[92px] z-10 size-6 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface-variant shadow-sm hover:text-primary hover:border-primary transition-colors"
-            >
-              <Icon name="chevron_right" size={16} className="rotate-180" />
-            </button>
-          </Tooltip>
-        )}
+        {/* Collapse/expand: one arrow on the menu's edge, level with the line under the brand. Both
+            positions are measured from the start edge, so when hovering the rail opens the preview
+            the arrow stays on the rail's edge instead of moving out from under the pointer. */}
+        <Tooltip content={toggleLabel} side="bottom">
+          <button
+            type="button"
+            onClick={toggleCollapsed}
+            aria-label={toggleLabel}
+            aria-expanded={!collapsed}
+            aria-controls="side-nav"
+            className={`hidden lg:flex absolute z-10 size-6 items-center justify-center rounded-full border border-outline-variant bg-surface text-on-surface-variant shadow-sm hover:text-primary hover:border-primary transition-all ${MOTION} ${
+              collapsed ? "start-[60px] top-[52px]" : "start-[244px] top-[92px]"
+            }`}
+          >
+            <Icon name="chevron_right" size={16} className={collapsed ? "" : "rotate-180"} />
+          </button>
+        </Tooltip>
 
         {/* Only the items open the preview - not the brand (whose name sits over the top bar when
             collapsed) or the expand button. Leaving the whole menu closes it. */}
@@ -342,13 +275,29 @@ export function SideNav({ open, onClose, collapsed, onCollapsedChange }: SideNav
           }`}
           onPointerEnter={handlePointerEnter}
         >
-          {NAV_ITEMS.map((item) => (
-            <Can key={item.href} permission={item.permission}>
-              <>
-                {item.separatorBefore && <div className="h-px bg-outline-variant my-2 mx-2" aria-hidden="true" />}
-                {renderLink(item)}
-              </>
-            </Can>
+          {visibleGroups.map(({ labelKey, items }) => (
+            <div
+              key={labelKey ?? "main"}
+              role={labelKey ? "group" : undefined}
+              aria-label={labelKey && t(labelKey)}
+              className="space-y-1"
+            >
+              {labelKey && (
+                // One height in both states (a divider stands in for the heading in the rail), so
+                // the icons below stay put when the menu opens over the page.
+                <div aria-hidden="true" className="relative flex h-8 items-end px-4 pb-1">
+                  <span
+                    className={`font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap ${narrow ? "lg:hidden" : ""}`}
+                  >
+                    {t(labelKey)}
+                  </span>
+                  {narrow && <span className="hidden lg:block absolute inset-x-2 top-1/2 h-px bg-outline-variant" />}
+                </div>
+              )}
+              {items.map((item) => (
+                <Fragment key={item.href}>{renderLink(item)}</Fragment>
+              ))}
+            </div>
           ))}
         </div>
 

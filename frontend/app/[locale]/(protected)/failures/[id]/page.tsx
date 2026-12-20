@@ -8,19 +8,21 @@ import { FAILURE_SEVERITY_CLASSES, FAILURE_STATUS_CLASSES } from "@/components/e
 import { Attachments } from "@/components/knowledge/Attachments";
 import { ContributorsRow } from "@/components/knowledge/Contributors";
 import { RelatedContent } from "@/components/knowledge/RelatedContent";
-import { BookmarkButton } from "@/components/ui/BookmarkButton";
+import { BackLink } from "@/components/ui/BackLink";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { DetailActions } from "@/components/ui/DetailActions";
 import { DetailMessage } from "@/components/ui/DetailMessage";
 import { Icon } from "@/components/ui/Icon";
-import { IconButton } from "@/components/ui/IconButton";
 import { Markdown } from "@/components/ui/Markdown";
 import { DetailPageSkeleton } from "@/components/ui/Skeleton";
 import { UpdatedBadge } from "@/components/ui/UpdatedBadge";
-import { Link, useRouter } from "@/i18n/navigation";
 import { deleteFailure, getFailure } from "@/lib/api/engineering";
+import { useAuth } from "@/lib/auth/AuthProvider";
 import { useHasPermission } from "@/lib/auth/permissions";
 import { errorMessage } from "@/lib/errors";
 import { formatCalendarDate } from "@/lib/format";
+import { useMoveToTrash } from "@/lib/useMoveToTrash";
+import { useRecordRecent } from "@/lib/useRecentItems";
 import { useResource } from "@/lib/useResource";
 
 export default function FailureDetailPage() {
@@ -28,11 +30,13 @@ export default function FailureDetailPage() {
   const t = useTranslations("engineering.failure");
   const severityT = useTranslations("engineering.failureSeverity");
   const statusT = useTranslations("engineering.failureStatus");
-  const router = useRouter();
+  const { user } = useAuth();
   const canUpdate = useHasPermission("failure.update");
   const canDelete = useHasPermission("failure.delete");
 
   const { data: failure, notFound } = useResource(id, getFailure);
+  useRecordRecent("failure", id, failure?.title);
+  const moveToTrash = useMoveToTrash();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
 
@@ -40,14 +44,17 @@ export default function FailureDetailPage() {
     return <DetailMessage error>{t("notFound")}</DetailMessage>;
   }
   if (!failure) {
-    return <DetailPageSkeleton accent="error" body="sections" />;
+    return <DetailPageSkeleton body="sections" />;
   }
 
   async function handleDelete() {
     setActionError(null);
     try {
-      await deleteFailure(failure!.id);
-      router.push("/failures");
+      await moveToTrash({
+        item: { type: "failure", id: failure!.id, title: failure!.title },
+        remove: () => deleteFailure(failure!.id),
+        returnTo: "/failures",
+      });
     } catch (err) {
       setActionError(errorMessage(err));
     }
@@ -55,50 +62,39 @@ export default function FailureDetailPage() {
 
   return (
     <div className="flex flex-col lg:flex-row gap-8 items-start">
-      <div className="flex-1 w-full min-w-0 max-w-[800px] space-y-6">
-        <Link
-          href="/failures"
-          className="inline-flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <Icon name="arrow_back" size={16} />
-          {t("backToList")}
-        </Link>
+      <div className="flex-1 w-full min-w-0 max-w-[800px] nav-min:max-w-none space-y-6">
+        <BackLink href="/failures">{t("backToList")}</BackLink>
 
-        <div className="border-t-4 border-error rounded-t-xl bg-surface pt-6 space-y-3">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2">
               <span
-                className={`inline-flex items-center px-2.5 py-1 rounded-full font-label-caps text-label-caps uppercase ${FAILURE_SEVERITY_CLASSES[failure.severity]}`}
+                className={`inline-flex items-center px-2.5 py-1 rounded-full font-label-caps text-label-caps ${FAILURE_SEVERITY_CLASSES[failure.severity]}`}
               >
                 {severityT(failure.severity)}
               </span>
               <span
-                className={`inline-flex items-center px-2.5 py-1 rounded-full font-label-caps text-label-caps uppercase ${FAILURE_STATUS_CLASSES[failure.status]}`}
+                className={`inline-flex items-center px-2.5 py-1 rounded-full font-label-caps text-label-caps ${FAILURE_STATUS_CLASSES[failure.status]}`}
               >
                 {statusT(failure.status)}
               </span>
             </div>
-            <div className="flex items-center gap-2">
-              <BookmarkButton key={failure.id} type="failure" objectId={failure.id} bookmarkId={failure.bookmark_id} />
-              {canUpdate && (
-                <Link href={`/failures/${failure.id}/edit`}>
-                  <IconButton icon="edit" variant="secondary" aria-label={t("editButton")} />
-                </Link>
-              )}
-              {canDelete && (
-                <IconButton
-                  icon="delete"
-                  variant="danger"
-                  aria-label={t("deleteButton")}
-                  onClick={() => setDeleteOpen(true)}
-                />
-              )}
-            </div>
+            <DetailActions
+              key={failure.id}
+              bookmark={{ type: "failure", objectId: failure.id, bookmarkId: failure.bookmark_id }}
+
+              edit={canUpdate ? { label: t("editButton"), href: `/failures/${failure.id}/edit` } : undefined}
+              menuItems={[
+                ...(canDelete
+                  ? [{ label: t("deleteButton"), icon: "delete", danger: true, onSelect: () => setDeleteOpen(true) }]
+                  : []),
+              ]}
+            />
           </div>
           <div className="flex items-center gap-3">
             <h1 className="font-display text-display text-on-surface">{failure.title}</h1>
             {failure.visibility === "RESTRICTED" && (
-              <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-caps text-label-caps uppercase">
+              <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-caps text-label-caps">
                 <Icon name="lock" size={12} />
                 {t("visibilityRESTRICTED")}
               </span>
@@ -161,7 +157,13 @@ export default function FailureDetailPage() {
           </section>
         )}
 
-        <Attachments type="failure" id={failure.id} canEdit={canUpdate} />
+        <Attachments
+          type="failure"
+          id={failure.id}
+          canEdit={canUpdate}
+          // Reporters can keep adding photos of their own report without failure.update.
+          canAdd={canUpdate || user?.id === failure.created_by?.id}
+        />
 
         <ConfirmModal
           open={deleteOpen}

@@ -12,7 +12,11 @@ import { Link } from "@/i18n/navigation";
 import { createRelation, deleteRelation, getRelations, updateRelation } from "@/lib/api/knowledge";
 import type { KnowledgeRelation, RelatableType, SearchResult } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
-import { RELATABLE_ICON as ICON_BY_TYPE, RELATABLE_ROUTE_PREFIX as ROUTE_PREFIX } from "@/lib/knowledgeTypes";
+import {
+  formatRelationName,
+  RELATABLE_ICON as ICON_BY_TYPE,
+  RELATABLE_ROUTE_PREFIX as ROUTE_PREFIX,
+} from "@/lib/knowledgeTypes";
 import { RELATED_COLLAPSED_KEY, usePersistentFlag } from "@/lib/usePersistentFlag";
 
 interface RelatedContentProps {
@@ -137,10 +141,10 @@ export function RelatedContent({
             onClick={() => setCollapsed(false)}
             aria-expanded={false}
             aria-label={t("expandPanel")}
-            className="flex w-full lg:w-auto lg:flex-col items-center gap-2 p-3 bg-surface-container-low border border-outline-variant rounded-xl text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors"
+            className="flex w-full lg:w-auto lg:flex-col items-center gap-2 p-3 bg-surface-container-lowest border border-outline-variant rounded-xl text-on-surface-variant hover:text-primary hover:bg-surface-container-high transition-colors"
           >
             <Icon name="hub" size={18} />
-            <span className="lg:hidden font-label-caps text-label-caps uppercase tracking-wide flex-1 text-start">
+            <span className="lg:hidden font-label-caps text-label-caps tracking-wide flex-1 text-start">
               {t("title")}
             </span>
             {relations.length > 0 && (
@@ -155,9 +159,9 @@ export function RelatedContent({
   }
 
   return (
-    <aside className="w-full lg:w-80 shrink-0 animate-panel-in-end bg-surface-container-low border border-outline-variant rounded-xl lg:sticky lg:top-6 self-start">
+    <aside className="w-full lg:w-80 shrink-0 animate-panel-in-end bg-surface-container-lowest border border-outline-variant rounded-xl lg:sticky lg:top-6 self-start">
       <div className="flex items-center justify-between gap-2 p-4 border-b border-outline-variant bg-surface-container-high rounded-t-xl">
-        <h3 className="font-label-caps text-label-caps text-on-surface uppercase tracking-wide flex items-center gap-2">
+        <h3 className="font-label-caps text-label-caps text-on-surface tracking-wide flex items-center gap-2">
           <Icon name="hub" size={16} />
           {t("title")}
         </h3>
@@ -213,7 +217,7 @@ export function RelatedContent({
                             "Related") from looking noisier than it needs to. */}
                         {relation.relation_label !== "RELATED" && (
                           <span className="block font-label-caps text-label-caps text-on-surface-variant">
-                            {relation.relation_label}
+                            {formatRelationName(relation.relation_label)}
                           </span>
                         )}
                       </span>

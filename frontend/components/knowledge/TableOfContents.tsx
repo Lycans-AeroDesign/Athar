@@ -38,7 +38,7 @@ export function TableOfContents({ headings, collapsed, onCollapsedChange }: Tabl
   return (
     <aside className="hidden lg:block w-56 shrink-0 sticky top-6 max-h-[calc(100vh-3rem)] overflow-y-auto animate-panel-in-start">
       <div className="flex items-center justify-between gap-2 mb-3">
-        <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase tracking-wider">
+        <h3 className="font-label-caps text-label-caps text-on-surface-variant tracking-wider">
           {t("tableOfContents")}
         </h3>
         <IconButton

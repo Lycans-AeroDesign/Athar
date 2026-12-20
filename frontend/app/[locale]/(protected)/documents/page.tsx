@@ -7,12 +7,12 @@ import { Can } from "@/components/auth/Can";
 import { DOCUMENT_CARD_GRID, DocumentCard, DocumentCardGridSkeleton } from "@/components/engineering/DocumentCard";
 import { DocumentsTable } from "@/components/engineering/DocumentsTable";
 import { DOCUMENTS_TABLE_COLUMNS } from "@/components/engineering/EngineeringSkeletons";
-import { ActiveFilterChip } from "@/components/ui/ActiveFilterChip";
 import { Button } from "@/components/ui/Button";
 import { Combobox } from "@/components/ui/Combobox";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FilterBar, FilterField, FilterSearch, NoMatches } from "@/components/ui/FilterBar";
 import { Icon } from "@/components/ui/Icon";
-import { INPUT_CLASS } from "@/components/ui/inputStyles";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useViewMode, ViewModeToggle } from "@/components/ui/ViewModeToggle";
@@ -22,6 +22,7 @@ import type { DocType, DocumentSource, DocumentSummary } from "@/lib/api/types";
 import { useEngineeringListFiltersEnabled } from "@/lib/auth/permissions";
 import { errorMessage } from "@/lib/errors";
 import { DOC_SOURCE_ICONS, DOC_TYPE_ICONS } from "@/lib/optionIcons";
+import { useListFilters } from "@/lib/useListFilters";
 
 const DOC_TYPE_VALUES: DocType[] = [
   "COMPETITION_REPORT",
@@ -38,27 +39,20 @@ const DOC_TYPE_VALUES: DocType[] = [
 const SOURCE_VALUES: DocumentSource[] = ["INTERNAL", "EXTERNAL"];
 const VIEW_MODE_STORAGE_KEY = "documents-view-mode";
 
+const FILTERS = { doc_type: DOC_TYPE_VALUES, source: SOURCE_VALUES, ordering: null };
+
 export default function DocumentsPage() {
   const t = useTranslations("engineering.document");
   const docTypeT = useTranslations("engineering.documentType");
   const sourceT = useTranslations("engineering.documentSource");
-  const commonT = useTranslations("common");
 
   const filtersEnabled = useEngineeringListFiltersEnabled();
-  const [docTypeFilter, setDocTypeFilter] = useState<DocType | null>(null);
-  const [sourceFilter, setSourceFilter] = useState<DocumentSource | null>(null);
-  const [searchInput, setSearchInput] = useState("");
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
-  const [ordering, setOrdering] = useState<DocumentOrdering | undefined>(undefined);
+  const { values, query, page, searchInput, setSearchInput, setValue, setPage, isFiltered, clearFilters } =
+    useListFilters(FILTERS);
+  const docTypeFilter = values.doc_type as DocType | null;
+  const sourceFilter = values.source as DocumentSource | null;
+  const ordering = (values.ordering ?? undefined) as DocumentOrdering | undefined;
   const [viewMode, updateViewMode] = useViewMode(VIEW_MODE_STORAGE_KEY);
-  useEffect(() => {
-    const handle = setTimeout(() => {
-      setQuery(searchInput.trim());
-      setPage(1);
-    }, 300);
-    return () => clearTimeout(handle);
-  }, [searchInput]);
 
   // Keyed by the filter+page combination it was fetched for - see
   // failures/page.tsx's matching comment for why this avoids a plain
@@ -96,90 +90,56 @@ export default function DocumentsPage() {
     };
   }, [docTypeFilter, sourceFilter, query, page, filterKey, ordering]);
 
-  function updateDocTypeFilter(value: DocType | null) {
-    setDocTypeFilter(value);
-    setPage(1);
-  }
-
-  function updateSourceFilter(value: DocumentSource | null) {
-    setSourceFilter(value);
-    setPage(1);
-  }
-
-  function updateOrdering(value: DocumentOrdering) {
-    setOrdering(value);
-    setPage(1);
-  }
-
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-display text-on-surface">{t("listTitle")}</h1>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mt-2">{t("listDescription")}</p>
-        </div>
-        <div className="flex flex-wrap items-end gap-3 w-full sm:w-auto">
-          {filtersEnabled && (
-            <div className="w-full sm:w-56">
-              <input
-                className={INPUT_CLASS}
-                placeholder={commonT("searchThisList")}
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-              />
-            </div>
-          )}
-          <div className="flex-1 min-w-36 sm:flex-none sm:w-48">
-            <Combobox
-              placeholder={docTypeT("all")}
-              options={[
-                { value: "", label: docTypeT("all") },
-                ...DOC_TYPE_VALUES.map((value) => ({ value, label: docTypeT(value), ...DOC_TYPE_ICONS[value] })),
-              ]}
-              value={docTypeFilter ?? ""}
-              onChange={(value) => updateDocTypeFilter((value || null) as DocType | null)}
-            />
-          </div>
-          <div className="flex-1 min-w-36 sm:flex-none sm:w-40">
-            <Combobox
-              placeholder={sourceT("all")}
-              options={[
-                { value: "", label: sourceT("all") },
-                ...SOURCE_VALUES.map((value) => ({ value, label: sourceT(value), ...DOC_SOURCE_ICONS[value] })),
-              ]}
-              value={sourceFilter ?? ""}
-              onChange={(value) => updateSourceFilter((value || null) as DocumentSource | null)}
-            />
-          </div>
+      <PageHeader
+        title={t("listTitle")}
+        description={t("listDescription")}
+        actions={
+          <Can permission="document.create">
+            <Link href="/documents/new">
+              <Button>
+                <Icon name="add" size={18} />
+                {t("newButton")}
+              </Button>
+            </Link>
+          </Can>
+        }
+      />
+
+      <FilterBar onClear={isFiltered ? clearFilters : undefined}>
+        {filtersEnabled && <FilterSearch value={searchInput} onChange={setSearchInput} />}
+        <FilterField>
+          <Combobox
+            placeholder={docTypeT("all")}
+            options={[
+              { value: "", label: docTypeT("all") },
+              ...DOC_TYPE_VALUES.map((value) => ({ value, label: docTypeT(value), ...DOC_TYPE_ICONS[value] })),
+            ]}
+            value={docTypeFilter ?? ""}
+            onChange={(value) => setValue("doc_type", value || null)}
+          />
+        </FilterField>
+        <FilterField className="sm:w-40">
+          <Combobox
+            placeholder={sourceT("all")}
+            options={[
+              { value: "", label: sourceT("all") },
+              ...SOURCE_VALUES.map((value) => ({ value, label: sourceT(value), ...DOC_SOURCE_ICONS[value] })),
+            ]}
+            value={sourceFilter ?? ""}
+            onChange={(value) => setValue("source", value || null)}
+          />
+        </FilterField>
+        <div className="sm:ms-auto">
           <ViewModeToggle
             value={viewMode}
             onChange={updateViewMode}
             gridLabel={t("gridViewLabel")}
             tableLabel={t("tableViewLabel")}
           />
-          <Can permission="document.create">
-            <Link href="/documents/new" className="w-full sm:w-auto">
-              <Button className="w-full sm:w-auto">
-                <Icon name="add" size={18} />
-                {t("newButton")}
-              </Button>
-            </Link>
-          </Can>
         </div>
-      </div>
-
-      {filtersEnabled && query && (
-        <div className="flex items-center gap-2">
-          <ActiveFilterChip
-            label={query}
-            onClear={() => {
-              setSearchInput("");
-              setQuery("");
-              setPage(1);
-            }}
-          />
-        </div>
-      )}
+      </FilterBar>
 
       {error ? (
         <p className="font-body-md text-body-md text-error" role="alert">
@@ -191,6 +151,8 @@ export default function DocumentsPage() {
         ) : (
           <TableSkeleton rows={6} columns={DOCUMENTS_TABLE_COLUMNS} />
         )
+      ) : documents.length === 0 && isFiltered ? (
+        <NoMatches onClear={clearFilters} />
       ) : documents.length === 0 ? (
         <EmptyState
           icon="folder"
@@ -210,7 +172,11 @@ export default function DocumentsPage() {
         // Keyed by viewMode so toggling replays the fade-in, same as the Components page.
         <div key={viewMode} className="animate-fade-in-up">
           {viewMode === "table" ? (
-            <DocumentsTable documents={documents} ordering={ordering} onOrderingChange={updateOrdering} />
+            <DocumentsTable
+              documents={documents}
+              ordering={ordering}
+              onOrderingChange={(value) => setValue("ordering", value)}
+            />
           ) : (
             <div className={DOCUMENT_CARD_GRID}>
               {documents.map((document) => (

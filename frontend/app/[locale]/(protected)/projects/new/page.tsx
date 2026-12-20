@@ -18,7 +18,7 @@ export default function NewProjectPage() {
   const [confirmLeaveOpen, setConfirmLeaveOpen] = useState(false);
 
   return (
-    <div className="max-w-[800px] mx-auto space-y-4">
+    <div className="max-w-[800px] nav-min:max-w-[1100px] mx-auto space-y-4">
       <Link
         href="/projects"
         onClick={(e) => {
@@ -26,7 +26,7 @@ export default function NewProjectPage() {
           e.preventDefault();
           setConfirmLeaveOpen(true);
         }}
-        className="inline-flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-on-surface transition-colors"
+        className="inline-flex items-center gap-1 font-label-caps text-label-caps text-on-surface-variant hover:text-on-surface transition-colors"
       >
         <Icon name="arrow_back" size={16} />
         {t("backToList")}

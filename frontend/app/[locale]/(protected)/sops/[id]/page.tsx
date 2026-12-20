@@ -11,35 +11,36 @@ import { ContributorsRow } from "@/components/knowledge/Contributors";
 import { RelatedContent } from "@/components/knowledge/RelatedContent";
 import { SeriesStepper } from "@/components/knowledge/SeriesStepper";
 import { TableOfContents } from "@/components/knowledge/TableOfContents";
-import { BookmarkButton } from "@/components/ui/BookmarkButton";
+import { BackLink } from "@/components/ui/BackLink";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { DetailActions } from "@/components/ui/DetailActions";
 import { DetailMessage } from "@/components/ui/DetailMessage";
 import { Icon } from "@/components/ui/Icon";
-import { IconButton } from "@/components/ui/IconButton";
 import { Markdown } from "@/components/ui/Markdown";
-import { ShareButton } from "@/components/ui/ShareButton";
 import { DetailPageSkeleton } from "@/components/ui/Skeleton";
 import { TagChip } from "@/components/ui/TagChip";
 import { UpdatedBadge } from "@/components/ui/UpdatedBadge";
-import { Link, useRouter } from "@/i18n/navigation";
 import { deleteSop, getSop } from "@/lib/api/engineering";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useHasPermission } from "@/lib/auth/permissions";
 import { errorMessage } from "@/lib/errors";
 import { extractHeadings } from "@/lib/toc";
+import { useMoveToTrash } from "@/lib/useMoveToTrash";
 import { RELATED_COLLAPSED_KEY, TOC_COLLAPSED_KEY, usePersistentFlag } from "@/lib/usePersistentFlag";
+import { useRecordRecent } from "@/lib/useRecentItems";
 import { useResource } from "@/lib/useResource";
 import { useMeasuredSlide } from "@/lib/useSlideTransition";
 
 export default function SopDetailPage() {
   const { id } = useParams<{ id: string }>();
   const t = useTranslations("engineering.sop");
-  const router = useRouter();
   const canUpdate = useHasPermission("sop.update");
   const canDelete = useHasPermission("sop.delete");
   const { user } = useAuth();
 
   const { data: sop, notFound } = useResource(id, getSop);
+  useRecordRecent("sop", id, sop?.title);
+  const moveToTrash = useMoveToTrash();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const canEdit =
     canUpdate ||
@@ -75,8 +76,11 @@ export default function SopDetailPage() {
   async function handleDelete() {
     setActionError(null);
     try {
-      await deleteSop(sop!.id);
-      router.push("/sops");
+      await moveToTrash({
+        item: { type: "sop", id: sop!.id, title: sop!.title },
+        remove: () => deleteSop(sop!.id),
+        returnTo: "/sops",
+      });
     } catch (err) {
       setActionError(errorMessage(err));
     }
@@ -86,57 +90,48 @@ export default function SopDetailPage() {
     <div className="flex flex-col lg:flex-row gap-8 items-start">
       <TableOfContents headings={headings} collapsed={tocCollapsed} onCollapsedChange={changeTocCollapsed} />
 
-      <div ref={bodyColumn} className={`flex-1 w-full min-w-0 space-y-6 ${isWide ? "" : "max-w-[800px]"}`}>
-        <Link
-          href="/sops"
-          className="inline-flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <Icon name="arrow_back" size={16} />
-          {t("backToList")}
-        </Link>
+      <div
+        ref={bodyColumn}
+        className={`flex-1 w-full min-w-0 space-y-6 ${isWide ? "" : "max-w-[800px] nav-min:max-w-none"}`}
+      >
+        <BackLink href="/sops">{t("backToList")}</BackLink>
 
-        <div className="border-t-4 border-primary rounded-t-xl bg-surface pt-6 space-y-3">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="bg-primary-container text-on-primary-container font-label-caps text-label-caps px-2.5 py-1 rounded-full uppercase">
+              <span className="bg-surface-variant text-on-surface-variant font-label-caps text-label-caps px-2.5 py-1 rounded-full">
                 {t("badgeLabel")}
               </span>
               {sop.mandatory && (
-                <span className="bg-surface-container-high text-on-surface-variant font-label-caps text-label-caps px-2.5 py-1 rounded-full uppercase">
+                <span className="bg-warning-container text-on-warning-container font-label-caps text-label-caps px-2.5 py-1 rounded-full">
                   {t("mandatoryLabel")}
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2">
-              <ShareButton
-                title={sop.title}
-                publicLink={{
+            <DetailActions
+              key={sop.id}
+              bookmark={{ type: "sop", objectId: sop.id, bookmarkId: sop.bookmark_id }}
+              share={{
+                title: sop.title,
+                publicLink: {
                   type: "sop",
                   objectId: sop.id,
                   isPublished: true,
                   isRestricted: sop.visibility === "RESTRICTED",
-                }}
-              />
-              <BookmarkButton key={sop.id} type="sop" objectId={sop.id} bookmarkId={sop.bookmark_id} />
-              {canEdit && (
-                <Link href={`/sops/${sop.id}/edit`}>
-                  <IconButton icon="edit" variant="secondary" aria-label={t("editButton")} />
-                </Link>
-              )}
-              {canDelete && (
-                <IconButton
-                  icon="delete"
-                  variant="danger"
-                  aria-label={t("deleteButton")}
-                  onClick={() => setDeleteOpen(true)}
-                />
-              )}
-            </div>
+                },
+              }}
+              edit={canEdit ? { label: t("editButton"), href: `/sops/${sop.id}/edit` } : undefined}
+              menuItems={[
+                ...(canDelete
+                  ? [{ label: t("deleteButton"), icon: "delete", danger: true, onSelect: () => setDeleteOpen(true) }]
+                  : []),
+              ]}
+            />
           </div>
           <div className="flex items-center gap-3">
             <h1 className="font-display text-display text-on-surface">{sop.title}</h1>
             {sop.visibility === "RESTRICTED" && (
-              <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-caps text-label-caps uppercase">
+              <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-caps text-label-caps">
                 <Icon name="lock" size={12} />
                 {t("visibilityRESTRICTED")}
               </span>

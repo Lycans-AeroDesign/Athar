@@ -18,6 +18,7 @@ import {
 } from "@/lib/api/policies";
 import { formatDateTime } from "@/lib/datetime";
 import { errorMessage } from "@/lib/errors";
+import { toast } from "@/lib/toast";
 
 import { PoliciesSettingsSkeleton } from "./SettingsSkeletons";
 
@@ -62,6 +63,7 @@ export function PoliciesSettingsForm() {
 
 function PolicyCard({ row, onChanged }: { row: PolicyOverview; onChanged: () => void }) {
   const t = useTranslations("settings.policies");
+  const commonT = useTranslations("common");
   const kind: PolicyKind = row.kind;
   const savedTitle = row.draft?.title ?? row.current?.title ?? "";
   const savedContent = row.draft?.content ?? row.current?.content ?? "";
@@ -83,6 +85,7 @@ function PolicyCard({ row, onChanged }: { row: PolicyOverview; onChanged: () => 
       const draft = await savePolicyDraft(kind, { title, content });
       setBaseline({ title: draft.title, content: draft.content });
       setHasUnpublished(!row.current || draft.title !== row.current.title || draft.content !== row.current.content);
+      toast({ message: commonT("saved") });
     } catch (err) {
       setError(errorMessage(err));
     } finally {
@@ -117,7 +120,7 @@ function PolicyCard({ row, onChanged }: { row: PolicyOverview; onChanged: () => 
           </p>
         </div>
         {hasUnpublished && (
-          <span className="font-label-caps text-label-caps uppercase rounded-full px-2 py-0.5 bg-callout-warning/15 text-callout-warning ring-1 ring-inset ring-callout-warning/40">
+          <span className="font-label-caps text-label-caps rounded-full px-2 py-0.5 bg-warning-container text-on-warning-container">
             {t("unpublishedChanges")}
           </span>
         )}

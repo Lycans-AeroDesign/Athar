@@ -18,6 +18,12 @@ export function formatPersonName(person: NamedPerson | null | undefined): string
   return [person.first_name, person.last_name].filter(Boolean).join(" ") || person.email || null;
 }
 
+/** A person's profile page: /users/<username>, or their id for accounts that never set a username.
+ * The page accepts either, so links with an id keep working. */
+export function userHref(person: { id: string; username?: string | null }): string {
+  return `/users/${person.username || person.id}`;
+}
+
 /** 1-2 letter initials for an Avatar - "AR" for Ahmad R., falling back to
  * the first letter of the email, then "?" when there's no person at all
  * (e.g. a revision with edited_by=null after the editor's account was deleted). */

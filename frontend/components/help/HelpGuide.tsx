@@ -48,7 +48,7 @@ export async function HelpGuide() {
               </p>
               {include.length > 0 && (
                 <div>
-                  <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase mb-1.5">
+                  <h3 className="font-label-caps text-label-caps text-on-surface-variant mb-1.5">
                     {t("includeTitle")}
                   </h3>
                   <ul className="space-y-1.5">
@@ -76,7 +76,7 @@ export async function HelpGuide() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-3">
           {TIPS.map(({ key, icon }) => (
             <div key={key} className="bg-surface rounded-xl border border-outline-variant p-4">
-              <h3 className="flex items-center gap-2 font-label-caps text-label-caps text-on-surface uppercase">
+              <h3 className="flex items-center gap-2 font-label-caps text-label-caps text-on-surface">
                 <Icon name={icon} size={16} className="text-primary shrink-0" />
                 {t(`tips.${key}Title`)}
               </h3>

@@ -13,9 +13,9 @@ const VARIANT_CLASSES: Record<Variant, string> = {
 };
 
 const SIZE_CLASSES: Record<Size, string> = {
-  sm: "py-1.5 px-3 text-xs",
-  md: "py-2 px-4 text-label-caps",
-  lg: "py-2.5 px-5 text-sm",
+  sm: "py-1.5 px-3 text-xs font-semibold",
+  md: "py-2 px-4 text-[13px] leading-4 font-semibold",
+  lg: "py-2.5 px-5 text-sm font-semibold",
 };
 
 interface ButtonProps extends ButtonHTMLAttributes<HTMLButtonElement> {
@@ -55,7 +55,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         ref={ref}
         disabled={disabled || loading}
         aria-busy={loading || undefined}
-        className={`inline-flex items-center justify-center gap-1 rounded-lg font-label-caps uppercase transition-colors duration-150 focus:outline-none ${
+        className={`inline-flex items-center justify-center gap-1 rounded-lg font-label-caps transition-colors duration-150 focus:outline-none ${
           focusRing ? "focus:ring-2 focus:ring-offset-2" : "focus-visible:ring-2 focus-visible:ring-offset-2"
         } disabled:opacity-60 disabled:cursor-not-allowed ${VARIANT_CLASSES[variant]} ${SIZE_CLASSES[size]} ${className ?? ""}`}
         {...props}

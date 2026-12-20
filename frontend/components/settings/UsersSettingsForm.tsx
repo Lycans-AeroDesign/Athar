@@ -161,7 +161,7 @@ export function UsersSettingsForm() {
   }
 
   return (
-    <div className="space-y-6 max-w-3xl">
+    <div className="space-y-6 max-w-3xl nav-min:max-w-[1100px]">
       <div className="bg-surface rounded-xl border border-outline-variant p-6 space-y-4">
         <div>
           <h2 className="font-headline-md text-headline-md text-on-surface">{t("title")}</h2>
@@ -203,9 +203,9 @@ export function UsersSettingsForm() {
                     <div className="flex items-center gap-2">
                       <span className="font-body-md text-body-md text-on-surface truncate">{user.email}</span>
                       <span
-                        className={`font-label-caps text-label-caps uppercase rounded-full px-2 py-0.5 ${
+                        className={`font-label-caps text-label-caps rounded-full px-2 py-0.5 ${
                           user.is_active
-                            ? "bg-secondary-container text-on-secondary-container"
+                            ? "bg-success-container text-on-success-container"
                             : "bg-error-container text-on-error-container"
                         }`}
                       >
@@ -219,7 +219,7 @@ export function UsersSettingsForm() {
                     )}
                   </div>
                   {isSelf ? (
-                    <span className="font-label-caps text-label-caps uppercase text-on-surface-variant shrink-0">
+                    <span className="font-label-caps text-label-caps text-on-surface-variant shrink-0">
                       {t("selfHint")}
                     </span>
                   ) : (

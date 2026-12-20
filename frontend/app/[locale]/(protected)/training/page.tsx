@@ -8,14 +8,18 @@ import { CourseCard, CourseCardGridSkeleton } from "@/components/training/Course
 import { Button } from "@/components/ui/Button";
 import { Combobox } from "@/components/ui/Combobox";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FilterBar, FilterField, FilterSearch, NoMatches } from "@/components/ui/FilterBar";
 import { Icon } from "@/components/ui/Icon";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Link } from "@/i18n/navigation";
 import { getCourseProgress, listCourseCategories, listCourses, listMyCourses, searchCourses } from "@/lib/api/training";
 import type { CourseCategory, CourseDifficulty, CourseEnrollment, CourseSummary } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
 import { DIFFICULTY_ICONS } from "@/lib/optionIcons";
+import { useListFilters } from "@/lib/useListFilters";
 
 const DIFFICULTIES: CourseDifficulty[] = ["BEGINNER", "INTERMEDIATE", "ADVANCED"];
+const FILTERS = { category: null, difficulty: DIFFICULTIES };
 
 export default function TrainingDiscoveryPage() {
   const t = useTranslations("training.discovery");
@@ -24,9 +28,9 @@ export default function TrainingDiscoveryPage() {
   const [courses, setCourses] = useState<CourseSummary[] | null>(null);
   const [categories, setCategories] = useState<CourseCategory[]>([]);
   const [myEnrollments, setMyEnrollments] = useState<CourseEnrollment[]>([]);
-  const [query, setQuery] = useState("");
-  const [categoryId, setCategoryId] = useState<string | null>(null);
-  const [difficulty, setDifficulty] = useState<CourseDifficulty | null>(null);
+  const { values, query, searchInput, setSearchInput, setValue, isFiltered, clearFilters } = useListFilters(FILTERS);
+  const categoryId = values.category;
+  const difficulty = values.difficulty as CourseDifficulty | null;
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -36,59 +40,56 @@ export default function TrainingDiscoveryPage() {
   }, []);
 
   useEffect(() => {
-    const onError = (err: unknown) => setError(errorMessage(err));
-    const trimmed = query.trim();
-    const handle = setTimeout(() => {
-      if (trimmed) {
-        searchCourses(trimmed, categoryId ?? undefined, difficulty ?? undefined).then(
-          (data) => setCourses(data.results),
-          onError,
-        );
-      } else {
-        listCourses({ category: categoryId ?? undefined, difficulty: difficulty ?? undefined }).then(
-          setCourses,
-          onError,
-        );
-      }
-    }, 300);
-    return () => clearTimeout(handle);
+    // Drops a slower response for filters that have since changed.
+    let active = true;
+    const request = query
+      ? searchCourses(query, categoryId ?? undefined, difficulty ?? undefined).then((data) => data.results)
+      : listCourses({ category: categoryId ?? undefined, difficulty: difficulty ?? undefined });
+    request.then(
+      (data) => {
+        if (active) setCourses(data);
+      },
+      (err) => {
+        if (active) setError(errorMessage(err));
+      },
+    );
+    return () => {
+      active = false;
+    };
   }, [query, categoryId, difficulty]);
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-outline-variant pb-8">
-        <div>
-          <h1 className="font-display text-display text-on-surface">{t("title")}</h1>
-          <p className="font-body-md text-body-md text-on-surface-variant">{t("subtitle")}</p>
-        </div>
-        {/* Phones: the three actions wrap, each growing to share the row (the
-            primary "new course" one gets a full row of its own) instead of
-            running off-screen in a single unwrapped line. */}
-        <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-          <Link href="/training/my-learning" className="flex-1 sm:flex-none">
-            <Button variant="secondary" className="w-full">
-              <Icon name="school" size={18} />
-              {t("myLearningLink")}
-            </Button>
-          </Link>
-          <Can permission="training.manage">
-            <Link href="/training/manage" className="flex-1 sm:flex-none">
-              <Button variant="secondary" className="w-full">
-                <Icon name="admin_panel_settings" size={18} />
-                {t("manageLink")}
+      <PageHeader
+        title={t("title")}
+        description={t("subtitle")}
+        actions={
+          <>
+            <Link href="/training/my-learning">
+              <Button variant="secondary">
+                <Icon name="school" size={18} />
+                {t("myLearningLink")}
               </Button>
             </Link>
-          </Can>
-          <Can permission="training.create">
-            <Link href="/training/manage/courses/new" className="w-full sm:w-auto">
-              <Button className="w-full">
-                <Icon name="add" size={18} />
-                {t("newCourseButton")}
-              </Button>
-            </Link>
-          </Can>
-        </div>
-      </div>
+            <Can permission="training.manage">
+              <Link href="/training/manage">
+                <Button variant="secondary">
+                  <Icon name="admin_panel_settings" size={18} />
+                  {t("manageLink")}
+                </Button>
+              </Link>
+            </Can>
+            <Can permission="training.create">
+              <Link href="/training/manage/courses/new">
+                <Button>
+                  <Icon name="add" size={18} />
+                  {t("newCourseButton")}
+                </Button>
+              </Link>
+            </Can>
+          </>
+        }
+      />
 
       {error && (
         <p className="font-body-md text-body-md text-error" role="alert">
@@ -108,42 +109,37 @@ export default function TrainingDiscoveryPage() {
       )}
 
       <div className="space-y-4">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <h2 className="font-headline-md text-headline-md text-on-surface">{t("allCoursesTitle")}</h2>
-          <div className="flex flex-wrap items-center gap-3 w-full sm:w-auto">
-            <div className="w-full sm:w-56">
-              <input
-                className="block w-full px-4 py-2 font-body-md text-body-md text-on-surface bg-surface border border-outline-variant rounded-lg focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-colors"
-                placeholder={t("searchPlaceholder")}
-                value={query}
-                onChange={(e) => setQuery(e.target.value)}
-              />
-            </div>
-            <div className="flex-1 min-w-36 sm:flex-none sm:w-48">
-              <Combobox
-                placeholder={t("categoryAll")}
-                options={categories.map((category) => ({ value: category.id, label: category.name }))}
-                value={categoryId}
-                onChange={setCategoryId}
-              />
-            </div>
-            <div className="flex-1 min-w-36 sm:flex-none sm:w-44">
-              <Combobox
-                placeholder={t("difficultyAll")}
-                options={DIFFICULTIES.map((value) => ({
-                  value,
-                  label: difficultyT(value),
-                  ...DIFFICULTY_ICONS[value],
-                }))}
-                value={difficulty}
-                onChange={(value) => setDifficulty(value as CourseDifficulty)}
-              />
-            </div>
-          </div>
-        </div>
+        <h2 className="font-headline-md text-headline-md text-on-surface">{t("allCoursesTitle")}</h2>
+        <FilterBar onClear={isFiltered ? clearFilters : undefined}>
+          <FilterSearch value={searchInput} onChange={setSearchInput} placeholder={t("searchPlaceholder")} />
+          <FilterField>
+            <Combobox
+              placeholder={t("categoryAll")}
+              options={[
+                { value: "", label: t("categoryAll") },
+                ...categories.map((category) => ({ value: category.id, label: category.name })),
+              ]}
+              value={categoryId ?? ""}
+              onChange={(value) => setValue("category", value || null)}
+            />
+          </FilterField>
+          <FilterField>
+            <Combobox
+              placeholder={t("difficultyAll")}
+              options={[
+                { value: "", label: t("difficultyAll") },
+                ...DIFFICULTIES.map((value) => ({ value, label: difficultyT(value), ...DIFFICULTY_ICONS[value] })),
+              ]}
+              value={difficulty ?? ""}
+              onChange={(value) => setValue("difficulty", value || null)}
+            />
+          </FilterField>
+        </FilterBar>
 
         {courses === null ? (
           <CourseCardGridSkeleton count={6} />
+        ) : courses.length === 0 && isFiltered ? (
+          <NoMatches onClear={clearFilters} />
         ) : courses.length === 0 ? (
           <EmptyState
             icon="school"

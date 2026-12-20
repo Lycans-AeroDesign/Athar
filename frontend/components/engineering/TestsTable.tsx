@@ -64,7 +64,7 @@ export function TestsTable({ tests, ordering, onOrderingChange }: TestsTableProp
       labelKey: "colStatus",
       render: (test) => (
         <span
-          className={`inline-flex items-center px-2 py-1 rounded-full font-label-caps text-label-caps uppercase ${TEST_STATUS_CLASSES[test.status]}`}
+          className={`inline-flex items-center px-2 py-1 rounded-full font-label-caps text-label-caps ${TEST_STATUS_CLASSES[test.status]}`}
         >
           {statusT(test.status)}
         </span>
@@ -76,7 +76,7 @@ export function TestsTable({ tests, ordering, onOrderingChange }: TestsTableProp
       render: (test) =>
         test.pass_fail ? (
           <span
-            className={`inline-flex items-center px-2 py-1 rounded-full font-label-caps text-label-caps uppercase ${TEST_PASS_FAIL_CLASSES[test.pass_fail]}`}
+            className={`inline-flex items-center px-2 py-1 rounded-full font-label-caps text-label-caps ${TEST_PASS_FAIL_CLASSES[test.pass_fail]}`}
           >
             {passFailT(test.pass_fail)}
           </span>

@@ -74,7 +74,7 @@ function TagItems() {
       <div>
         {tag ? (
           <>
-            <p className="font-label-caps text-label-caps text-on-surface-variant uppercase">{t("eyebrow")}</p>
+            <p className="font-label-caps text-label-caps text-on-surface-variant">{t("eyebrow")}</p>
             <h1 className="font-display text-display text-on-surface">#{tag.name}</h1>
           </>
         ) : (

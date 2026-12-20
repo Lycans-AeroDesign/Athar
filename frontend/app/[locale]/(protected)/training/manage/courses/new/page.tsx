@@ -92,10 +92,10 @@ export default function NewCoursePage() {
   }
 
   return (
-    <div className="max-w-[700px] mx-auto space-y-6">
+    <div className="max-w-[700px] nav-min:max-w-[1100px] mx-auto space-y-6">
       <Link
         href="/training/manage"
-        className="inline-flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-on-surface transition-colors"
+        className="inline-flex items-center gap-1 font-label-caps text-label-caps text-on-surface-variant hover:text-on-surface transition-colors"
       >
         <Icon name="arrow_back" size={16} />
         {t("backToManage")}
@@ -103,7 +103,7 @@ export default function NewCoursePage() {
 
       <h1 className="font-display text-display text-on-surface">{t("createCourseButton")}</h1>
 
-      <div className="space-y-4 bg-surface-container-low border border-outline-variant rounded-xl p-4 sm:p-6">
+      <div className="space-y-4 bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-6">
         <TitleInput value={title} onChange={setTitle} placeholder={t("titlePlaceholder")} autoFocus />
         <input
           className="w-full bg-transparent border-none font-body-md text-body-md text-on-surface-variant placeholder:text-on-surface-variant/50 focus:ring-0 p-0 outline-none"

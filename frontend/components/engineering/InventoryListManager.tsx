@@ -203,16 +203,14 @@ export function InventoryListManager({ kind }: { kind: "categories" | "locations
       >
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
-              {t("nameLabel")}
-            </label>
+            <label className="block font-label-caps text-label-caps text-on-surface-variant">{t("nameLabel")}</label>
             <input className={INPUT_CLASS} value={name} onChange={(e) => setName(e.target.value)} />
             {kind === "locations" && editTarget !== "new" && (
               <p className="font-body-md text-body-md text-on-surface-variant">{t("mergeHint")}</p>
             )}
           </div>
           <div className="space-y-2">
-            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+            <label className="block font-label-caps text-label-caps text-on-surface-variant">
               {t("descriptionLabel")}
             </label>
             <input className={INPUT_CLASS} value={description} onChange={(e) => setDescription(e.target.value)} />

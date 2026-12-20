@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { LoadError } from "@/components/ui/LoadError";
 import { Markdown } from "@/components/ui/Markdown";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { SkeletonRegion, SkeletonText } from "@/components/ui/Skeleton";
 import { getCurrentPolicies, type CurrentPolicy } from "@/lib/api/policies";
 import { formatDateTime } from "@/lib/datetime";
@@ -23,8 +24,8 @@ export default function PoliciesPage() {
   }, [attempt]);
 
   return (
-    <section className="max-w-3xl space-y-8">
-      <h1 className="font-display text-display text-on-surface">{t("pageTitle")}</h1>
+    <section className="max-w-3xl nav-min:max-w-[1100px] space-y-8">
+      <PageHeader title={t("pageTitle")} />
       {loadError ? (
         <LoadError
           message={loadError}
@@ -52,7 +53,7 @@ export default function PoliciesPage() {
           <article key={policy.id} className="bg-surface rounded-xl border border-outline-variant p-6 space-y-4">
             <div>
               <h2 className="font-headline-md text-headline-md text-on-surface">{policy.title}</h2>
-              <p className="font-label-caps text-label-caps uppercase text-on-surface-variant">
+              <p className="font-label-caps text-label-caps text-on-surface-variant">
                 {t("versionLine", { version: policy.version, date: formatDateTime(policy.published_at) })}
               </p>
             </div>

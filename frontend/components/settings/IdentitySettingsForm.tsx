@@ -13,6 +13,7 @@ import { updateBrandingSettings, updateGeneralSettings } from "@/lib/api/organiz
 import type { OrganizationSettings, StoredFileRef } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
 import { hasLowContrast } from "@/lib/theme/brandColors";
+import { toast } from "@/lib/toast";
 
 // The live per-org upload limit follows settings.effective_max_upload_size_mb;
 // the platform default it falls back to comes from the settings payload too,
@@ -153,6 +154,7 @@ export function IdentitySettingsForm({
         setPendingLogo(undefined);
         setPendingFavicon(undefined);
       }
+      toast({ message: commonT("saved") });
     } finally {
       setIsSaving(false);
     }
@@ -185,7 +187,7 @@ export function IdentitySettingsForm({
     >
       <div className="space-y-6">
         <div className="bg-surface rounded-xl border border-outline-variant p-6 space-y-2">
-          <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+          <label className="block font-label-caps text-label-caps text-on-surface-variant">
             {generalT("nameLabel")}
           </label>
           <ChangedIndicator changed={nameChanged}>
@@ -200,7 +202,7 @@ export function IdentitySettingsForm({
 
         {canEditName && (
           <div className="bg-surface rounded-xl border border-outline-variant p-6 space-y-2">
-            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+            <label className="block font-label-caps text-label-caps text-on-surface-variant">
               {generalT("uploadLimitLabel")}
             </label>
             <ChangedIndicator changed={uploadLimitChanged}>
@@ -288,9 +290,7 @@ export function IdentitySettingsForm({
           </div>
 
           <div className="space-y-3">
-            <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">
-              {t("lightThemeLabel")}
-            </h3>
+            <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("lightThemeLabel")}</h3>
             <div className="grid grid-cols-1 @md:grid-cols-2 gap-4">
               <ColorInputField
                 label={t("primaryAccent")}
@@ -310,7 +310,7 @@ export function IdentitySettingsForm({
           </div>
 
           <div className="space-y-3">
-            <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">{t("darkThemeLabel")}</h3>
+            <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("darkThemeLabel")}</h3>
             <div className="grid grid-cols-1 @md:grid-cols-2 gap-4">
               <ColorInputField
                 label={t("primaryAccent")}
@@ -360,7 +360,7 @@ function ColorInputField({ label, value, onChange, canEdit, changed }: ColorInpu
 
   return (
     <div className="space-y-2 min-w-0">
-      <label htmlFor={inputId} className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+      <label htmlFor={inputId} className="block font-label-caps text-label-caps text-on-surface-variant">
         {label}
       </label>
       {/* Swatch and hex box share one fixed height (h-10) so they line up; min-w-0 lets the hex

@@ -61,9 +61,9 @@ export function CollectionShelf({ scope }: { scope: "SOP" | "ARTICLE" }) {
             <li key={collection.id} className="shrink-0 w-64">
               <Link
                 href={`/collections/${collection.id}`}
-                className="flex flex-col h-full gap-1 bg-surface-container-low border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
+                className="flex flex-col h-full gap-1 bg-surface-container-lowest border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
               >
-                <span className="flex items-center gap-1.5 font-label-caps text-label-caps uppercase text-primary">
+                <span className="flex items-center gap-1.5 font-label-caps text-label-caps text-primary">
                   <Icon name={collection.mode === "SERIES" ? "format_list_numbered" : "folder_open"} size={14} />
                   {collection.mode === "SERIES" ? t("mode.SERIES") : t("mode.FOLDER")}
                 </span>

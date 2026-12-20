@@ -25,6 +25,7 @@ import type { KnowledgeAuthor, QuestionDetail, Visibility } from "@/lib/api/type
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useHasPermission } from "@/lib/auth/permissions";
 import { errorMessage } from "@/lib/errors";
+import { toast } from "@/lib/toast";
 import { useSaveOnce } from "@/lib/useSaveOnce";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 
@@ -41,6 +42,7 @@ interface QuestionEditorProps {
 // has no draft/publish workflow - one Save action either way.
 export function QuestionEditor({ question, onDirtyChange, initialProjectId = null }: QuestionEditorProps) {
   const t = useTranslations("knowledge.question");
+  const commonT = useTranslations("common");
   const router = useRouter();
   const { user } = useAuth();
   const canModerate = useHasPermission("question.moderate");
@@ -114,6 +116,7 @@ export function QuestionEditor({ question, onDirtyChange, initialProjectId = nul
         markCreated(saved.id);
         await syncRestrictedAccess(saved.id);
         router.push(`/knowledge/questions/${saved.id}`);
+        toast({ message: commonT("saved") });
       });
     } catch (err) {
       setError(errorMessage(err));
@@ -121,7 +124,7 @@ export function QuestionEditor({ question, onDirtyChange, initialProjectId = nul
   }
 
   return (
-    <div className="space-y-4 max-w-[800px] mx-auto">
+    <div className="space-y-4 max-w-[800px] nav-min:max-w-[1100px] mx-auto">
       <div className="space-y-4 border-b border-outline-variant pb-4">
         <ChangedIndicator changed={fieldChanged.title}>
           <TitleInput value={title} onChange={setTitle} placeholder={t("titlePlaceholder")} autoFocus={!question} />

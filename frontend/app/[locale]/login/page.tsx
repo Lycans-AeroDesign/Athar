@@ -93,7 +93,7 @@ function LoginForm() {
       }
       credit={
         <a
-          className="font-label-caps text-label-caps text-on-surface-variant/80 uppercase transition-colors hover:text-primary"
+          className="font-label-caps text-label-caps text-on-surface-variant/80 transition-colors hover:text-primary"
           href="https://lycansteam.com"
           target="_blank"
           rel="noopener noreferrer"

@@ -71,7 +71,7 @@ export function SharedLinksSettings() {
   }
 
   return (
-    <div className="max-w-4xl bg-surface rounded-xl border border-outline-variant p-6 space-y-6">
+    <div className="max-w-4xl nav-min:max-w-[1100px] bg-surface rounded-xl border border-outline-variant p-6 space-y-6">
       <div>
         <h2 className="font-headline-md text-headline-md text-on-surface">{t("settingsTitle")}</h2>
         <p className="font-body-md text-body-md text-on-surface-variant mt-1">{t("settingsDescription")}</p>

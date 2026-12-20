@@ -36,7 +36,7 @@ export function InventorySummaryPanel({ summary, activeStatus, onStatusSelect }:
         </div>
         <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
           {Array.from({ length: 5 }).map((_, idx) => (
-            <div key={idx} className="rounded-xl border border-outline-variant bg-surface-container-low p-3">
+            <div key={idx} className="rounded-xl border border-outline-variant bg-surface-container-lowest p-3">
               <div className="flex items-center justify-between gap-2">
                 <SkeletonText width="w-20" />
                 <Skeleton className="h-4 w-4 rounded" />
@@ -97,16 +97,16 @@ export function InventorySummaryPanel({ summary, activeStatus, onStatusSelect }:
           <table className="w-full text-start border-collapse">
             <thead>
               <tr className="border-b border-outline-variant">
-                <th className="px-3 py-2 text-start font-label-caps text-label-caps text-on-surface-variant uppercase">
+                <th className="px-3 py-2 text-start font-label-caps text-label-caps text-on-surface-variant">
                   {t("colCategory")}
                 </th>
-                <th className="px-3 py-2 text-end font-label-caps text-label-caps text-on-surface-variant uppercase">
+                <th className="px-3 py-2 text-end font-label-caps text-label-caps text-on-surface-variant">
                   {t("summaryTotalColumn")}
                 </th>
                 {STOCK_STATUS_VALUES.map((status) => (
                   <th
                     key={status}
-                    className="px-3 py-2 text-end font-label-caps text-label-caps text-on-surface-variant uppercase whitespace-nowrap"
+                    className="px-3 py-2 text-end font-label-caps text-label-caps text-on-surface-variant whitespace-nowrap"
                   >
                     {stockT(status)}
                   </th>

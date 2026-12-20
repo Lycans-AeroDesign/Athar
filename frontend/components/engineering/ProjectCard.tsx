@@ -25,12 +25,12 @@ export function ProjectCard({ project }: { project: ProjectCardData }) {
   return (
     <Link
       href={`/projects/${project.id}`}
-      className="group flex flex-col bg-surface-container-low border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
+      className="group flex flex-col bg-surface-container-lowest border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
     >
       <div className="flex items-center justify-between gap-2 mb-3">
         <div className="flex items-center gap-1.5">
           <span
-            className={`font-label-caps text-label-caps uppercase rounded-full px-2.5 py-1 ${PROJECT_STATUS_CLASSES[project.status]}`}
+            className={`font-label-caps text-label-caps rounded-full px-2.5 py-1 ${PROJECT_STATUS_CLASSES[project.status]}`}
           >
             {statusT(project.status)}
           </span>
@@ -129,7 +129,7 @@ export function ProjectCardGridSkeleton({ count = 6 }: { count?: number }) {
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className="flex flex-col bg-surface-container-low border border-outline-variant rounded-xl p-4"
+          className="flex flex-col bg-surface-container-lowest border border-outline-variant rounded-xl p-4"
         >
           <div className="flex items-center justify-between gap-2 mb-3">
             <SkeletonPill className="w-20" />

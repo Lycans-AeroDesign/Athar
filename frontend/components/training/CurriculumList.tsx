@@ -131,7 +131,7 @@ export function CurriculumList({
                           <div className="flex-1 min-w-0">
                             <span className="block text-xs leading-snug line-clamp-2">{lesson.title}</span>
                             <span
-                              className={`flex items-center gap-1 text-[10px] mt-0.5 uppercase tracking-wider ${
+                              className={`flex items-center gap-1 text-[10px] mt-0.5 tracking-wider ${
                                 isActive ? "text-on-primary/80" : "text-on-surface-variant/70"
                               }`}
                             >
@@ -164,7 +164,7 @@ export function CurriculumList({
         return (
           <div
             key={module.id}
-            className="rounded-xl border border-outline-variant bg-surface-container-low overflow-hidden transition-all shadow-xs"
+            className="rounded-xl border border-outline-variant bg-surface-container-lowest overflow-hidden transition-all shadow-xs"
           >
             <button
               type="button"
@@ -237,7 +237,7 @@ export function CurriculumList({
                               <span className="block font-body-md text-body-md text-on-surface group-hover:text-primary transition-colors truncate">
                                 {lesson.title}
                               </span>
-                              <div className="flex items-center gap-2 font-label-caps text-label-caps text-on-surface-variant uppercase mt-0.5">
+                              <div className="flex items-center gap-2 font-label-caps text-label-caps text-on-surface-variant mt-0.5">
                                 <span className="flex items-center gap-1">
                                   <Icon name={LESSON_TYPE_ICONS[lesson.lesson_type].icon} size={12} />
                                   {lessonTypeT(lesson.lesson_type)}

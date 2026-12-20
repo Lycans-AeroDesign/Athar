@@ -49,12 +49,12 @@ export const FloatingLabelInput = forwardRef<HTMLInputElement, FloatingLabelInpu
           placeholder=" "
           type={isPassword && showPassword ? "text" : type}
           aria-invalid={!!error}
-          className={`peer block w-full ${icon ? "ps-10" : "ps-4"} ${isPassword ? "pe-10" : "pe-4"} pt-7 pb-3 font-mono-sm text-mono-sm text-on-surface bg-surface-container border rounded-lg focus:ring-1 outline-none transition-colors ${error ? "border-error focus:border-error focus:ring-error" : "border-outline-variant focus:border-primary focus:ring-primary"} ${className ?? ""}`}
+          className={`peer block w-full ${icon ? "ps-10" : "ps-4"} ${isPassword ? "pe-10" : "pe-4"} pt-7 pb-3 font-mono-sm text-mono-sm text-on-surface bg-surface-container-lowest border rounded-lg focus:ring-1 outline-none transition-colors ${error ? "border-error focus:border-error focus:ring-error" : "border-outline-variant focus:border-primary focus:ring-primary"} ${className ?? ""}`}
           {...props}
         />
         <label
           htmlFor={id}
-          className={`absolute ${startInset} top-1/2 -translate-y-1/2 font-body-md text-body-md text-on-surface-variant pointer-events-none transition-all duration-150 peer-focus:top-2 peer-focus:translate-y-0 peer-focus:font-label-caps peer-focus:text-label-caps peer-focus:uppercase peer-focus:text-primary peer-not-placeholder-shown:top-2 peer-not-placeholder-shown:translate-y-0 peer-not-placeholder-shown:font-label-caps peer-not-placeholder-shown:text-label-caps peer-not-placeholder-shown:uppercase`}
+          className={`absolute ${startInset} top-1/2 -translate-y-1/2 font-body-md text-body-md text-on-surface-variant pointer-events-none transition-all duration-150 peer-focus:top-2 peer-focus:translate-y-0 peer-focus:font-label-caps peer-focus:text-label-caps peer-focus:text-primary peer-not-placeholder-shown:top-2 peer-not-placeholder-shown:translate-y-0 peer-not-placeholder-shown:font-label-caps peer-not-placeholder-shown:text-label-caps`}
         >
           {label}
         </label>

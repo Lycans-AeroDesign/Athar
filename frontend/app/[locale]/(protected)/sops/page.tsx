@@ -7,12 +7,12 @@ import { Can } from "@/components/auth/Can";
 import { SopListSkeleton } from "@/components/engineering/EngineeringSkeletons";
 import { CollectionShelf } from "@/components/knowledge/CollectionShelf";
 import { ItemContextLine } from "@/components/knowledge/ItemContextLine";
-import { ActiveFilterChip } from "@/components/ui/ActiveFilterChip";
 import { Button } from "@/components/ui/Button";
 import { Combobox } from "@/components/ui/Combobox";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FilterBar, FilterField, FilterSearch, NoMatches } from "@/components/ui/FilterBar";
 import { Icon } from "@/components/ui/Icon";
-import { INPUT_CLASS } from "@/components/ui/inputStyles";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { Link } from "@/i18n/navigation";
 import { getSops } from "@/lib/api/engineering";
@@ -20,24 +20,18 @@ import { getCategories } from "@/lib/api/knowledge";
 import type { Category, SopSummary } from "@/lib/api/types";
 import { useEngineeringListFiltersEnabled } from "@/lib/auth/permissions";
 import { errorMessage } from "@/lib/errors";
+import { useListFilters } from "@/lib/useListFilters";
+
+const FILTERS = { category: null };
 
 export default function SopsPage() {
   const t = useTranslations("engineering.sop");
-  const commonT = useTranslations("common");
   const filtersEnabled = useEngineeringListFiltersEnabled();
+  const { values, query, page, searchInput, setSearchInput, setValue, setPage, isFiltered, clearFilters } =
+    useListFilters(FILTERS);
+  const categoryFilter = values.category;
 
   const [categories, setCategories] = useState<Category[]>([]);
-  const [categoryFilter, setCategoryFilter] = useState<string | null>(null);
-  const [searchInput, setSearchInput] = useState("");
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
-  useEffect(() => {
-    const handle = setTimeout(() => {
-      setQuery(searchInput.trim());
-      setPage(1);
-    }, 300);
-    return () => clearTimeout(handle);
-  }, [searchInput]);
 
   // Keyed by the filter+page combination it was fetched for - see projects/page.tsx's
   // matching comment for why this avoids a plain setSops(null) reset.
@@ -72,63 +66,37 @@ export default function SopsPage() {
     };
   }, [categoryFilter, query, page, filterKey]);
 
-  function updateCategoryFilter(value: string | null) {
-    setCategoryFilter(value);
-    setPage(1);
-  }
-
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-display text-on-surface">{t("listTitle")}</h1>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mt-2">{t("listDescription")}</p>
-        </div>
-        <div className="flex flex-wrap items-end gap-3 w-full sm:w-auto">
-          {filtersEnabled && (
-            <div className="w-full sm:w-56">
-              <input
-                className={INPUT_CLASS}
-                placeholder={commonT("searchThisList")}
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-              />
-            </div>
-          )}
-          <div className="flex-1 min-w-36 sm:flex-none sm:w-48">
-            <Combobox
-              placeholder={t("allCategories")}
-              options={[
-                { value: "", label: t("allCategories") },
-                ...categories.map((c) => ({ value: c.id, label: c.name })),
-              ]}
-              value={categoryFilter ?? ""}
-              onChange={(value) => updateCategoryFilter(value || null)}
-            />
-          </div>
+      <PageHeader
+        title={t("listTitle")}
+        description={t("listDescription")}
+        actions={
           <Can permission="sop.create">
-            <Link href="/sops/new" className="w-full sm:w-auto">
-              <Button className="w-full sm:w-auto">
+            <Link href="/sops/new">
+              <Button>
                 <Icon name="add" size={18} />
                 {t("newButton")}
               </Button>
             </Link>
           </Can>
-        </div>
-      </div>
+        }
+      />
 
-      {filtersEnabled && query && (
-        <div className="flex items-center gap-2">
-          <ActiveFilterChip
-            label={query}
-            onClear={() => {
-              setSearchInput("");
-              setQuery("");
-              setPage(1);
-            }}
+      <FilterBar onClear={isFiltered ? clearFilters : undefined}>
+        {filtersEnabled && <FilterSearch value={searchInput} onChange={setSearchInput} />}
+        <FilterField>
+          <Combobox
+            placeholder={t("allCategories")}
+            options={[
+              { value: "", label: t("allCategories") },
+              ...categories.map((c) => ({ value: c.id, label: c.name })),
+            ]}
+            value={categoryFilter ?? ""}
+            onChange={(value) => setValue("category", value || null)}
           />
-        </div>
-      )}
+        </FilterField>
+      </FilterBar>
 
       {!query && <CollectionShelf scope="SOP" />}
 
@@ -138,6 +106,8 @@ export default function SopsPage() {
         </p>
       ) : sops === null ? (
         <SopListSkeleton />
+      ) : sops.length === 0 && isFiltered ? (
+        <NoMatches onClear={clearFilters} />
       ) : sops.length === 0 ? (
         <EmptyState
           icon="description"
@@ -159,7 +129,7 @@ export default function SopsPage() {
             <li key={sop.id}>
               <Link
                 href={`/sops/${sop.id}`}
-                className="flex items-center justify-between gap-4 bg-surface-container-low border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
+                className="flex items-center justify-between gap-4 bg-surface-container-lowest border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
               >
                 <div className="flex items-center gap-3 min-w-0">
                   <Icon name="description" size={20} className="text-on-surface-variant shrink-0" />
@@ -173,7 +143,7 @@ export default function SopsPage() {
                   </div>
                 </div>
                 {sop.mandatory && (
-                  <span className="shrink-0 font-label-caps text-label-caps uppercase bg-surface-container-high text-on-surface-variant px-2.5 py-1 rounded-full">
+                  <span className="shrink-0 font-label-caps text-label-caps bg-warning-container text-on-warning-container px-2.5 py-1 rounded-full">
                     {t("mandatoryLabel")}
                   </span>
                 )}

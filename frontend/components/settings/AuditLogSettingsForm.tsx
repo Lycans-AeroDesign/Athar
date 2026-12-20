@@ -50,16 +50,16 @@ export function AuditLogSettingsForm() {
             <table className="w-full font-body-md text-body-md">
               <thead>
                 <tr className="border-t border-outline-variant text-start">
-                  <th className="px-6 py-2 text-start font-label-caps text-label-caps uppercase text-on-surface-variant">
+                  <th className="px-6 py-2 text-start font-label-caps text-label-caps text-on-surface-variant">
                     {t("actionColumn")}
                   </th>
-                  <th className="px-6 py-2 text-start font-label-caps text-label-caps uppercase text-on-surface-variant">
+                  <th className="px-6 py-2 text-start font-label-caps text-label-caps text-on-surface-variant">
                     {t("targetColumn")}
                   </th>
-                  <th className="px-6 py-2 text-start font-label-caps text-label-caps uppercase text-on-surface-variant">
+                  <th className="px-6 py-2 text-start font-label-caps text-label-caps text-on-surface-variant">
                     {t("actorColumn")}
                   </th>
-                  <th className="px-6 py-2 text-start font-label-caps text-label-caps uppercase text-on-surface-variant">
+                  <th className="px-6 py-2 text-start font-label-caps text-label-caps text-on-surface-variant">
                     {t("timeColumn")}
                   </th>
                 </tr>

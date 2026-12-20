@@ -319,21 +319,21 @@ export function RolesSettingsForm() {
                   <span className={`truncate ${role.isDeleted ? "line-through" : ""}`}>{role.name}</span>
                   <span className="flex items-center gap-1 shrink-0 ms-2">
                     {role.is_system && (
-                      <span className="font-label-caps text-label-caps uppercase text-on-surface-variant bg-surface-variant rounded-full px-2 py-0.5">
+                      <span className="font-label-caps text-label-caps text-on-surface-variant bg-surface-variant rounded-full px-2 py-0.5">
                         {t("systemRole")}
                       </span>
                     )}
                     {role.isDeleted ? (
-                      <span className="font-label-caps text-label-caps uppercase bg-primary-container text-on-primary-container rounded-full px-2 py-0.5">
+                      <span className="font-label-caps text-label-caps bg-primary-container text-on-primary-container rounded-full px-2 py-0.5">
                         {t("unsavedRemoving")}
                       </span>
                     ) : role.isNew ? (
-                      <span className="font-label-caps text-label-caps uppercase bg-primary-container text-on-primary-container rounded-full px-2 py-0.5">
+                      <span className="font-label-caps text-label-caps bg-primary-container text-on-primary-container rounded-full px-2 py-0.5">
                         {t("unsavedNew")}
                       </span>
                     ) : (
                       isRoleDirty(role) && (
-                        <span className="font-label-caps text-label-caps uppercase bg-primary-container text-on-primary-container rounded-full px-2 py-0.5">
+                        <span className="font-label-caps text-label-caps bg-primary-container text-on-primary-container rounded-full px-2 py-0.5">
                           {t("unsavedModified")}
                         </span>
                       )
@@ -362,7 +362,7 @@ export function RolesSettingsForm() {
                   <div className="flex items-center gap-2">
                     <h3 className="font-headline-md text-headline-md text-on-surface">{selectedRole.name}</h3>
                     {selectedRole.isNew && (
-                      <span className="font-label-caps text-label-caps uppercase bg-primary-container text-on-primary-container rounded-full px-2 py-0.5">
+                      <span className="font-label-caps text-label-caps bg-primary-container text-on-primary-container rounded-full px-2 py-0.5">
                         {t("unsavedNew")}
                       </span>
                     )}
@@ -476,7 +476,7 @@ export function RolesSettingsForm() {
                             <button
                               type="button"
                               onClick={() => handleUndoUnassignUser(user.id)}
-                              className="font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-primary transition-colors"
+                              className="font-label-caps text-label-caps text-on-surface-variant hover:text-primary transition-colors"
                             >
                               {t("undo")}
                             </button>
@@ -488,7 +488,7 @@ export function RolesSettingsForm() {
                               // yet, so clicking this just drops the draft -
                               // not the same weight as unassigning a user the
                               // role already has, which gets the red/error hover.
-                              className={`font-label-caps text-label-caps uppercase text-on-surface-variant transition-colors ${
+                              className={`font-label-caps text-label-caps text-on-surface-variant transition-colors ${
                                 pending === "add" ? "hover:text-on-surface" : "hover:text-error"
                               }`}
                             >
@@ -540,13 +540,13 @@ export function RolesSettingsForm() {
       >
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+            <label className="block font-label-caps text-label-caps text-on-surface-variant">
               {t("roleNameLabel")}
             </label>
             <input className={INPUT_CLASS} value={newRoleName} onChange={(e) => setNewRoleName(e.target.value)} />
           </div>
           <div className="space-y-2">
-            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+            <label className="block font-label-caps text-label-caps text-on-surface-variant">
               {t("roleDescriptionLabel")}
             </label>
             <input

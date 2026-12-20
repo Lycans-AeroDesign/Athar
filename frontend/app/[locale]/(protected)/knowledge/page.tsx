@@ -14,11 +14,13 @@ import { Button } from "@/components/ui/Button";
 import { Combobox } from "@/components/ui/Combobox";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { Icon } from "@/components/ui/Icon";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Link } from "@/i18n/navigation";
 import { getArticles, getCategories, getQuestions, getTags } from "@/lib/api/knowledge";
 import type { ArticleStatusFilter, ArticleSummary, Category, QuestionSummary, Tag } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
 import { PUBLISH_STATUS_ICONS } from "@/lib/optionIcons";
+import { useListFilters } from "@/lib/useListFilters";
 
 // "ALL" plus every status Article.Status defines backend-side (see
 // backend/knowledge/models.py) - the list endpoint defaults to PUBLISHED
@@ -28,6 +30,7 @@ import { PUBLISH_STATUS_ICONS } from "@/lib/optionIcons";
 // also how an author reaches their own drafts/rejected articles, not just
 // how an admin/reviewer reaches archived ones.
 const ARTICLE_STATUSES: ArticleStatusFilter[] = ["ALL", "PUBLISHED", "DRAFT", "IN_REVIEW", "REJECTED", "ARCHIVED"];
+const FILTERS = { category: null, tag: null, status: ARTICLE_STATUSES };
 
 export default function KnowledgePage() {
   const t = useTranslations("knowledge.landing");
@@ -35,11 +38,12 @@ export default function KnowledgePage() {
   const [questions, setQuestions] = useState<QuestionSummary[] | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
   const [tags, setTags] = useState<Tag[]>([]);
-  const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(null);
-  const [selectedTagId, setSelectedTagId] = useState<string | null>(null);
+  const { values, setValue } = useListFilters(FILTERS);
+  const selectedCategoryId = values.category;
+  const selectedTagId = values.tag;
   // Defaults to PUBLISHED (not ALL) - the general Knowledge browsing
   // experience shouldn't change for anyone who never touches this filter.
-  const [articleStatus, setArticleStatus] = useState<ArticleStatusFilter>("PUBLISHED");
+  const articleStatus = (values.status ?? "PUBLISHED") as ArticleStatusFilter;
 
   // Keyed by the status it was fetched for, rather than reset with a plain
   // setArticles(null) at the top of the effect below - that runs setState
@@ -112,28 +116,30 @@ export default function KnowledgePage() {
   }, [filteredArticles, filteredQuestions, featuredArticle]);
 
   return (
-    <div className="space-y-8">
-      <div className="flex flex-wrap items-end justify-between gap-4 border-b border-outline-variant pb-8">
-        <h1 className="font-display text-display text-on-surface">{t("heroTitle")}</h1>
-        <div className="flex items-center gap-3">
-          <Can permission="question.create">
-            <Link href="/knowledge/questions/new">
-              <Button variant="secondary">
-                <Icon name="forum" size={18} />
-                {t("askQuestionButton")}
-              </Button>
-            </Link>
-          </Can>
-          <Can permission="article.create">
-            <Link href="/knowledge/articles/new">
-              <Button>
-                <Icon name="add" size={18} />
-                {t("newArticleButton")}
-              </Button>
-            </Link>
-          </Can>
-        </div>
-      </div>
+    <div className="space-y-6">
+      <PageHeader
+        title={t("heroTitle")}
+        actions={
+          <>
+            <Can permission="question.create">
+              <Link href="/knowledge/questions/new">
+                <Button variant="secondary">
+                  <Icon name="forum" size={18} />
+                  {t("askQuestionButton")}
+                </Button>
+              </Link>
+            </Can>
+            <Can permission="article.create">
+              <Link href="/knowledge/articles/new">
+                <Button>
+                  <Icon name="add" size={18} />
+                  {t("newArticleButton")}
+                </Button>
+              </Link>
+            </Can>
+          </>
+        }
+      />
 
       {error && (
         <p className="font-body-md text-body-md text-error" role="alert">
@@ -146,9 +152,9 @@ export default function KnowledgePage() {
           <CategoryPanel
             categories={categories}
             selectedCategoryId={selectedCategoryId}
-            onSelect={setSelectedCategoryId}
+            onSelect={(id) => setValue("category", id)}
           />
-          <TagPanel tags={tags} selectedTagId={selectedTagId} onSelect={setSelectedTagId} />
+          <TagPanel tags={tags} selectedTagId={selectedTagId} onSelect={(id) => setValue("tag", id)} />
         </div>
 
         <div className="lg:col-span-8 space-y-6">
@@ -160,7 +166,7 @@ export default function KnowledgePage() {
               href={`/knowledge/articles/${featuredArticle.id}`}
               className="block bg-primary text-on-primary rounded-xl p-6 space-y-2"
             >
-              <span className="inline-flex items-center font-label-caps text-label-caps uppercase bg-surface-container-lowest/20 rounded-full px-3 py-1">
+              <span className="inline-flex items-center font-label-caps text-label-caps bg-surface-container-lowest/20 rounded-full px-3 py-1">
                 {t("featuredArticleLabel")}
               </span>
               <h3 className="font-headline-lg text-headline-lg">{featuredArticle.title}</h3>
@@ -179,7 +185,7 @@ export default function KnowledgePage() {
                   ...(value === "ALL" ? {} : PUBLISH_STATUS_ICONS[value]),
                 }))}
                 value={articleStatus}
-                onChange={(value) => setArticleStatus(value as ArticleStatusFilter)}
+                onChange={(value) => setValue("status", value === "PUBLISHED" ? null : value)}
               />
             </div>
           </div>

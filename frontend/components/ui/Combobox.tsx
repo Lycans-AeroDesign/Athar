@@ -40,6 +40,11 @@ interface ComboboxProps {
    * a plain input) that render at a different intrinsic height because
    * they use a different text/line-height scale. */
   triggerClassName?: string;
+  /** Given, the options are whatever the server matched: called with the typed text as it changes,
+   * and the list is shown as is instead of being filtered here. For lists too long to load whole. */
+  onSearch?: (query: string) => void;
+  /** Label for `value` when its option isn't in the current `options` (see onSearch). */
+  selectedLabel?: string;
   /** Given, the list grows a pinned "Create {typed text}" row (shown when
    * the query is non-empty and matches no option) - e.g. a category.manage
    * holder adding a missing category without leaving the editor. The caller
@@ -64,6 +69,8 @@ export function Combobox({
   onChange,
   emptyText,
   triggerClassName,
+  onSearch,
+  selectedLabel,
   onCreate,
   createLabel,
   ariaLabel,
@@ -73,7 +80,9 @@ export function Combobox({
   // The typed search, tracked so the pinned create row (onCreate above) can
   // echo it. Reset on close so the previous open's query doesn't linger.
   const [query, setQuery] = useState("");
-  const selected = options.find((option) => option.value === value);
+  const selected =
+    options.find((option) => option.value === value) ??
+    (value && selectedLabel ? { value, label: selectedLabel } : undefined);
   const resolvedPlaceholder = placeholder ?? t("select");
   const resolvedEmptyText = emptyText ?? t("noResultsFound");
   const trimmedQuery = query.trim();
@@ -88,14 +97,15 @@ export function Combobox({
 
   return (
     <div className="space-y-2">
-      {label && (
-        <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">{label}</label>
-      )}
+      {label && <label className="block font-label-caps text-label-caps text-on-surface-variant">{label}</label>}
       <Popover.Root
         open={open}
         onOpenChange={(next) => {
           setOpen(next);
-          if (!next) setQuery("");
+          if (!next && query) {
+            setQuery("");
+            onSearch?.("");
+          }
         }}
       >
         <Popover.Trigger asChild>
@@ -116,10 +126,13 @@ export function Combobox({
             sideOffset={4}
             className="z-50 w-[var(--radix-popover-trigger-width)] bg-surface-container-lowest border border-outline-variant rounded-xl shadow-[0_4px_16px_0_rgba(0,0,0,0.12)] overflow-hidden"
           >
-            <Command className="flex flex-col" label={label ?? resolvedPlaceholder}>
+            <Command className="flex flex-col" label={label ?? resolvedPlaceholder} shouldFilter={!onSearch}>
               <Command.Input
                 placeholder={t("typeToSearch")}
-                onValueChange={setQuery}
+                onValueChange={(next) => {
+                  setQuery(next);
+                  onSearch?.(next);
+                }}
                 className="w-full px-4 py-2 border-b border-outline-variant bg-transparent font-body-md text-body-md text-on-surface placeholder:text-outline outline-none"
               />
               <Command.List className="max-h-60 overflow-y-auto p-1">
@@ -129,9 +142,11 @@ export function Combobox({
                 {options.map((option) => (
                   <Command.Item
                     key={option.value}
-                    value={option.label}
+                    // With server results two options can share a label; locally it's what gets filtered.
+                    value={onSearch ? option.value : option.label}
                     onSelect={() => {
                       onChange(option.value);
+                      if (query) onSearch?.("");
                       setQuery("");
                       setOpen(false);
                     }}

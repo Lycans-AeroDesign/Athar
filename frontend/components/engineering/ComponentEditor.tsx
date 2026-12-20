@@ -46,12 +46,13 @@ import type {
 import { errorMessage } from "@/lib/errors";
 import { CONDITION_VALUES, INVENTORY_TYPE_VALUES, STOCK_STATUS_VALUES, UNIT_SUGGESTIONS } from "@/lib/inventory";
 import { COMPONENT_STATUS_ICONS, CONDITION_ICONS, INVENTORY_TYPE_ICONS, STOCK_STATUS_ICONS } from "@/lib/optionIcons";
+import { toast } from "@/lib/toast";
 import { useSaveOnce } from "@/lib/useSaveOnce";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 
 const STATUS_VALUES: ComponentStatus[] = ["CERTIFIED", "TESTING", "DEPRECATED"];
 
-const FIELD_LABEL_CLASS = "block font-label-caps text-label-caps text-on-surface-variant uppercase mb-2";
+const FIELD_LABEL_CLASS = "block font-label-caps text-label-caps text-on-surface-variant mb-2";
 
 interface ComponentEditorProps {
   /** Preselects the project on a new item (e.g. from a ?project= link). */
@@ -227,6 +228,7 @@ export function ComponentEditor({ component, onDirtyChange, initialProjectId = n
         markCreated(saved.id);
         await syncRestrictedAccess(saved.id);
         router.push(`/components/${saved.id}`);
+        toast({ message: commonT("saved") });
       });
     } catch (err) {
       setError(errorMessage(err));
@@ -234,7 +236,7 @@ export function ComponentEditor({ component, onDirtyChange, initialProjectId = n
   }
 
   return (
-    <div className="space-y-4 max-w-[800px] mx-auto">
+    <div className="space-y-4 max-w-[800px] nav-min:max-w-[1100px] mx-auto">
       <div className="space-y-4 border-b border-outline-variant pb-4">
         <ChangedIndicator changed={fieldChanged.name}>
           <TitleInput value={name} onChange={setName} placeholder={t("namePlaceholder")} autoFocus={!component} />
@@ -340,7 +342,7 @@ export function ComponentEditor({ component, onDirtyChange, initialProjectId = n
       <section className="space-y-4 rounded-xl border border-outline-variant bg-surface-container-lowest p-4">
         <div className="flex items-center gap-2">
           <Icon name="inventory" size={18} className="text-on-surface-variant" />
-          <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">{t("inventoryTitle")}</h3>
+          <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("inventoryTitle")}</h3>
         </div>
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
           <ChangedIndicator changed={fieldChanged.inventoryType}>
@@ -472,9 +474,7 @@ export function ComponentEditor({ component, onDirtyChange, initialProjectId = n
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <ChangedIndicator changed={fieldChanged.specs} className="inline-block">
-            <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">
-              {t("specificationsTitle")}
-            </h3>
+            <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("specificationsTitle")}</h3>
           </ChangedIndicator>
           <Button variant="ghost" onClick={() => setSpecs((prev) => [...prev, { label: "", value: "" }])}>
             <Icon name="add" size={16} />

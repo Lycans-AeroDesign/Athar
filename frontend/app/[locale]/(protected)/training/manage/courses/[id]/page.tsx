@@ -24,7 +24,7 @@ import { Modal } from "@/components/ui/Modal";
 import { PhotoDropzone } from "@/components/ui/PhotoDropzone";
 import { Switch } from "@/components/ui/Switch";
 import { TitleInput } from "@/components/ui/TitleInput";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import { uploadFile } from "@/lib/api/files";
 import {
   addCourseAccessGrant,
@@ -66,6 +66,7 @@ import { useHasPermission } from "@/lib/auth/permissions";
 import { errorMessage } from "@/lib/errors";
 import { DIFFICULTY_ICONS, LESSON_TYPE_ICONS, VISIBILITY_ICONS } from "@/lib/optionIcons";
 import { detectResourceProvider } from "@/lib/training/video";
+import { useMoveToTrash } from "@/lib/useMoveToTrash";
 
 const DIFFICULTIES: CourseDifficulty[] = ["BEGINNER", "INTERMEDIATE", "ADVANCED"];
 const VISIBILITY_VALUES: Visibility[] = ["PUBLIC", "RESTRICTED"];
@@ -83,7 +84,6 @@ export default function CourseEditorPage() {
   const difficultyT = useTranslations("training.difficulty");
   const lessonTypeT = useTranslations("training.lessonType");
   const { user } = useAuth();
-  const router = useRouter();
 
   const canUpdateAny = useHasPermission("training.update");
   const canDeleteAny = useHasPermission("training.delete");
@@ -92,6 +92,7 @@ export default function CourseEditorPage() {
   const canArchive = useHasPermission("training.archive");
 
   const [course, setCourse] = useState<CourseDetail | null>(null);
+  const moveToTrash = useMoveToTrash();
   const [categories, setCategories] = useState<CourseCategory[]>([]);
   const [notFound, setNotFound] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -283,8 +284,11 @@ export default function CourseEditorPage() {
     setError(null);
     try {
       const force = Boolean(course!.enrollment_count > 0 && deleteConfirmedOverride);
-      await deleteCourse(course!.id, force);
-      router.push("/training/manage");
+      await moveToTrash({
+        item: { type: "course", id: course!.id, title: course!.title },
+        remove: () => deleteCourse(course!.id, force),
+        returnTo: "/training/manage",
+      });
     } catch (err) {
       setError(errorMessage(err));
     }
@@ -446,11 +450,11 @@ export default function CourseEditorPage() {
   }
 
   return (
-    <div className="max-w-[800px] mx-auto space-y-6">
+    <div className="max-w-[800px] nav-min:max-w-[1100px] mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <Link
           href="/training/manage"
-          className="inline-flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-on-surface transition-colors"
+          className="inline-flex items-center gap-1 font-label-caps text-label-caps text-on-surface-variant hover:text-on-surface transition-colors"
         >
           <Icon name="arrow_back" size={16} />
           {t("backToManage")}
@@ -505,7 +509,7 @@ export default function CourseEditorPage() {
         <button
           type="button"
           onClick={() => setActiveTab("curriculum")}
-          className={`flex items-center gap-2 px-4 py-2.5 font-label-caps text-label-caps uppercase border-b-2 transition-colors ${
+          className={`flex items-center gap-2 px-4 py-2.5 font-label-caps text-label-caps border-b-2 transition-colors ${
             activeTab === "curriculum"
               ? "border-primary text-primary font-bold"
               : "border-transparent text-on-surface-variant hover:text-on-surface"
@@ -520,7 +524,7 @@ export default function CourseEditorPage() {
         <button
           type="button"
           onClick={() => setActiveTab("settings")}
-          className={`flex items-center gap-2 px-4 py-2.5 font-label-caps text-label-caps uppercase border-b-2 transition-colors ${
+          className={`flex items-center gap-2 px-4 py-2.5 font-label-caps text-label-caps border-b-2 transition-colors ${
             activeTab === "settings"
               ? "border-primary text-primary font-bold"
               : "border-transparent text-on-surface-variant hover:text-on-surface"
@@ -533,7 +537,7 @@ export default function CourseEditorPage() {
       </div>
 
       {activeTab === "settings" && (
-        <div className="space-y-4 bg-surface-container-low border border-outline-variant rounded-xl p-4 sm:p-6">
+        <div className="space-y-4 bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-6">
           <h2 className="font-headline-md text-headline-md text-on-surface">{t("courseEditorTitle")}</h2>
           <TitleInput value={title} onChange={setTitle} placeholder={t("titlePlaceholder")} disabled={!canEdit} />
           <input
@@ -662,7 +666,7 @@ export default function CourseEditorPage() {
                   onChange={(e) => setEditModuleDescription(e.target.value)}
                 />
                 <div className="w-40">
-                  <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase mb-2">
+                  <label className="block font-label-caps text-label-caps text-on-surface-variant mb-2">
                     {t("estimatedMinutesLabel")}
                   </label>
                   <input
@@ -685,7 +689,7 @@ export default function CourseEditorPage() {
             ) : (
               <div
                 key={module.id}
-                className="bg-surface-container-low border border-outline-variant rounded-xl p-4 space-y-3"
+                className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-3"
               >
                 {/* Title above the icon buttons below sm - side by side, four buttons leave the title almost no room. */}
                 <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
@@ -742,7 +746,7 @@ export default function CourseEditorPage() {
                         className="flex-1 min-w-0 flex flex-wrap items-center gap-x-2 font-body-md text-body-md text-on-surface hover:text-primary transition-colors"
                       >
                         <span className="truncate max-w-full">{lesson.title}</span>
-                        <span className="font-label-caps text-label-caps text-on-surface-variant uppercase shrink-0">
+                        <span className="font-label-caps text-label-caps text-on-surface-variant shrink-0">
                           {lessonTypeT(lesson.lesson_type)}
                         </span>
                         {!lesson.is_required && (
@@ -925,7 +929,7 @@ export default function CourseEditorPage() {
         }
       >
         <div className="space-y-2">
-          <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+          <label className="block font-label-caps text-label-caps text-on-surface-variant">
             {workflowT("rejectReasonLabel")}
           </label>
           <textarea
@@ -988,7 +992,7 @@ export default function CourseEditorPage() {
               <div className="p-3 text-sm rounded-lg bg-error-container text-on-error-container">{editLessonError}</div>
             )}
             <div>
-              <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase mb-1">
+              <label className="block font-label-caps text-label-caps text-on-surface-variant mb-1">
                 {commonT("title")}
               </label>
               <input
@@ -1001,7 +1005,7 @@ export default function CourseEditorPage() {
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase mb-1">
+                <label className="block font-label-caps text-label-caps text-on-surface-variant mb-1">
                   {t("lessonTypeLabel")}
                 </label>
                 <Combobox
@@ -1015,7 +1019,7 @@ export default function CourseEditorPage() {
                 />
               </div>
               <div>
-                <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase mb-1">
+                <label className="block font-label-caps text-label-caps text-on-surface-variant mb-1">
                   {t("estimatedMinutesLabel")}
                 </label>
                 <input
@@ -1037,7 +1041,7 @@ export default function CourseEditorPage() {
             )}
             {LESSON_TYPES_WITH_URL.includes(editLessonType) && !primaryFileResource && (
               <div>
-                <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase mb-1">
+                <label className="block font-label-caps text-label-caps text-on-surface-variant mb-1">
                   {editLessonType === "VIDEO" ? t("videoUrlLabel") : t("resourceUrlLabel")}
                 </label>
                 <input
@@ -1058,7 +1062,7 @@ export default function CourseEditorPage() {
             )}
 
             <div>
-              <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase mb-1">
+              <label className="block font-label-caps text-label-caps text-on-surface-variant mb-1">
                 {t("lessonShortDescriptionLabel")}
               </label>
               <textarea
@@ -1075,7 +1079,7 @@ export default function CourseEditorPage() {
             </div>
 
             <div>
-              <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase mb-1">
+              <label className="block font-label-caps text-label-caps text-on-surface-variant mb-1">
                 {t("lessonNotesLabel")}
               </label>
               <textarea

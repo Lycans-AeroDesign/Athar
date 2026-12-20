@@ -161,13 +161,13 @@ export function CourseCategoryManager() {
       >
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+            <label className="block font-label-caps text-label-caps text-on-surface-variant">
               {categoriesT("nameLabel")}
             </label>
             <input className={INPUT_CLASS} value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="space-y-2">
-            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+            <label className="block font-label-caps text-label-caps text-on-surface-variant">
               {categoriesT("descriptionLabel")}
             </label>
             <input className={INPUT_CLASS} value={description} onChange={(e) => setDescription(e.target.value)} />

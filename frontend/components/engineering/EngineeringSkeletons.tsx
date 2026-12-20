@@ -12,7 +12,7 @@ export function ComponentCardGridSkeleton({ count = 6 }: { count?: number }) {
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className="flex flex-col bg-surface-container-low border border-outline-variant rounded-xl p-4"
+          className="flex flex-col bg-surface-container-lowest border border-outline-variant rounded-xl p-4"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
             <SkeletonText variant="label-caps" width="w-20" />
@@ -51,7 +51,7 @@ export function SopListSkeleton({ rows = 5 }: { rows?: number }) {
       {Array.from({ length: rows }).map((_, index) => (
         <div
           key={index}
-          className="flex items-center justify-between gap-4 bg-surface-container-low border border-outline-variant rounded-xl p-4"
+          className="flex items-center justify-between gap-4 bg-surface-container-lowest border border-outline-variant rounded-xl p-4"
         >
           <div className="flex items-center gap-3 min-w-0 flex-1">
             <Skeleton className="h-5 w-5 rounded-md shrink-0" />

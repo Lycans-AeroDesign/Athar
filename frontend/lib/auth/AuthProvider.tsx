@@ -13,6 +13,7 @@ import {
 import { loginRequest, logoutRequest, refreshRequest } from "@/lib/api/auth";
 import { apiFetch } from "@/lib/api/client";
 import type { User } from "@/lib/api/types";
+import { clearRecentItems } from "@/lib/recentItems";
 
 import { tokenStore } from "./token-store";
 
@@ -41,6 +42,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const logout = useCallback(async () => {
     await logoutRequest();
+    clearRecentItems();
     tokenStore.clearAccessToken();
     setUser(null);
   }, []);

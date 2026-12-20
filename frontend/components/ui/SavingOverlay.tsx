@@ -21,7 +21,7 @@ export function SavingOverlay({ open }: SavingOverlayProps) {
     >
       <div className="flex flex-col items-center gap-3 px-8 py-6 rounded-xl bg-surface-container-high border border-outline-variant shadow-lg">
         <span className="h-10 w-10 rounded-full border-2 border-primary/25 border-t-primary animate-spin" />
-        <p className="font-label-caps text-label-caps uppercase text-on-surface">{t("savingTitle")}</p>
+        <p className="font-label-caps text-label-caps text-on-surface">{t("savingTitle")}</p>
         <p className="font-body-sm text-body-sm text-on-surface-variant">{t("savingHint")}</p>
       </div>
     </div>

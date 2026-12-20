@@ -193,7 +193,7 @@ function PolicyWalkthrough({ policies, onAccepted }: { policies: CurrentPolicy[]
         <div ref={scrollRef} className="flex-1 min-h-0 overflow-y-auto p-6">
           <div className="mb-4">
             {policies.length > 1 && (
-              <p className="font-label-caps text-label-caps uppercase text-primary">
+              <p className="font-label-caps text-label-caps text-primary">
                 {t("stepLabel", { current: step + 1, total: policies.length })}
               </p>
             )}
@@ -204,7 +204,7 @@ function PolicyWalkthrough({ policies, onAccepted }: { policies: CurrentPolicy[]
             >
               {policy.title}
             </h2>
-            <p className="font-label-caps text-label-caps uppercase text-on-surface-variant">
+            <p className="font-label-caps text-label-caps text-on-surface-variant">
               {t("versionLine", { version: policy.version, date: formatDateTime(policy.published_at) })}
             </p>
           </div>

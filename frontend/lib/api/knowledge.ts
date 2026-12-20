@@ -125,6 +125,19 @@ export function getArticles(status?: ArticleStatusFilter): Promise<ArticleSummar
   return apiJson<Paginated<ArticleSummary>>(`/api/v1/knowledge/articles/${query}`).then((data) => data.results);
 }
 
+/** Newest articles in one status with the total, only the viewer's own when `mine` is set (a
+ * reviewer otherwise gets everyone's). */
+export function getArticlePage(filters: {
+  status: ArticleStatusFilter;
+  mine?: boolean;
+  pageSize?: number;
+}): Promise<Paginated<ArticleSummary>> {
+  const params = new URLSearchParams({ status: filters.status });
+  if (filters.mine) params.set("mine", "true");
+  if (filters.pageSize) params.set("page_size", String(filters.pageSize));
+  return apiJson<Paginated<ArticleSummary>>(`/api/v1/knowledge/articles/?${params.toString()}`);
+}
+
 /** Published article count via the pagination envelope's `count` - ?page_size=1
  * so only one row is actually fetched. Used by the Dashboard's stat card. */
 export function getArticleCount(): Promise<number> {
@@ -364,7 +377,7 @@ export function removeQuestionAttachment(questionId: string, attachmentId: strin
 // --- User profile -------------------------------------------------------------
 
 export function getUserProfile(id: string): Promise<UserProfile> {
-  return apiJson<UserProfile>(`/api/v1/knowledge/users/${id}/`);
+  return apiJson<UserProfile>(`/api/v1/knowledge/users/${encodeURIComponent(id)}/`);
 }
 
 /** `T` is the summary type for whichever `type` you pass (e.g. ArticleSummary

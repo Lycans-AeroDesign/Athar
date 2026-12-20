@@ -5,6 +5,7 @@ import { useEffect, useState } from "react";
 
 import { CourseCard, CourseCardGridSkeleton } from "@/components/training/CourseCard";
 import { Button } from "@/components/ui/Button";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Link } from "@/i18n/navigation";
 import { getCourseProgress, listMyCourses } from "@/lib/api/training";
 import type { CourseEnrollment } from "@/lib/api/types";
@@ -34,7 +35,7 @@ export default function MyLearningPage() {
 
   return (
     <div className="space-y-8">
-      <h1 className="font-display text-display text-on-surface border-b border-outline-variant pb-8">{t("title")}</h1>
+      <PageHeader title={t("title")} />
 
       {error && (
         <p className="font-body-md text-body-md text-error" role="alert">
