@@ -232,7 +232,7 @@ export function PlatformOverview() {
                     {COLUMNS.map((key) => (
                       <th
                         key={key}
-                        className="px-6 py-2 text-start font-label-caps text-label-caps uppercase text-on-surface-variant"
+                        className="px-6 py-2 text-start font-label-caps text-label-caps text-on-surface-variant"
                       >
                         {t(key)}
                       </th>
@@ -293,7 +293,7 @@ function StatusPill({ active, label }: { active: boolean; label: string }) {
     <span
       className={
         active
-          ? "shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 bg-secondary-container text-on-secondary-container"
+          ? "shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 bg-success-container text-on-success-container"
           : "shrink-0 whitespace-nowrap rounded-full px-2 py-0.5 bg-error-container text-on-error-container"
       }
     >

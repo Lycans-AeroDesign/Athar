@@ -28,17 +28,17 @@ export function SkeletonRegion({ className = "", children }: { className?: strin
 // Line box (= the type token's line-height, see globals.css) and the bar drawn
 // inside it. Using the real line box keeps heights identical to the text.
 const LINE_BOX = {
-  display: "h-11",
-  "headline-lg": "h-9",
-  "headline-md": "h-7",
+  display: "h-[34px]",
+  "headline-lg": "h-[30px]",
+  "headline-md": "h-[26px]",
   "body-lg": "h-[26px]",
   "body-md": "h-5",
   "label-caps": "h-4",
   "mono-sm": "h-[18px]",
 } as const;
 const LINE_BAR = {
-  display: "h-8",
-  "headline-lg": "h-6",
+  display: "h-6",
+  "headline-lg": "h-5",
   "headline-md": "h-5",
   "body-lg": "h-4",
   "body-md": "h-3.5",
@@ -94,7 +94,7 @@ export function SkeletonButton({ className = "w-28" }: SkeletonProps) {
   return <Skeleton className={`h-[34px] rounded-lg shrink-0 ${className}`} />;
 }
 
-/** An <IconButton> / BookmarkButton - 34-36px square. */
+/** An <IconButton> - 34-36px square. */
 export function SkeletonIconButton() {
   return <Skeleton className="h-9 w-9 rounded-lg shrink-0" />;
 }
@@ -303,7 +303,7 @@ export function IconRowListSkeleton({
       {Array.from({ length: rows }).map((_, index) => (
         <div
           key={index}
-          className="flex items-center gap-3 bg-surface-container-low border border-outline-variant rounded-xl p-4"
+          className="flex items-center gap-3 bg-surface-container-lowest border border-outline-variant rounded-xl p-4"
         >
           <Skeleton className="h-5 w-5 rounded-md shrink-0" />
           <SkeletonText width={index % 2 ? "w-1/2" : "w-2/3"} className="flex-1" />
@@ -322,11 +322,8 @@ interface DetailPageSkeletonProps {
   withSidebar?: boolean;
   /** Article pages' table-of-contents column on the left (`hidden lg:block w-56`). */
   withToc?: boolean;
-  /**
-   * Header frame: a coloured top rule (`border-t-4`, failures use error) or,
-   * for questions, a bottom underline (`pb-4 border-b`).
-   */
-  accent?: "primary" | "error" | "underline";
+  /** Questions close their header with a bottom rule (`pb-4 border-b`). */
+  accent?: "underline";
   /** Title type token - questions use headline-lg, everything else display. */
   titleVariant?: "display" | "headline-lg";
   /** Number of pills in the top-left of the header (status, type badge...). */
@@ -343,7 +340,7 @@ interface DetailPageSkeletonProps {
 export function DetailPageSkeleton({
   withSidebar = true,
   withToc = false,
-  accent = "primary",
+  accent,
   titleVariant = "display",
   headerPills = 1,
   headerActions = 3,
@@ -363,16 +360,10 @@ export function DetailPageSkeleton({
         </aside>
       )}
 
-      <div className="flex-1 w-full min-w-0 max-w-[800px] space-y-6">
+      <div className="flex-1 w-full min-w-0 max-w-[800px] nav-min:max-w-none space-y-6">
         <SkeletonBackLink />
 
-        <div
-          className={
-            accent === "underline"
-              ? "pb-4 border-b border-outline-variant space-y-3"
-              : `border-t-4 ${accent === "error" ? "border-error/40" : "border-primary/40"} rounded-t-xl bg-surface pt-6 space-y-3`
-          }
-        >
+        <div className={accent === "underline" ? "pb-4 border-b border-outline-variant space-y-3" : "space-y-3"}>
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2">
               {Array.from({ length: headerPills }).map((_, index) => (
@@ -420,7 +411,7 @@ export function DetailPageSkeleton({
 /** components/knowledge/RelatedContent.tsx's aside. */
 export function RelatedContentSkeleton() {
   return (
-    <aside className="w-full lg:w-80 shrink-0 bg-surface-container-low border border-outline-variant rounded-xl self-start">
+    <aside className="w-full lg:w-80 shrink-0 bg-surface-container-lowest border border-outline-variant rounded-xl self-start">
       <div className="flex items-center justify-between gap-2 p-4 border-b border-outline-variant bg-surface-container-high rounded-t-xl">
         <SkeletonText variant="label-caps" width="w-24" />
         <Skeleton className="h-[18px] w-[18px] rounded" />
@@ -458,15 +449,15 @@ interface EditorPageSkeletonProps {
 }
 
 /**
- * Edit pages: `max-w-[800px] mx-auto space-y-4` wrapper with back link, then
+ * Edit pages: `max-w-[800px] nav-min:max-w-[1100px] mx-auto space-y-4` wrapper with back link, then
  * the shared editor shape - borderless headline-lg title input + fields in a
  * `border-b pb-4` block, MarkdownEditor(s), left-aligned Save button.
  */
 export function EditorPageSkeleton({ fields = "inline", gridRows = 3, editors = 1 }: EditorPageSkeletonProps) {
   return (
-    <SkeletonRegion className="max-w-[800px] mx-auto space-y-4">
+    <SkeletonRegion className="max-w-[800px] nav-min:max-w-[1100px] mx-auto space-y-4">
       <SkeletonBackLink />
-      <div className="space-y-4 max-w-[800px] mx-auto">
+      <div className="space-y-4 max-w-[800px] nav-min:max-w-[1100px] mx-auto">
         <div className="space-y-4 border-b border-outline-variant pb-4">
           <SkeletonText variant="headline-lg" width="w-2/3" />
           {fields === "inline" ? (

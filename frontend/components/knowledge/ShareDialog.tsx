@@ -103,7 +103,7 @@ export function ShareDialog({ open, onOpenChange, target }: ShareDialogProps) {
     <Modal open={open} onOpenChange={onOpenChange} title={t("dialogTitle")} wide>
       <div className="space-y-6">
         <section className="space-y-2">
-          <h3 className="font-label-caps text-label-caps uppercase text-on-surface-variant">{t("memberLinkTitle")}</h3>
+          <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("memberLinkTitle")}</h3>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="font-body-md text-body-md text-on-surface-variant">{t("memberLinkDescription")}</p>
             <Button variant="secondary" size="sm" onClick={() => copy(window.location.href, "member")}>
@@ -114,7 +114,7 @@ export function ShareDialog({ open, onOpenChange, target }: ShareDialogProps) {
         </section>
 
         <section className="space-y-3 pt-4 border-t border-outline-variant">
-          <h3 className="font-label-caps text-label-caps uppercase text-on-surface-variant">{t("publicLinkTitle")}</h3>
+          <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("publicLinkTitle")}</h3>
           <p className="font-body-md text-body-md text-on-surface-variant">{t("publicLinkDescription")}</p>
 
           {blockedReason ? (
@@ -125,9 +125,7 @@ export function ShareDialog({ open, onOpenChange, target }: ShareDialogProps) {
           ) : (
             <div className="flex flex-wrap items-end gap-3">
               <label className="flex-1 min-w-48 space-y-1">
-                <span className="block font-label-caps text-label-caps uppercase text-on-surface-variant">
-                  {t("labelField")}
-                </span>
+                <span className="block font-label-caps text-label-caps text-on-surface-variant">{t("labelField")}</span>
                 <input
                   value={label}
                   maxLength={100}

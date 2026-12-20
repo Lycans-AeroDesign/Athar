@@ -4,17 +4,17 @@ import type { useTranslations } from "next-intl";
 /** One entry per `data-tour="<id>"` in SideNav.tsx/TopBar.tsx; add a step here and tag its target
  * the same way. Order matches the sidebar top to bottom. Content-type steps explain what belongs
  * in each section (e.g. a Failure report vs a SOP), not just the nav item. */
-// Exported so tour.test.ts can assert every "nav-*" id has a matching `tourId` in SideNav's
-// NAV_ITEMS (the two lists have no shared source of truth).
+// Exported so tour.test.ts can assert every "nav-*" id has a matching `tourId` in
+// navItems.ts (the two lists have no shared source of truth).
 export const TOUR_STEP_IDS = [
   "nav-dashboard",
   "nav-knowledge",
+  "nav-sops",
+  "nav-documents",
   "nav-projects",
   "nav-components",
-  "nav-sops",
   "nav-failures",
   "nav-tests",
-  "nav-documents",
   "nav-training",
   "nav-bookmarks",
   "nav-trash",

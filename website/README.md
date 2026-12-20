@@ -90,7 +90,7 @@ The screenshots are PNGs of about 0.25–0.5 MB each. Converting them to WebP wo
 
 ### Currently used
 
-Copied from `docs/marketing/screenshots/`, all taken from a demo instance with **fictional** people and records:
+Taken from a demo instance with **fictional** people and records (`seed_demo_content` and `seed_training_demo_content`, plus a hand-written post-mortem article). The older set in `docs/marketing/screenshots/` shows the previous interface and is only used by the marketing posts and the repository README.
 
 | File | Used in |
 |---|---|
@@ -101,21 +101,20 @@ Copied from `docs/marketing/screenshots/`, all taken from a demo instance with *
 | `public/screenshots/light-course.png` | Showcase "Training" |
 | `public/screenshots/light-test-data.png` | Showcase "Engineering data" |
 | `public/screenshots/light-mobile-article.png` | Showcase, phone figure (Fig. 5) |
-
-`light-dashboard.png` is deliberately **not** used: its contributor list shows a real-looking email address (`admin@lycans.com`) and a photo avatar, and the board shows an internal-notes article title.
+| `public/screenshots/light-mobile-report.png` | Showcase, phone figure (Fig. 6) |
+| `public/screenshots/light-dashboard.png` | Showcase "Dashboard" |
 
 ### Still needed from the Athar application
 
 Capture these from a demo instance seeded with fictional data, at 1600×1000 CSS px with 2× device scale (3200×2000 files) to match the existing set:
 
-1. **Dashboard** (replaces the omitted one): no real emails or photos; fictional contributors only.
-2. **Dark-theme versions** of the article and component screenshots, for visitors who switch the page to dark.
-3. **Arabic / RTL view** of an article or the dashboard, to show the bilingual support.
-4. **Project detail page** showing linked components, failures and tests.
-5. **SOP detail page.**
-6. **Q&A question page** with an accepted answer.
-7. **Knowledge browse page** (categories/tags).
-8. **Related-content link picker** (adding a relation), to show how links are made.
+1. **Dark-theme versions** of the article and component screenshots, for visitors who switch the page to dark.
+2. **Arabic / RTL view** of an article or the dashboard, to show the bilingual support.
+3. **Project detail page** showing linked components, failures and tests.
+4. **SOP detail page.**
+5. **Q&A question page** with an accepted answer.
+6. **Knowledge browse page** (categories/tags).
+7. **Related-content link picker** (adding a relation), to show how links are made.
 
 Checklist for every screenshot: fictional names only, no real emails, no profile photos, no internal or private documents, no production hostname in the browser bar (the site's frame shows "athar · demo instance" instead of a URL).
 

@@ -8,22 +8,23 @@ import { ContributorsRow } from "@/components/knowledge/Contributors";
 import { RelatedContent } from "@/components/knowledge/RelatedContent";
 import { AuthenticatedImage } from "@/components/ui/AuthenticatedImage";
 import { AuthenticatedPdfEmbed } from "@/components/ui/AuthenticatedPdfEmbed";
-import { BookmarkButton } from "@/components/ui/BookmarkButton";
+import { BackLink } from "@/components/ui/BackLink";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { DetailActions } from "@/components/ui/DetailActions";
 import { DetailMessage } from "@/components/ui/DetailMessage";
 import { FilePreviewModal } from "@/components/ui/FilePreviewModal";
 import { Icon } from "@/components/ui/Icon";
-import { IconButton } from "@/components/ui/IconButton";
 import { Markdown } from "@/components/ui/Markdown";
 import { DetailPageSkeleton } from "@/components/ui/Skeleton";
 import { UpdatedBadge } from "@/components/ui/UpdatedBadge";
-import { Link, useRouter } from "@/i18n/navigation";
 import { deleteDocument, getDocument } from "@/lib/api/documents";
 import { downloadFile } from "@/lib/api/files";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useHasPermission } from "@/lib/auth/permissions";
 import { errorMessage } from "@/lib/errors";
 import { formatCalendarDate } from "@/lib/format";
+import { useMoveToTrash } from "@/lib/useMoveToTrash";
+import { useRecordRecent } from "@/lib/useRecentItems";
 import { useResource } from "@/lib/useResource";
 
 export default function DocumentDetailPage() {
@@ -33,9 +34,10 @@ export default function DocumentDetailPage() {
   const sourceT = useTranslations("engineering.documentSource");
   const { user } = useAuth();
   const canUpdateAny = useHasPermission("document.update");
-  const router = useRouter();
 
   const { data: document, notFound } = useResource(id, getDocument);
+  useRecordRecent("document", id, document?.title);
+  const moveToTrash = useMoveToTrash();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -55,8 +57,11 @@ export default function DocumentDetailPage() {
   async function handleDelete() {
     setActionError(null);
     try {
-      await deleteDocument(document!.id);
-      router.push("/documents");
+      await moveToTrash({
+        item: { type: "document", id: document!.id, title: document!.title },
+        remove: () => deleteDocument(document!.id),
+        returnTo: "/documents",
+      });
     } catch (err) {
       setActionError(errorMessage(err));
     }
@@ -74,52 +79,36 @@ export default function DocumentDetailPage() {
 
   return (
     <div className="flex flex-col lg:flex-row gap-8 items-start">
-      <div className="flex-1 w-full min-w-0 max-w-[800px] space-y-6">
-        <Link
-          href="/documents"
-          className="inline-flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <Icon name="arrow_back" size={16} />
-          {t("backToList")}
-        </Link>
+      <div className="flex-1 w-full min-w-0 max-w-[800px] nav-min:max-w-none space-y-6">
+        <BackLink href="/documents">{t("backToList")}</BackLink>
 
-        <div className="border-t-4 border-primary rounded-t-xl bg-surface pt-6 space-y-3">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="inline-flex items-center px-2.5 py-1 rounded-full font-label-caps text-label-caps uppercase border border-outline-variant text-on-surface-variant">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full font-label-caps text-label-caps border border-outline-variant text-on-surface-variant">
                 {docTypeT(document.doc_type)}
               </span>
-              <span className="inline-flex items-center px-2.5 py-1 rounded-full font-label-caps text-label-caps uppercase border border-outline-variant text-on-surface-variant">
+              <span className="inline-flex items-center px-2.5 py-1 rounded-full font-label-caps text-label-caps border border-outline-variant text-on-surface-variant">
                 {sourceT(document.source)}
               </span>
               {document.visibility === "RESTRICTED" && (
-                <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-caps text-label-caps uppercase">
+                <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-caps text-label-caps">
                   <Icon name="lock" size={12} />
                   {t("visibilityRESTRICTED")}
                 </span>
               )}
             </div>
-            <div className="flex items-center gap-2">
-              <BookmarkButton
-                key={document.id}
-                type="document"
-                objectId={document.id}
-                bookmarkId={document.bookmark_id}
-              />
-              {canEdit && (
-                <Link href={`/documents/${document.id}/edit`}>
-                  <IconButton icon="edit" variant="secondary" aria-label={t("editButton")} />
-                </Link>
-              )}
-              {canEdit && (
-                <IconButton
-                  icon="delete"
-                  variant="danger"
-                  aria-label={t("deleteButton")}
-                  onClick={() => setDeleteOpen(true)}
-                />
-              )}
-            </div>
+            <DetailActions
+              key={document.id}
+              bookmark={{ type: "document", objectId: document.id, bookmarkId: document.bookmark_id }}
+
+              edit={canEdit ? { label: t("editButton"), href: `/documents/${document.id}/edit` } : undefined}
+              menuItems={[
+                ...(canEdit
+                  ? [{ label: t("deleteButton"), icon: "delete", danger: true, onSelect: () => setDeleteOpen(true) }]
+                  : []),
+              ]}
+            />
           </div>
           <h1 className="font-display text-display text-on-surface">{document.title}</h1>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1 font-mono-sm text-mono-sm text-on-surface-variant">

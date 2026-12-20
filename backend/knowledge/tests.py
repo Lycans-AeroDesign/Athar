@@ -18,6 +18,7 @@ from core.testing import RoleLoginMixin, create_test_organization
 from files import services as file_services
 from files.models import StoredFile
 from files.testing import make_pdf
+from organization.models import Organization
 from rbac.models import Role
 
 from . import services, trash
@@ -91,6 +92,21 @@ class ArticleTests(KnowledgeTestCase):
         response = self.client.get(reverse("knowledge-article-list-create"), **self._auth(other_access))
         self.assertEqual(response.status_code, status.HTTP_200_OK)
         self.assertEqual(response.data["count"], 0)
+
+    def test_mine_narrows_a_reviewers_drafts_to_their_own(self):
+        for email, role, title in [("m@example.com", "Member", "Theirs"), ("r@example.com", "Mentor", "Own")]:
+            _, access = self._login_with_role(email, role)
+            self.client.post(
+                reverse("knowledge-article-list-create"),
+                {"title": title, "content": "Body"},
+                format="json",
+                **self._auth(access),
+            )
+        url = reverse("knowledge-article-list-create")
+        everyone = self.client.get(url, {"status": "DRAFT"}, **self._auth(access))
+        self.assertEqual(everyone.data["count"], 2)
+        mine = self.client.get(url, {"status": "DRAFT", "mine": "true"}, **self._auth(access))
+        self.assertEqual([article["title"] for article in mine.data["results"]], ["Own"])
 
     def test_detail_hides_draft_from_non_author_non_reviewer(self):
         author, author_access = self._login_with_role("author2@example.com", "Member")
@@ -1946,6 +1962,55 @@ class ArticleAttachmentTests(KnowledgeTestCase):
         self.assertFalse(ArticleAttachment.objects.exists())
 
 
+class FailureReporterAttachmentTests(KnowledgeTestCase):
+    """Members can report failures but not edit them; the photo in the quick report still has to attach."""
+
+    def _upload(self, access_token):
+        upload = self.client.post(
+            reverse("files-upload"),
+            {"file": SimpleUploadedFile("photo.txt", b"pixels")},
+            format="multipart",
+            **self._auth(access_token),
+        )
+        self.assertEqual(upload.status_code, status.HTTP_201_CREATED)
+        return upload.data["id"]
+
+    def _report(self, access_token):
+        return self.client.post(
+            reverse("knowledge-failure-list-create"),
+            {"title": "Cracked spar"},
+            format="json",
+            **self._auth(access_token),
+        ).data["id"]
+
+    def _attach(self, failure_id, file_id, access_token):
+        return self.client.post(
+            reverse("knowledge-failure-attachment-list", args=[failure_id]),
+            {"file_id": file_id},
+            format="json",
+            **self._auth(access_token),
+        )
+
+    def test_reporter_can_attach_their_own_upload(self):
+        _, reporter = self._login_with_role("reporter@example.com", "Member")
+        response = self._attach(self._report(reporter), self._upload(reporter), reporter)
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+
+    def test_member_cannot_attach_to_someone_elses_report(self):
+        _, reporter = self._login_with_role("reporter2@example.com", "Member")
+        failure_id = self._report(reporter)
+        _, other = self._login_with_role("other-member@example.com", "Member")
+        response = self._attach(failure_id, self._upload(other), other)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+    def test_reporter_cannot_attach_someone_elses_file(self):
+        _, other = self._login_with_role("uploader@example.com", "Member")
+        file_id = self._upload(other)
+        _, reporter = self._login_with_role("reporter3@example.com", "Member")
+        response = self._attach(self._report(reporter), file_id, reporter)
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)
+
+
 class QuestionAttachmentTests(KnowledgeTestCase):
     def _upload(self, access_token, filename="log.txt"):
         upload = self.client.post(
@@ -2803,6 +2868,25 @@ class EngineeringDomainTests(KnowledgeTestCase):
 
 
 class UserProfileTests(KnowledgeTestCase):
+    def test_profile_can_be_opened_by_username_in_any_case(self):
+        owner, access = self._login_with_role("named@example.com", "Member")
+        owner.username = "Raghad.M"
+        owner.save(update_fields=["username"])
+        url = reverse("knowledge-user-profile-by-username", args=["raghad.m"])
+        response = self.client.get(url, **self._auth(access))
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["id"], str(owner.id))
+
+    def test_profile_by_username_hides_unknown_and_other_organizations_users(self):
+        outsider, _ = self._login_with_role("outsider@example.com", "Member")
+        outsider.username = "outsider"
+        outsider.organization = Organization.objects.create(name="Elsewhere", slug="elsewhere")
+        outsider.save(update_fields=["username", "organization"])
+        _, access = self._login_with_role("insider@example.com", "Member")
+        for username in ("outsider", "nobody"):
+            url = reverse("knowledge-user-profile-by-username", args=[username])
+            self.assertEqual(self.client.get(url, **self._auth(access)).status_code, status.HTTP_404_NOT_FOUND)
+
     def test_profile_returns_public_fields_and_stats_not_roles_or_permissions(self):
         owner, owner_access = self._login_with_role("profileowner@example.com", "Subteam Head")
         article = self.client.post(

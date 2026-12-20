@@ -11,7 +11,7 @@ export function TagChip({ tag }: { tag: Tag }) {
     <Tooltip content={`#${tag.name}`}>
       <Link
         href={`/knowledge/tags/${tag.id}`}
-        className="inline-block max-w-full truncate align-middle px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-caps text-label-caps uppercase border border-outline-variant hover:border-primary hover:text-primary transition-colors"
+        className="inline-block max-w-full truncate align-middle px-2.5 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-caps text-label-caps border border-outline-variant hover:border-primary hover:text-primary transition-colors"
       >
         #{tag.name}
       </Link>

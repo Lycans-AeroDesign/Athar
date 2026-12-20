@@ -106,7 +106,7 @@ export function RevisionCompareModal({ article, revisions, index, onClose, canRe
               role="tab"
               aria-selected={mode === option}
               onClick={() => setMode(option)}
-              className={`px-3 py-1.5 rounded-md font-label-caps text-label-caps uppercase transition-colors ${
+              className={`px-3 py-1.5 rounded-md font-label-caps text-label-caps transition-colors ${
                 mode === option ? "bg-primary text-on-primary" : "text-on-surface-variant hover:bg-surface-variant"
               }`}
             >
@@ -122,7 +122,7 @@ export function RevisionCompareModal({ article, revisions, index, onClose, canRe
 
         {before.title !== after.title && (
           <div className="font-body-md text-body-md space-y-1">
-            <span className="font-label-caps text-label-caps uppercase text-on-surface-variant">{t("titleLabel")}</span>
+            <span className="font-label-caps text-label-caps text-on-surface-variant">{t("titleLabel")}</span>
             <p className={`px-2 rounded ${LINE_CLASSES.removed}`}>{before.title || " "}</p>
             <p className={`px-2 rounded ${LINE_CLASSES.added}`}>{after.title}</p>
           </div>

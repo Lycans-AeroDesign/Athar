@@ -30,7 +30,7 @@ function CurriculumModuleSkeleton({ index }: { index: number }) {
 /** training/courses/[id]/page.tsx: 3-column grid, header + description + curriculum, sticky facts card. */
 export function CourseDetailSkeleton() {
   return (
-    <SkeletonRegion className="space-y-6 max-w-[1200px] mx-auto pb-12">
+    <SkeletonRegion className="space-y-6 max-w-[1200px] nav-min:max-w-none mx-auto pb-12">
       <SkeletonBackLink />
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8 items-start">
         <div className="lg:col-span-2 space-y-6">
@@ -52,7 +52,7 @@ export function CourseDetailSkeleton() {
             </div>
           </div>
 
-          <div className="rounded-xl border border-outline-variant bg-surface-container-low p-5 sm:p-6 space-y-3">
+          <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6 space-y-3">
             <SkeletonText variant="body-lg" width="w-40" />
             <SkeletonText lines={4} width="w-full" lastWidth="w-1/2" />
           </div>
@@ -71,7 +71,7 @@ export function CourseDetailSkeleton() {
         </div>
 
         <div className="lg:col-span-1 space-y-4">
-          <div className="rounded-2xl border border-outline-variant bg-surface-container-low shadow-sm overflow-hidden">
+          <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm overflow-hidden">
             <Skeleton className="aspect-video w-full rounded-none" />
             <div className="p-5 space-y-5">
               <SkeletonButton className="w-full" />
@@ -113,7 +113,7 @@ export function LessonBodySkeleton() {
 export function CourseLearnSkeleton() {
   return (
     <SkeletonRegion className="flex flex-col lg:flex-row gap-8 items-start w-full">
-      <aside className="hidden lg:block w-80 xl:w-[380px] shrink-0 bg-surface-container-low border border-outline-variant rounded-2xl p-4 sm:p-5 space-y-4 shadow-xs">
+      <aside className="hidden lg:block w-80 xl:w-[380px] shrink-0 bg-surface-container-lowest border border-outline-variant rounded-2xl p-4 sm:p-5 space-y-4 shadow-xs">
         <div className="space-y-2 pb-3 border-b border-outline-variant">
           <Skeleton className="h-3 w-28 rounded my-0.5" />
           <SkeletonText variant="headline-md" width="w-3/4" />
@@ -131,7 +131,7 @@ export function CourseLearnSkeleton() {
           ))}
         </div>
       </aside>
-      <div className="flex-1 w-full min-w-0 max-w-5xl">
+      <div className="flex-1 w-full min-w-0 max-w-5xl nav-min:max-w-none">
         <LessonBodySkeleton />
       </div>
     </SkeletonRegion>
@@ -150,7 +150,7 @@ function LabeledInputSkeleton({ className }: { className: string }) {
 /** training/manage/courses/[id]/page.tsx: header, Curriculum/Settings tabs, then the active tab. */
 export function CourseEditorSkeleton({ tab = "curriculum" }: { tab?: "curriculum" | "settings" }) {
   return (
-    <SkeletonRegion className="max-w-[800px] mx-auto space-y-6">
+    <SkeletonRegion className="max-w-[800px] nav-min:max-w-[1100px] mx-auto space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <SkeletonBackLink className="w-44" />
         <div className="flex items-center gap-2">
@@ -169,7 +169,7 @@ export function CourseEditorSkeleton({ tab = "curriculum" }: { tab?: "curriculum
       </div>
 
       {tab === "settings" ? (
-        <div className="space-y-4 bg-surface-container-low border border-outline-variant rounded-xl p-4 sm:p-6">
+        <div className="space-y-4 bg-surface-container-lowest border border-outline-variant rounded-xl p-4 sm:p-6">
           <SkeletonText variant="headline-md" width="w-48" />
           <SkeletonText variant="headline-lg" width="w-2/3" />
           <SkeletonText width="w-1/2" />
@@ -196,7 +196,7 @@ export function CourseEditorSkeleton({ tab = "curriculum" }: { tab?: "curriculum
           {[3, 2].map((lessonCount, moduleIndex) => (
             <div
               key={moduleIndex}
-              className="bg-surface-container-low border border-outline-variant rounded-xl p-4 space-y-3"
+              className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-3"
             >
               <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
                 <div className="flex-1 min-w-0">
@@ -232,13 +232,13 @@ export function CourseEditorSkeleton({ tab = "curriculum" }: { tab?: "curriculum
 /** training/manage/courses/[id]/lessons/[lessonId]/page.tsx: info card + content editor, objectives, resources. */
 export function LessonEditorSkeleton() {
   return (
-    <SkeletonRegion className="max-w-[800px] mx-auto space-y-6">
+    <SkeletonRegion className="max-w-[800px] nav-min:max-w-[1100px] mx-auto space-y-6">
       <div className="flex items-center justify-between gap-3">
         <SkeletonBackLink className="w-36" />
         <SkeletonIconButton />
       </div>
 
-      <div className="space-y-4 bg-surface-container-low border border-outline-variant rounded-xl p-6">
+      <div className="space-y-4 bg-surface-container-lowest border border-outline-variant rounded-xl p-6">
         <SkeletonText variant="headline-lg" width="w-2/3" />
         <SkeletonText width="w-1/2" />
         <div className="flex flex-wrap items-center gap-4">

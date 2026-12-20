@@ -104,7 +104,7 @@ export default function TrainingManageDashboardPage() {
               <Icon name="hourglass" size={20} className="text-callout-warning" />
               {t("pendingReviewTitle")}
               {pending && pending.length > 0 && (
-                <span className="inline-flex items-center justify-center min-w-6 h-6 px-2 rounded-full bg-callout-warning/15 text-callout-warning ring-1 ring-inset ring-callout-warning/40 font-label-caps text-label-caps">
+                <span className="inline-flex items-center justify-center min-w-6 h-6 px-2 rounded-full bg-warning-container text-on-warning-container font-label-caps text-label-caps">
                   {pending.length}
                 </span>
               )}
@@ -191,8 +191,8 @@ export default function TrainingManageDashboardPage() {
       </section>
 
       {canManage && stats && stats.most_popular_courses.length > 0 && (
-        <div className="bg-surface-container-low border border-outline-variant rounded-xl p-4 space-y-2">
-          <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">{t("mostPopularTitle")}</h3>
+        <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-2">
+          <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("mostPopularTitle")}</h3>
           <ul className="space-y-1">
             {stats.most_popular_courses.map((course) => (
               <li key={course.id} className="flex items-center justify-between gap-2">
@@ -321,7 +321,7 @@ function PendingCourseCardsSkeleton() {
       {[0, 1].map((index) => (
         <div
           key={index}
-          className="flex flex-col gap-3 p-4 rounded-xl border border-outline-variant border-s-4 bg-surface-container-low"
+          className="flex flex-col gap-3 p-4 rounded-xl border border-outline-variant border-s-4 bg-surface-container-lowest"
         >
           <div className="flex items-start justify-between gap-3">
             <div className="min-w-0 flex-1 space-y-1">

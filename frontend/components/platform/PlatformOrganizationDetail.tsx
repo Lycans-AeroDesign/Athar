@@ -119,7 +119,7 @@ export function PlatformOrganizationDetail({ id }: { id: string }) {
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             {Array.from({ length: 4 }).map((_, idx) => (
-              <div key={idx} className="bg-surface-container-low border border-outline-variant rounded-xl p-4">
+              <div key={idx} className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
                 <div className="flex items-center justify-between mb-2">
                   <SkeletonText width="w-20" />
                   <Skeleton className="h-[18px] w-[18px] rounded" />
@@ -254,7 +254,7 @@ export function PlatformOrganizationDetail({ id }: { id: string }) {
                     {USER_COLUMNS.map((key, index) => (
                       <th
                         key={index}
-                        className="px-6 py-2 text-start font-label-caps text-label-caps uppercase text-on-surface-variant"
+                        className="px-6 py-2 text-start font-label-caps text-label-caps text-on-surface-variant"
                       >
                         {key === "actionsColumn" ? <span className="sr-only">{t(key)}</span> : t(key)}
                       </th>

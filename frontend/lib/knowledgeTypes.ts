@@ -1,4 +1,4 @@
-import type { RelatableType } from "@/lib/api/types";
+import type { RelatableType, TrashType } from "@/lib/api/types";
 
 // Article/Question routes live under /knowledge/; Project/Component/Failure/
 // Sop are top-level (see SideNav's NAV_ITEMS) - so "prefix the plural type
@@ -27,6 +27,10 @@ export const RELATABLE_ICON: Record<RelatableType, string> = {
   document: "folder",
 };
 
+// The same two maps for everything with a detail page (and that can be trashed): courses included.
+export const ITEM_ROUTE_PREFIX: Record<TrashType, string> = { ...RELATABLE_ROUTE_PREFIX, course: "/training/courses" };
+export const ITEM_ICON: Record<TrashType, string> = { ...RELATABLE_ICON, course: "school" };
+
 // Mirrors backend/knowledge/relationships.py's RELATIONSHIP_DEFINITIONS -
 // same precedent as RELATABLE_ICON/RELATABLE_ROUTE_PREFIX above (a small,
 // fixed table duplicated client-side rather than fetched).
@@ -35,6 +39,12 @@ export interface RelationshipDefinition {
   reverseName: string;
   sourceType: RelatableType;
   targetType: RelatableType;
+}
+
+/** "RELEVANT_TO" -> "Relevant to". */
+export function formatRelationName(name: string): string {
+  const words = name.replaceAll("_", " ").toLowerCase();
+  return (words.charAt(0).toUpperCase() + words.slice(1)).replace("sop", "SOP");
 }
 
 export const RELATIONSHIP_DEFINITIONS: RelationshipDefinition[] = [

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { formatPersonName, getInitials } from "./format";
+import { formatPersonName, getInitials, userHref } from "./format";
 
 describe("formatPersonName", () => {
   it("prefers @username when set", () => {
@@ -35,5 +35,12 @@ describe("getInitials", () => {
   it("returns '?' for a missing person", () => {
     expect(getInitials(null)).toBe("?");
     expect(getInitials(undefined)).toBe("?");
+  });
+});
+
+describe("userHref", () => {
+  it("uses the username, or the id when there isn't one", () => {
+    expect(userHref({ id: "ee951291", username: "raghadmohamed" })).toBe("/users/raghadmohamed");
+    expect(userHref({ id: "ee951291", username: null })).toBe("/users/ee951291");
   });
 });

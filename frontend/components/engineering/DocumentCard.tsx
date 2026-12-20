@@ -33,7 +33,7 @@ export function DocumentCard({ document }: { document: DocumentSummary }) {
   return (
     <Link
       href={`/documents/${document.id}`}
-      className="group flex flex-col bg-surface-container-low border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
+      className="group flex flex-col bg-surface-container-lowest border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
     >
       <div className="flex items-start gap-3 mb-2">
         <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary-container/40 text-primary">
@@ -41,9 +41,7 @@ export function DocumentCard({ document }: { document: DocumentSummary }) {
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-center justify-between gap-2">
-            <span className="font-label-caps text-label-caps uppercase text-primary truncate">
-              {docTypeT(document.doc_type)}
-            </span>
+            <span className="font-label-caps text-label-caps text-primary truncate">{docTypeT(document.doc_type)}</span>
             {document.visibility === "RESTRICTED" && (
               <Tooltip content={t("visibilityRESTRICTED")}>
                 <span
@@ -131,7 +129,7 @@ export function DocumentCardGridSkeleton({ count = 6 }: { count?: number }) {
       {Array.from({ length: count }).map((_, index) => (
         <div
           key={index}
-          className="flex flex-col bg-surface-container-low border border-outline-variant rounded-xl p-4"
+          className="flex flex-col bg-surface-container-lowest border border-outline-variant rounded-xl p-4"
         >
           <div className="flex items-start gap-3 mb-2">
             <Skeleton className="h-10 w-10 rounded-lg shrink-0" />

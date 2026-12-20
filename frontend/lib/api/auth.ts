@@ -85,7 +85,26 @@ export async function logoutRequest(): Promise<void> {
   });
 }
 
-export async function refreshRequest(): Promise<{ access: string }> {
+let refreshInFlight: Promise<{ access: string }> | null = null;
+
+/** Trades the refresh cookie for a new access token. The cookie works once: the server replaces it
+ * on every use, and treats a second use of the old one as theft and ends the session. So requests
+ * must never overlap - callers in this tab share one request, and tabs take turns (each then sends
+ * the cookie the previous one was given). */
+export function refreshRequest(): Promise<{ access: string }> {
+  refreshInFlight ??= takeTurns(sendRefresh).finally(() => {
+    refreshInFlight = null;
+  });
+  return refreshInFlight;
+}
+
+function takeTurns<T>(task: () => Promise<T>): Promise<T> {
+  // Web Locks only exist on https and localhost; elsewhere, tabs simply don't coordinate.
+  if (typeof navigator === "undefined" || !navigator.locks) return task();
+  return navigator.locks.request("athar:refresh", task) as Promise<T>;
+}
+
+async function sendRefresh(): Promise<{ access: string }> {
   const res = await fetch(`${API_URL}/api/v1/auth/refresh/`, {
     method: "POST",
     credentials: "include",

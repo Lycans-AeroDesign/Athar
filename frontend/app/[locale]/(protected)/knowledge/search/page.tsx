@@ -13,6 +13,7 @@ import {
 } from "@/components/knowledge/SearchResultsPanel";
 import { ActiveFilterChip } from "@/components/ui/ActiveFilterChip";
 import { Combobox } from "@/components/ui/Combobox";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { useRouter } from "@/i18n/navigation";
 import { searchKnowledge, type SearchSort } from "@/lib/api/knowledge";
 import type { SearchResult } from "@/lib/api/types";
@@ -73,9 +74,7 @@ function SearchResults() {
 
   return (
     <div className="space-y-6">
-      <h1 className="font-display text-display text-on-surface">
-        {query ? t("titleWithQuery", { query }) : t("title")}
-      </h1>
+      <PageHeader title={query ? t("titleWithQuery", { query }) : t("title")} />
 
       {scope !== "all" && (
         <div className="flex items-center gap-2">
@@ -110,9 +109,7 @@ function SearchResults() {
             results !== null &&
             results.length > 0 && (
               <div className="flex items-center justify-end gap-2">
-                <span className="font-label-caps text-label-caps text-on-surface-variant uppercase">
-                  {t("sortByLabel")}
-                </span>
+                <span className="font-label-caps text-label-caps text-on-surface-variant">{t("sortByLabel")}</span>
                 <div className="w-48">
                   <Combobox
                     ariaLabel={t("sortByLabel")}

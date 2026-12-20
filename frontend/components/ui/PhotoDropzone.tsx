@@ -139,7 +139,7 @@ export function PhotoDropzone({
         {!uploading && value && (
           <span className="absolute inset-0 flex items-center justify-center gap-1 bg-inverse-surface/0 text-transparent transition-colors group-hover:bg-inverse-surface/50 group-hover:text-inverse-on-surface group-focus-visible:bg-inverse-surface/50 group-focus-visible:text-inverse-on-surface">
             <Icon name="upload" size={16} />
-            <span className="font-label-caps text-label-caps uppercase">{t("changePhoto")}</span>
+            <span className="font-label-caps text-label-caps">{t("changePhoto")}</span>
           </span>
         )}
 

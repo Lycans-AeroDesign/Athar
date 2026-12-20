@@ -6,6 +6,7 @@ import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
 import { Icon } from "@/components/ui/Icon";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { IconRowListSkeleton } from "@/components/ui/Skeleton";
 import { Link } from "@/i18n/navigation";
@@ -15,7 +16,8 @@ import { useHasPermission } from "@/lib/auth/permissions";
 import { formatDate, formatDateTime } from "@/lib/datetime";
 import { errorMessage } from "@/lib/errors";
 import { formatPersonName } from "@/lib/format";
-import { RELATABLE_ICON, RELATABLE_ROUTE_PREFIX } from "@/lib/knowledgeTypes";
+import { ITEM_ICON, ITEM_ROUTE_PREFIX } from "@/lib/knowledgeTypes";
+import { useListFilters } from "@/lib/useListFilters";
 
 type Tab = TrashType | "all";
 
@@ -32,14 +34,13 @@ const TABS: Tab[] = [
   "course",
 ];
 
-const TYPE_ICON: Record<TrashType, string> = { ...RELATABLE_ICON, course: "school" };
-const TYPE_ROUTE: Record<TrashType, string> = { ...RELATABLE_ROUTE_PREFIX, course: "/training/courses" };
+const FILTERS = { type: TABS };
 
 export default function TrashPage() {
   const t = useTranslations("trashPage");
   const canPurge = useHasPermission("trash.purge");
-  const [tab, setTab] = useState<Tab>("all");
-  const [page, setPage] = useState(1);
+  const { values, page, setValue, setPage } = useListFilters(FILTERS);
+  const tab = (values.type ?? "all") as Tab;
   const [result, setResult] = useState<{ key: string; items: TrashedItem[]; hasNext: boolean; count: number } | null>(
     null,
   );
@@ -60,8 +61,7 @@ export default function TrashPage() {
   }, [tab, page, resultKey]);
 
   function selectTab(next: Tab) {
-    setTab(next);
-    setPage(1);
+    setValue("type", next === "all" ? null : next);
   }
 
   function dropItem(item: TrashedItem) {
@@ -96,10 +96,7 @@ export default function TrashPage() {
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="font-display text-display text-on-surface">{t("title")}</h1>
-        <p className="font-body-lg text-body-lg text-on-surface-variant mt-2">{t("description")}</p>
-      </div>
+      <PageHeader title={t("title")} description={t("description")} />
 
       <div className="border-b border-outline-variant">
         <div className="flex flex-wrap items-center gap-2">
@@ -108,13 +105,13 @@ export default function TrashPage() {
               key={value}
               type="button"
               onClick={() => selectTab(value)}
-              className={`flex items-center gap-1.5 px-4 py-2 font-label-caps text-label-caps uppercase border-b-2 transition-colors -mb-px ${
+              className={`flex items-center gap-1.5 px-4 py-2 font-label-caps text-label-caps border-b-2 transition-colors -mb-px ${
                 tab === value
                   ? "text-primary border-primary"
                   : "text-on-surface-variant border-transparent hover:text-on-surface"
               }`}
             >
-              {value !== "all" && <Icon name={TYPE_ICON[value]} size={16} />}
+              {value !== "all" && <Icon name={ITEM_ICON[value]} size={16} />}
               {t(`tab_${value}`)}
             </button>
           ))}
@@ -125,7 +122,7 @@ export default function TrashPage() {
         <p className="flex flex-wrap items-center gap-2 font-body-md text-body-md text-on-surface" role="status">
           <Icon name="check_circle" size={18} className="text-primary" />
           {t("restored", { title: restored.title })}
-          <Link href={`${TYPE_ROUTE[restored.type]}/${restored.id}`} className="text-primary hover:underline">
+          <Link href={`${ITEM_ROUTE_PREFIX[restored.type]}/${restored.id}`} className="text-primary hover:underline">
             {t("open")}
           </Link>
         </p>
@@ -146,9 +143,9 @@ export default function TrashPage() {
           {items.map((item) => (
             <div
               key={`${item.type}:${item.id}`}
-              className="flex flex-wrap items-center gap-3 bg-surface-container-low border border-outline-variant rounded-xl p-4"
+              className="flex flex-wrap items-center gap-3 bg-surface-container-lowest border border-outline-variant rounded-xl p-4"
             >
-              <Icon name={TYPE_ICON[item.type]} size={20} className="text-on-surface-variant shrink-0" />
+              <Icon name={ITEM_ICON[item.type]} size={20} className="text-on-surface-variant shrink-0" />
               <div className="flex-1 min-w-48">
                 <p className="font-body-md text-body-md text-on-surface truncate">{item.title}</p>
                 <p className="font-mono-sm text-mono-sm text-on-surface-variant">

@@ -3,14 +3,15 @@
 import { useTranslations } from "next-intl";
 import { useEffect, useMemo, useState } from "react";
 
-import { Can } from "@/components/auth/Can";
+import { AttentionPanel } from "@/components/dashboard/AttentionPanel";
+import { ContinuePanel } from "@/components/dashboard/ContinuePanel";
 import { ArticleCard, KnowledgeCardGridSkeleton } from "@/components/knowledge/ArticleCard";
 import { ActivityLineSkeleton } from "@/components/knowledge/KnowledgeSkeletons";
 import { QuestionCard } from "@/components/knowledge/QuestionCard";
 import { Avatar } from "@/components/ui/Avatar";
-import { Button } from "@/components/ui/Button";
 import { Icon } from "@/components/ui/Icon";
 import { Modal } from "@/components/ui/Modal";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Skeleton, SkeletonText } from "@/components/ui/Skeleton";
 import { StatCard } from "@/components/ui/StatCard";
 import { Link } from "@/i18n/navigation";
@@ -28,7 +29,7 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { useHasPermission } from "@/lib/auth/permissions";
 import { formatRelativeTime } from "@/lib/datetime";
 import { errorMessage } from "@/lib/errors";
-import { formatPersonName } from "@/lib/format";
+import { formatPersonName, userHref } from "@/lib/format";
 import { RELATABLE_ROUTE_PREFIX } from "@/lib/knowledgeTypes";
 
 // Maps an audit action string (see backend/audit/views.py's
@@ -119,32 +120,12 @@ export default function DashboardPage() {
 
   return (
     <div className="space-y-8">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="font-display text-display text-on-surface">
-            {user ? t("welcomeWithName", { name: formatPersonName(user) ?? user.email }) : t("welcome")}
-          </h1>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mt-2">{t("subtitle")}</p>
-        </div>
-        <div className="flex items-center gap-3">
-          <Can permission="question.create">
-            <Link href="/knowledge/questions/new">
-              <Button variant="secondary">
-                <Icon name="forum" size={18} />
-                {t("askQuestionButton")}
-              </Button>
-            </Link>
-          </Can>
-          <Can permission="article.create">
-            <Link href="/knowledge/articles/new">
-              <Button>
-                <Icon name="add" size={18} />
-                {t("newArticleButton")}
-              </Button>
-            </Link>
-          </Can>
-        </div>
-      </div>
+      <PageHeader
+        title={
+          user ? t("welcomeWithName", { name: user.first_name || formatPersonName(user) || user.email }) : t("welcome")
+        }
+        description={t("subtitle")}
+      />
 
       {loadError && (
         <p className="font-body-md text-body-md text-error" role="alert">
@@ -152,40 +133,98 @@ export default function DashboardPage() {
         </p>
       )}
 
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-8">
+          <AttentionPanel />
+        </div>
+        <div className="lg:col-span-4">
+          <ContinuePanel />
+        </div>
+      </div>
+
       <div className={`grid grid-cols-1 sm:grid-cols-2 gap-4 ${canReadSops ? "lg:grid-cols-3" : ""}`}>
         <StatCard label={t("statArticlesLabel")} value={articleCount} icon="menu_book" />
         <StatCard label={t("statQuestionsLabel")} value={openQuestionCount} icon="forum" />
         {canReadSops && <StatCard label={t("statSopsLabel")} value={sopCount} icon="description" />}
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-8 space-y-4">
-          <div className="flex items-center justify-between">
-            <h2 className="font-headline-md text-headline-md text-on-surface">{t("recentlyUpdatedTitle")}</h2>
-            <Link href="/knowledge" className="font-label-caps text-label-caps uppercase text-primary">
-              {t("viewAllLink")}
-            </Link>
-          </div>
+      <div className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="font-headline-md text-headline-md text-on-surface">{t("recentlyUpdatedTitle")}</h2>
+          <Link href="/knowledge" className="font-label-caps text-label-caps text-primary">
+            {t("viewAllLink")}
+          </Link>
+        </div>
 
-          {recentItems === null ? (
-            <KnowledgeCardGridSkeleton count={4} />
-          ) : recentItems.length === 0 ? (
-            <p className="font-body-md text-body-md text-on-surface-variant">{t("recentEmptyState")}</p>
-          ) : (
-            <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-              {recentItems.map((item) =>
-                item.type === "article" ? (
-                  <ArticleCard key={`article-${item.data.id}`} article={item.data} />
-                ) : (
-                  <QuestionCard key={`question-${item.data.id}`} question={item.data} />
-                ),
-              )}
+        {recentItems === null ? (
+          <KnowledgeCardGridSkeleton count={4} />
+        ) : recentItems.length === 0 ? (
+          <p className="font-body-md text-body-md text-on-surface-variant">{t("recentEmptyState")}</p>
+        ) : (
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+            {recentItems.map((item) =>
+              item.type === "article" ? (
+                <ArticleCard key={`article-${item.data.id}`} article={item.data} />
+              ) : (
+                <QuestionCard key={`question-${item.data.id}`} question={item.data} />
+              ),
+            )}
+          </div>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <div className="lg:col-span-8 bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-4">
+          <h2 className="font-headline-md text-headline-md text-on-surface">{t("activityTitle")}</h2>
+
+          {activity === null ? (
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4" role="status" aria-busy="true">
+              {Array.from({ length: 6 }).map((_, index) => (
+                <ActivityLineSkeleton key={index} />
+              ))}
             </div>
+          ) : activity.length === 0 ? (
+            <p className="font-body-md text-body-md text-on-surface-variant">{t("activityEmptyState")}</p>
+          ) : (
+            <ul className="grid grid-cols-1 sm:grid-cols-2 gap-x-6 gap-y-4">
+              {activity.map((entry) => {
+                const actionKey = ACTIVITY_ACTION_KEYS[entry.action];
+                const actionLabel = actionKey ? t(`activityActions.${actionKey}`) : entry.action;
+                return (
+                  <li key={entry.id} className="flex gap-2.5">
+                    <span className="mt-1.5 size-1.5 rounded-full bg-primary shrink-0" />
+                    <div className="min-w-0">
+                      <p className="font-body-md text-body-md text-on-surface">
+                        {entry.actor ? (
+                          <Link href={userHref(entry.actor)} className="font-medium hover:text-primary hover:underline">
+                            {formatPersonName(entry.actor)}
+                          </Link>
+                        ) : (
+                          <span className="font-medium">{t("systemActor")}</span>
+                        )}{" "}
+                        {actionLabel}{" "}
+                        {entry.target && (
+                          <Link
+                            href={`${RELATABLE_ROUTE_PREFIX[entry.target.type]}/${entry.target.id}`}
+                            className="text-primary hover:underline"
+                          >
+                            {entry.target.title}
+                          </Link>
+                        )}
+                      </p>
+                      <p className="font-mono-sm text-mono-sm text-on-surface-variant mt-0.5">
+                        {formatRelativeTime(entry.created_at)}
+                      </p>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
           )}
         </div>
 
         <div className="lg:col-span-4 space-y-6">
-          <div className="bg-surface-container-low border border-outline-variant rounded-xl p-4 space-y-4">
+          <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-4">
             <div className="flex items-center justify-between gap-2 flex-wrap">
               <h2 className="font-headline-md text-headline-md text-on-surface">{t("leaderboardTitle")}</h2>
               <div className="flex items-center gap-1">
@@ -194,7 +233,7 @@ export default function DashboardPage() {
                     key={period}
                     type="button"
                     onClick={() => setLeaderboardPeriod(period)}
-                    className={`px-2.5 py-1 rounded-lg font-label-caps text-label-caps uppercase transition-colors ${
+                    className={`px-2.5 py-1 rounded-lg font-label-caps text-label-caps transition-colors ${
                       leaderboardPeriod === period
                         ? "bg-primary-container text-on-primary-container"
                         : "text-on-surface-variant hover:bg-surface-variant"
@@ -227,11 +266,11 @@ export default function DashboardPage() {
                       <span className="w-5 font-mono-sm text-mono-sm text-on-surface-variant shrink-0 font-bold">
                         {index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `${index + 1}`}
                       </span>
-                      <Link href={`/users/${entry.user.id}`} className="shrink-0">
+                      <Link href={userHref(entry.user)} className="shrink-0">
                         <Avatar person={entry.user} size="sm" />
                       </Link>
                       <Link
-                        href={`/users/${entry.user.id}`}
+                        href={userHref(entry.user)}
                         className="flex-1 min-w-0 font-body-md text-body-md text-on-surface truncate hover:text-primary hover:underline transition-colors"
                       >
                         {formatPersonName(entry.user)}
@@ -247,7 +286,7 @@ export default function DashboardPage() {
                   <button
                     type="button"
                     onClick={() => setIsAllContributorsOpen(true)}
-                    className="w-full py-1 text-center font-label-caps text-label-caps uppercase text-primary hover:underline transition-colors flex items-center justify-center gap-1.5"
+                    className="w-full py-1 text-center font-label-caps text-label-caps text-primary hover:underline transition-colors flex items-center justify-center gap-1.5"
                   >
                     <span>{t("viewAllContributors", { count: leaderboard.length })}</span>
                     <Icon name="arrow_forward" size={14} />
@@ -259,62 +298,6 @@ export default function DashboardPage() {
         </div>
       </div>
 
-      <div className="bg-surface-container-low border border-outline-variant rounded-xl p-4 space-y-4">
-        <h2 className="font-headline-md text-headline-md text-on-surface">{t("activityTitle")}</h2>
-
-        {activity === null ? (
-          <div
-            className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-4"
-            role="status"
-            aria-busy="true"
-          >
-            {Array.from({ length: 6 }).map((_, index) => (
-              <ActivityLineSkeleton key={index} />
-            ))}
-          </div>
-        ) : activity.length === 0 ? (
-          <p className="font-body-md text-body-md text-on-surface-variant">{t("activityEmptyState")}</p>
-        ) : (
-          <ul className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-4">
-            {activity.map((entry) => {
-              const actionKey = ACTIVITY_ACTION_KEYS[entry.action];
-              const actionLabel = actionKey ? t(`activityActions.${actionKey}`) : entry.action;
-              return (
-                <li key={entry.id} className="flex gap-2.5">
-                  <span className="mt-1.5 size-1.5 rounded-full bg-primary shrink-0" />
-                  <div className="min-w-0">
-                    <p className="font-body-md text-body-md text-on-surface">
-                      {entry.actor ? (
-                        <Link
-                          href={`/users/${entry.actor.id}`}
-                          className="font-medium hover:text-primary hover:underline"
-                        >
-                          {formatPersonName(entry.actor)}
-                        </Link>
-                      ) : (
-                        <span className="font-medium">{t("systemActor")}</span>
-                      )}{" "}
-                      {actionLabel}{" "}
-                      {entry.target && (
-                        <Link
-                          href={`${RELATABLE_ROUTE_PREFIX[entry.target.type]}/${entry.target.id}`}
-                          className="text-primary hover:underline"
-                        >
-                          {entry.target.title}
-                        </Link>
-                      )}
-                    </p>
-                    <p className="font-mono-sm text-mono-sm text-on-surface-variant mt-0.5">
-                      {formatRelativeTime(entry.created_at)}
-                    </p>
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-      </div>
-
       <Modal
         open={isAllContributorsOpen}
         onOpenChange={setIsAllContributorsOpen}
@@ -324,16 +307,14 @@ export default function DashboardPage() {
       >
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-outline-variant/60 pb-3">
-            <span className="font-label-caps text-label-caps uppercase text-on-surface-variant">
-              {t("periodFilterLabel")}
-            </span>
+            <span className="font-label-caps text-label-caps text-on-surface-variant">{t("periodFilterLabel")}</span>
             <div className="flex items-center gap-1 rounded-lg bg-surface-container-high p-1">
               {LEADERBOARD_PERIODS.map((period) => (
                 <button
                   key={period}
                   type="button"
                   onClick={() => setLeaderboardPeriod(period)}
-                  className={`px-2.5 py-1 rounded-md font-label-caps text-label-caps uppercase transition-colors text-xs ${
+                  className={`px-2.5 py-1 rounded-md font-label-caps text-label-caps transition-colors text-xs ${
                     leaderboardPeriod === period
                       ? "bg-surface-container-lowest text-primary shadow-xs font-bold"
                       : "text-on-surface-variant hover:text-on-surface"
@@ -356,7 +337,7 @@ export default function DashboardPage() {
                     {index === 0 ? "🥇" : index === 1 ? "🥈" : index === 2 ? "🥉" : `#${index + 1}`}
                   </div>
                   <Link
-                    href={`/users/${entry.user.id}`}
+                    href={userHref(entry.user)}
                     className="shrink-0"
                     onClick={() => setIsAllContributorsOpen(false)}
                   >
@@ -364,7 +345,7 @@ export default function DashboardPage() {
                   </Link>
                   <div className="flex-1 min-w-0">
                     <Link
-                      href={`/users/${entry.user.id}`}
+                      href={userHref(entry.user)}
                       onClick={() => setIsAllContributorsOpen(false)}
                       className="font-headline-sm text-headline-sm font-semibold text-on-surface block truncate hover:text-primary hover:underline transition-colors"
                     >

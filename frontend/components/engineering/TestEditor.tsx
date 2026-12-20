@@ -23,6 +23,7 @@ import { createTest, getProjects, updateTest, type TestWritePayload } from "@/li
 import type { ProjectSummary, TestDetail, TestPassFail, TestRunStatus, TestType, Visibility } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
 import { TEST_PASS_FAIL_ICONS, TEST_STATUS_ICONS, TEST_TYPE_ICONS } from "@/lib/optionIcons";
+import { toast } from "@/lib/toast";
 import { useSaveOnce } from "@/lib/useSaveOnce";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 
@@ -160,6 +161,7 @@ export function TestEditor({ test, onDirtyChange, initialProjectId = null }: Tes
         markCreated(saved.id);
         await syncRestrictedAccess(saved.id);
         router.push(`/tests/${saved.id}`);
+        toast({ message: commonT("saved") });
       });
     } catch (err) {
       setError(errorMessage(err));
@@ -167,7 +169,7 @@ export function TestEditor({ test, onDirtyChange, initialProjectId = null }: Tes
   }
 
   return (
-    <div className="space-y-4 max-w-[800px] mx-auto">
+    <div className="space-y-4 max-w-[800px] nav-min:max-w-[1100px] mx-auto">
       <div className="space-y-4 border-b border-outline-variant pb-4">
         <ChangedIndicator changed={fieldChanged.title}>
           <TitleInput value={title} onChange={setTitle} placeholder={t("titlePlaceholder")} autoFocus={!test} />
@@ -203,9 +205,7 @@ export function TestEditor({ test, onDirtyChange, initialProjectId = null }: Tes
               "YYYY-MM-DD" calendar date (Django DateField), same as
               Failure.date - see FailureEditor.tsx's matching comment. */}
           <ChangedIndicator changed={fieldChanged.date} className="space-y-2">
-            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
-              {t("dateLabel")}
-            </label>
+            <label className="block font-label-caps text-label-caps text-on-surface-variant">{t("dateLabel")}</label>
             <input
               type="date"
               className={INPUT_CLASS}
@@ -259,7 +259,7 @@ export function TestEditor({ test, onDirtyChange, initialProjectId = null }: Tes
       </div>
 
       <div className="space-y-2">
-        <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">{t("objectiveLabel")}</h3>
+        <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("objectiveLabel")}</h3>
         <ChangedIndicator changed={fieldChanged.objective}>
           <MarkdownEditor
             value={objective}
@@ -270,7 +270,7 @@ export function TestEditor({ test, onDirtyChange, initialProjectId = null }: Tes
         </ChangedIndicator>
       </div>
       <div className="space-y-2">
-        <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">{t("configurationLabel")}</h3>
+        <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("configurationLabel")}</h3>
         <ChangedIndicator changed={fieldChanged.configuration}>
           <MarkdownEditor
             value={configuration}
@@ -281,7 +281,7 @@ export function TestEditor({ test, onDirtyChange, initialProjectId = null }: Tes
         </ChangedIndicator>
       </div>
       <div className="space-y-2">
-        <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">{t("procedureLabel")}</h3>
+        <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("procedureLabel")}</h3>
         <ChangedIndicator changed={fieldChanged.procedure}>
           <MarkdownEditor
             value={procedure}
@@ -292,7 +292,7 @@ export function TestEditor({ test, onDirtyChange, initialProjectId = null }: Tes
         </ChangedIndicator>
       </div>
       <div className="space-y-2">
-        <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">{t("resultsLabel")}</h3>
+        <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("resultsLabel")}</h3>
         <ChangedIndicator changed={fieldChanged.results}>
           <MarkdownEditor
             value={results}
@@ -303,7 +303,7 @@ export function TestEditor({ test, onDirtyChange, initialProjectId = null }: Tes
         </ChangedIndicator>
       </div>
       <div className="space-y-2">
-        <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">{t("conclusionLabel")}</h3>
+        <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("conclusionLabel")}</h3>
         <ChangedIndicator changed={fieldChanged.conclusion}>
           <MarkdownEditor
             value={conclusion}

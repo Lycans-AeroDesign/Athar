@@ -110,7 +110,7 @@ export function PlatformErrorDetail({ id }: { id: string }) {
               <span
                 className={
                   event.resolved_at
-                    ? "rounded-full px-2 py-0.5 bg-secondary-container text-on-secondary-container"
+                    ? "rounded-full px-2 py-0.5 bg-success-container text-on-success-container"
                     : "rounded-full px-2 py-0.5 bg-surface-container-high text-on-surface"
                 }
               >

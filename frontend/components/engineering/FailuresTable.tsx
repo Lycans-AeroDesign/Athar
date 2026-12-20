@@ -45,7 +45,7 @@ export function FailuresTable({ failures, ordering, onOrderingChange }: Failures
       labelKey: "colSeverity",
       render: (failure) => (
         <span
-          className={`inline-flex items-center px-2 py-1 rounded-full font-label-caps text-label-caps uppercase ${FAILURE_SEVERITY_CLASSES[failure.severity]}`}
+          className={`inline-flex items-center px-2 py-1 rounded-full font-label-caps text-label-caps ${FAILURE_SEVERITY_CLASSES[failure.severity]}`}
         >
           {severityT(failure.severity)}
         </span>
@@ -65,7 +65,7 @@ export function FailuresTable({ failures, ordering, onOrderingChange }: Failures
       labelKey: "colStatus",
       render: (failure) => (
         <span
-          className={`inline-flex items-center px-2 py-1 rounded-full font-label-caps text-label-caps uppercase ${FAILURE_STATUS_CLASSES[failure.status]}`}
+          className={`inline-flex items-center px-2 py-1 rounded-full font-label-caps text-label-caps ${FAILURE_STATUS_CLASSES[failure.status]}`}
         >
           {statusT(failure.status)}
         </span>

@@ -28,6 +28,7 @@ import { getCategories } from "@/lib/api/knowledge";
 import type { Category, DocType, DocumentDetail, DocumentSource, Visibility } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
 import { DOC_SOURCE_ICONS, DOC_TYPE_ICONS } from "@/lib/optionIcons";
+import { toast } from "@/lib/toast";
 import { useSaveOnce } from "@/lib/useSaveOnce";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 
@@ -185,6 +186,7 @@ export function DocumentEditor({ document, onDirtyChange, initialProjectId = nul
         markCreated(saved.id);
         await syncRestrictedAccess(saved.id);
         router.push(`/documents/${saved.id}`);
+        toast({ message: commonT("saved") });
       });
     } catch (err) {
       setError(errorMessage(err));
@@ -192,7 +194,7 @@ export function DocumentEditor({ document, onDirtyChange, initialProjectId = nul
   }
 
   return (
-    <div className="space-y-4 max-w-[800px] mx-auto">
+    <div className="space-y-4 max-w-[800px] nav-min:max-w-[1100px] mx-auto">
       <div className="space-y-4 border-b border-outline-variant pb-4">
         <ChangedIndicator changed={fieldChanged.title}>
           <TitleInput value={title} onChange={setTitle} placeholder={t("titlePlaceholder")} autoFocus={!document} />
@@ -246,7 +248,7 @@ export function DocumentEditor({ document, onDirtyChange, initialProjectId = nul
               "YYYY-MM-DD" calendar date (Django DateField), same as
               Failure.date/Test.date. */}
           <ChangedIndicator changed={fieldChanged.publicationDate} className="space-y-2">
-            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+            <label className="block font-label-caps text-label-caps text-on-surface-variant">
               {t("publicationDateLabel")}
             </label>
             <input
@@ -319,7 +321,7 @@ export function DocumentEditor({ document, onDirtyChange, initialProjectId = nul
       </div>
 
       <div className="space-y-2">
-        <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">{t("descriptionLabel")}</h3>
+        <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("descriptionLabel")}</h3>
         <ChangedIndicator changed={fieldChanged.description}>
           <MarkdownEditor
             value={description}

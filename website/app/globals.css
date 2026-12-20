@@ -1,8 +1,8 @@
 @import "tailwindcss";
 
 /* Athar landing page tokens.
-   Light is the default: warm paper neutrals with ink in the app's navy
-   (#00247d, frontend/app/[locale]/globals.css). [data-theme="dark"] uses
+   Light is the default: warm paper neutrals with the app's default blue
+   (#1d4ed8, primary_color in backend/organization/models.py). [data-theme="dark"] uses
    the app's dark accent, periwinkle #b7c4ff, on ink-blue surfaces. */
 :root {
   color-scheme: light;
@@ -14,10 +14,10 @@
   --fg: #191b22;
   --fg-muted: #4c4f5c;
   --fg-subtle: #686b76;
-  --accent: #00247d;
+  --accent: #1d4ed8;
   --accent-fg: #ffffff;
-  --accent-hover: #001a5c;
-  --accent-soft: rgb(0 36 125 / 0.06);
+  --accent-hover: #1e40af;
+  --accent-soft: rgb(29 78 216 / 0.06);
   --signal: #b3391a; /* failure/loss line in the handover diagram only */
   --shot-shadow: 0 1px 2px rgb(31 27 22 / 0.05), 0 16px 40px -16px rgb(31 27 22 / 0.18);
 }

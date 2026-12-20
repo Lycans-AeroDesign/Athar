@@ -7,7 +7,7 @@ import type { SubscriptionStatus } from "@/lib/api/billing";
 const STYLES: Record<SubscriptionStatus, string> = {
   exempt: "bg-surface-variant text-on-surface-variant",
   trialing: "bg-secondary-container text-on-secondary-container",
-  active: "bg-secondary-container text-on-secondary-container",
+  active: "bg-success-container text-on-success-container",
   grace: "bg-error-container text-on-error-container",
   expired: "bg-error text-on-error",
 };

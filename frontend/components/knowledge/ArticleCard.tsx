@@ -6,7 +6,7 @@ import { SkeletonRegion, SkeletonText } from "@/components/ui/Skeleton";
 import { Link } from "@/i18n/navigation";
 import type { ArticleSummary } from "@/lib/api/types";
 import { formatRelativeTime } from "@/lib/datetime";
-import { formatPersonName } from "@/lib/format";
+import { formatPersonName, userHref } from "@/lib/format";
 
 import { StatusPill } from "./StatusPill";
 
@@ -15,10 +15,10 @@ export function ArticleCard({ article }: { article: ArticleSummary }) {
   const authorName = formatPersonName(article.author);
 
   return (
-    <div className="bg-surface-container-low border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow">
+    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow">
       <Link href={`/knowledge/articles/${article.id}`} className="block">
         <div className="flex items-center justify-between mb-2">
-          <span className="flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant">
+          <span className="flex items-center gap-1 font-label-caps text-label-caps text-on-surface-variant">
             <Icon name="menu_book" size={14} />
             {t("article.badgeLabel")}
           </span>
@@ -44,7 +44,7 @@ export function ArticleCard({ article }: { article: ArticleSummary }) {
           byline gets its own separate link to their profile instead. */}
       {authorName && article.author && (
         <div className="pt-3 border-t border-outline-variant font-body-md text-body-md text-on-surface-variant">
-          <Link href={`/users/${article.author.id}`} className="hover:text-primary hover:underline transition-colors">
+          <Link href={userHref(article.author)} className="hover:text-primary hover:underline transition-colors">
             {t("article.byAuthor", { name: authorName })}
           </Link>
         </div>
@@ -60,7 +60,7 @@ export function ArticleCard({ article }: { article: ArticleSummary }) {
  */
 export function KnowledgeCardSkeleton() {
   return (
-    <div className="bg-surface-container-low border border-outline-variant rounded-xl p-4">
+    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4">
       <div className="flex items-center justify-between mb-2">
         <SkeletonText variant="label-caps" width="w-20" />
         <SkeletonText variant="mono-sm" width="w-16" />

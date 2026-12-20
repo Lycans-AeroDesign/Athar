@@ -36,6 +36,7 @@ import type { ArticleDetail, Category, KnowledgeAuthor, Visibility } from "@/lib
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useHasPermission } from "@/lib/auth/permissions";
 import { errorMessage } from "@/lib/errors";
+import { toast } from "@/lib/toast";
 import { useSaveOnce } from "@/lib/useSaveOnce";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 
@@ -171,6 +172,7 @@ export function ArticleEditor({ article, onDirtyChange, initialProjectId = null 
         }
         if (after) await after(saved.id);
         router.push(`/knowledge/articles/${saved.id}`);
+        toast({ message: commonT("saved") });
       });
     } catch (err) {
       setError(errorMessage(err));
@@ -183,7 +185,7 @@ export function ArticleEditor({ article, onDirtyChange, initialProjectId = null 
   const saveLabel = !article || status === "DRAFT" ? t("saveDraft") : t("save");
 
   return (
-    <div className="space-y-4 max-w-[800px] mx-auto">
+    <div className="space-y-4 max-w-[800px] nav-min:max-w-[1100px] mx-auto">
       <div className="space-y-4 border-b border-outline-variant pb-4">
         <ChangedIndicator changed={fieldChanged.title}>
           <TitleInput value={title} onChange={setTitle} placeholder={t("titlePlaceholder")} autoFocus={!article} />
@@ -261,7 +263,7 @@ export function ArticleEditor({ article, onDirtyChange, initialProjectId = null 
         )}
         {canManageCollections && (
           <div className="space-y-1">
-            <span className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+            <span className="block font-label-caps text-label-caps text-on-surface-variant">
               {t("collectionsLabel")}
             </span>
             <CollectionMembershipPicker

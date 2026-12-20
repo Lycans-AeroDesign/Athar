@@ -4,8 +4,8 @@ import type { ArticleStatus } from "@/lib/api/types";
 
 const STATUS_CLASSES: Record<ArticleStatus, string> = {
   DRAFT: "bg-surface-variant text-on-surface-variant",
-  IN_REVIEW: "bg-callout-warning/15 text-callout-warning ring-1 ring-inset ring-callout-warning/40",
-  PUBLISHED: "bg-primary-container text-on-primary-container",
+  IN_REVIEW: "bg-warning-container text-on-warning-container",
+  PUBLISHED: "bg-success-container text-on-success-container",
   REJECTED: "bg-error-container text-on-error-container",
   ARCHIVED: "bg-surface-variant text-on-surface-variant",
 };
@@ -30,7 +30,7 @@ export function StatusPill({ status }: { status: ArticleStatus }) {
 
   return (
     <span
-      className={`inline-flex items-center font-label-caps text-label-caps uppercase rounded-full px-2.5 py-1 ${STATUS_CLASSES[status]}`}
+      className={`inline-flex items-center font-label-caps text-label-caps rounded-full px-2.5 py-1 ${STATUS_CLASSES[status]}`}
     >
       {t(labelKey)}
     </span>

@@ -36,7 +36,7 @@ interface ComponentImportModalProps {
 }
 
 const ACTION_BADGE_CLASSES: Record<ComponentImportRowAction, string> = {
-  create: "bg-primary-container text-on-primary-container",
+  create: "bg-success-container text-on-success-container",
   // Not callout-warning (amber) - that reads as a caution rather than a
   // neutral "this will change" preview state.
   update: "bg-secondary-container text-on-secondary-container",
@@ -238,7 +238,7 @@ export function ComponentImportModal({
 
         {preview && preview.summary.duplicate_groups > 0 && !isCommitted && (
           <fieldset className="space-y-2 rounded-lg border border-outline-variant p-3">
-            <legend className="px-1 font-label-caps text-label-caps text-on-surface-variant uppercase">
+            <legend className="px-1 font-label-caps text-label-caps text-on-surface-variant">
               {t("importDuplicatesTitle", { count: preview.summary.duplicate_groups })}
             </legend>
             {(["separate", "merge"] as const).map((value) => (
@@ -305,7 +305,7 @@ function ImportRowCard({ row }: { row: ComponentImportRow }) {
           {row.name}
         </span>
         <span
-          className={`font-label-caps text-label-caps uppercase rounded-full px-2.5 py-1 shrink-0 ${ACTION_BADGE_CLASSES[row.action]}`}
+          className={`font-label-caps text-label-caps rounded-full px-2.5 py-1 shrink-0 ${ACTION_BADGE_CLASSES[row.action]}`}
         >
           {t(`importAction${capitalize(row.action)}`)}
         </span>
@@ -332,7 +332,7 @@ function ImportRowCard({ row }: { row: ComponentImportRow }) {
         <dl className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-1">
           {changeEntries.map(([field, change]) => (
             <div key={field} className="contents">
-              <dt className="font-label-caps text-label-caps text-on-surface-variant uppercase">
+              <dt className="font-label-caps text-label-caps text-on-surface-variant">
                 {FIELD_LABEL_KEYS[field] ? t(FIELD_LABEL_KEYS[field]) : field}
               </dt>
               <dd className="font-body-md text-body-md text-on-surface wrap-anywhere">

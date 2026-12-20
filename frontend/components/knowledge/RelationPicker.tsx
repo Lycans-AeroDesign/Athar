@@ -8,7 +8,7 @@ import { INPUT_CLASS } from "@/components/ui/inputStyles";
 import { Modal } from "@/components/ui/Modal";
 import { quickSearch } from "@/lib/api/knowledge";
 import type { RelatableType, SearchResult } from "@/lib/api/types";
-import { RELATABLE_ICON as ICON_BY_TYPE, relationshipChoicesFor } from "@/lib/knowledgeTypes";
+import { formatRelationName, RELATABLE_ICON as ICON_BY_TYPE, relationshipChoicesFor } from "@/lib/knowledgeTypes";
 
 const GENERIC_RELATED = "RELATED";
 
@@ -35,7 +35,7 @@ export function RelationTypeChoices({ sourceType, otherType, current, onPick }: 
       {relationshipChoicesFor(sourceType, otherType).map(({ verb }) => (
         <li key={verb}>
           <button type="button" onClick={() => onPick(verb)} className={itemClass(current === verb)}>
-            {verb}
+            {formatRelationName(verb)}
             {current === verb && <Icon name="check" size={14} />}
           </button>
         </li>
@@ -148,7 +148,7 @@ export function RelationPickerModal({
           <button
             type="button"
             onClick={() => setPendingResult(null)}
-            className="flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-on-surface transition-colors"
+            className="flex items-center gap-1 font-label-caps text-label-caps text-on-surface-variant hover:text-on-surface transition-colors"
           >
             <Icon name="arrow_back" size={14} />
             {t("backToSearch")}

@@ -6,12 +6,13 @@ import { useState } from "react";
 
 import { CollectionFormModal } from "@/components/knowledge/CollectionFormModal";
 import { CollectionDetailSkeleton } from "@/components/knowledge/KnowledgeSkeletons";
+import { BackLink } from "@/components/ui/BackLink";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { DetailActions } from "@/components/ui/DetailActions";
 import { DetailMessage } from "@/components/ui/DetailMessage";
 import { Icon } from "@/components/ui/Icon";
 import { IconButton } from "@/components/ui/IconButton";
 import { Markdown } from "@/components/ui/Markdown";
-import { ShareButton } from "@/components/ui/ShareButton";
 import { TagChip } from "@/components/ui/TagChip";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { UpdatedBadge } from "@/components/ui/UpdatedBadge";
@@ -126,42 +127,29 @@ export default function CollectionPage() {
   }
 
   return (
-    <div className="space-y-6 max-w-[800px]">
-      <Link
-        href={collection.content_scope === "ARTICLE" ? "/knowledge" : "/sops"}
-        className="inline-flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-on-surface transition-colors"
-      >
-        <Icon name="arrow_back" size={16} />
+    <div className="space-y-6 max-w-[800px] nav-min:max-w-none">
+      <BackLink href={collection.content_scope === "ARTICLE" ? "/knowledge" : "/sops"}>
         {collection.content_scope === "ARTICLE" ? t("backToKnowledge") : t("backToSops")}
-      </Link>
+      </BackLink>
 
-      <div className="border-t-4 border-primary rounded-t-xl bg-surface pt-6 space-y-3">
+      <div className="space-y-3">
         <div className="flex flex-wrap items-start justify-between gap-3">
-          <span className="inline-flex items-center gap-1.5 bg-primary-container text-on-primary-container font-label-caps text-label-caps px-2.5 py-1 rounded-full uppercase">
+          <span className="inline-flex items-center gap-1.5 bg-primary-container text-on-primary-container font-label-caps text-label-caps px-2.5 py-1 rounded-full">
             <Icon name={collection.mode === "SERIES" ? "format_list_numbered" : "folder_open"} size={14} />
             {collection.mode === "SERIES" ? t("mode.SERIES") : t("mode.FOLDER")}
           </span>
-          <div className="flex items-center gap-2">
-            {/* Member link only (copy / native share sheet) - public share
-                links exist for articles and SOPs, not collections. */}
-            <ShareButton title={collection.title} />
-            {canManage && (
-              <>
-                <IconButton
-                  icon="edit"
-                  variant="secondary"
-                  aria-label={t("edit.button")}
-                  onClick={() => setEditOpen(true)}
-                />
-                <IconButton
-                  icon="delete"
-                  variant="danger"
-                  aria-label={t("deleteButton")}
-                  onClick={() => setDeleteOpen(true)}
-                />
-              </>
-            )}
-          </div>
+          {/* Member link only (copy / native share sheet) - public share
+              links exist for articles and SOPs, not collections. */}
+          <DetailActions
+            key={collection.id}
+            share={{ title: collection.title }}
+            edit={canManage ? { label: t("edit.button"), onSelect: () => setEditOpen(true) } : undefined}
+            menuItems={
+              canManage
+                ? [{ label: t("deleteButton"), icon: "delete", danger: true, onSelect: () => setDeleteOpen(true) }]
+                : []
+            }
+          />
         </div>
         <h1 className="font-display text-display text-on-surface">{collection.title}</h1>
         {collection.tags.length > 0 && (
@@ -228,7 +216,7 @@ export default function CollectionPage() {
                     ? "bg-surface-container opacity-40 border border-dashed border-primary"
                     : dropIndex === index && dragIndex !== null && dropIndex !== dragIndex
                       ? "bg-primary-container border-2 border-primary"
-                      : "bg-surface-container-low border border-outline-variant"
+                      : "bg-surface-container-lowest border border-outline-variant"
                 }`}
               >
                 {canManage && (

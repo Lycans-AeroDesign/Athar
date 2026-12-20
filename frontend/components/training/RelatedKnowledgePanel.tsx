@@ -86,9 +86,9 @@ export function RelatedKnowledgePanel({ lessonId, canEdit }: RelatedKnowledgePan
   if (references.length === 0 && !canEdit) return null;
 
   return (
-    <div className="bg-surface-container-low border border-outline-variant rounded-xl">
+    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl">
       <div className="flex items-center justify-between gap-2 p-4 border-b border-outline-variant bg-surface-container-high rounded-t-xl">
-        <h3 className="font-label-caps text-label-caps text-on-surface uppercase tracking-wide flex items-center gap-2">
+        <h3 className="font-label-caps text-label-caps text-on-surface tracking-wide flex items-center gap-2">
           <Icon name="hub" size={16} />
           {t("title")}
         </h3>

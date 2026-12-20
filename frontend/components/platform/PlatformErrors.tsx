@@ -143,7 +143,7 @@ export function PlatformErrors() {
                   <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 font-mono-sm text-mono-sm text-on-surface-variant">
                     <SourceBadge source={item.source} />
                     {item.resolved_at && (
-                      <span className="rounded-full px-2 py-0.5 bg-secondary-container text-on-secondary-container">
+                      <span className="rounded-full px-2 py-0.5 bg-success-container text-on-success-container">
                         {t("resolvedBadge")}
                       </span>
                     )}

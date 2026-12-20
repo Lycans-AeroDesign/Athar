@@ -59,7 +59,7 @@ export function DataTable<T extends { id: string }>({
               if (!column.field) {
                 return (
                   <th key={index} scope="col" className="px-4 py-3 text-start whitespace-nowrap">
-                    <span className="font-label-caps text-label-caps text-on-surface-variant uppercase">
+                    <span className="font-label-caps text-label-caps text-on-surface-variant">
                       {t(column.labelKey)}
                     </span>
                   </th>
@@ -73,7 +73,7 @@ export function DataTable<T extends { id: string }>({
                   <button
                     type="button"
                     onClick={() => onOrderingChange(toggleOrdering(field))}
-                    className="group inline-flex w-full items-center gap-1 px-4 py-3 font-label-caps text-label-caps text-on-surface-variant uppercase transition-colors duration-150 hover:bg-surface-container-high hover:text-on-surface cursor-pointer"
+                    className="group inline-flex w-full items-center gap-1 px-4 py-3 font-label-caps text-label-caps text-on-surface-variant transition-colors duration-150 hover:bg-surface-container-high hover:text-on-surface cursor-pointer"
                   >
                     {t(column.labelKey)}
                     <Icon

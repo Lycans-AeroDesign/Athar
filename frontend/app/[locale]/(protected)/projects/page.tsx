@@ -5,12 +5,12 @@ import { useEffect, useState } from "react";
 
 import { Can } from "@/components/auth/Can";
 import { PROJECT_CARD_GRID, ProjectCard, ProjectCardGridSkeleton } from "@/components/engineering/ProjectCard";
-import { ActiveFilterChip } from "@/components/ui/ActiveFilterChip";
 import { Button } from "@/components/ui/Button";
 import { Combobox } from "@/components/ui/Combobox";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FilterBar, FilterField, FilterSearch, NoMatches } from "@/components/ui/FilterBar";
 import { Icon } from "@/components/ui/Icon";
-import { INPUT_CLASS } from "@/components/ui/inputStyles";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { Link } from "@/i18n/navigation";
 import { getProjects } from "@/lib/api/engineering";
@@ -18,28 +18,19 @@ import type { ProjectCard as ProjectCardData, ProjectStatus } from "@/lib/api/ty
 import { useEngineeringListFiltersEnabled } from "@/lib/auth/permissions";
 import { errorMessage } from "@/lib/errors";
 import { PROJECT_STATUS_ICONS } from "@/lib/optionIcons";
+import { useListFilters } from "@/lib/useListFilters";
 
 const STATUS_VALUES: ProjectStatus[] = ["ACTIVE", "ON_HOLD", "COMPLETED"];
+
+const FILTERS = { status: STATUS_VALUES };
 
 export default function ProjectsPage() {
   const t = useTranslations("engineering.project");
   const statusT = useTranslations("engineering.projectStatus");
-  const commonT = useTranslations("common");
   const filtersEnabled = useEngineeringListFiltersEnabled();
-
-  const [statusFilter, setStatusFilter] = useState<ProjectStatus | null>(null);
-  // Raw input vs. debounced query, same split as RelatedContent.tsx's picker
-  // search - avoids firing a request on every keystroke.
-  const [searchInput, setSearchInput] = useState("");
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
-  useEffect(() => {
-    const handle = setTimeout(() => {
-      setQuery(searchInput.trim());
-      setPage(1);
-    }, 300);
-    return () => clearTimeout(handle);
-  }, [searchInput]);
+  const { values, query, page, searchInput, setSearchInput, setValue, setPage, isFiltered, clearFilters } =
+    useListFilters(FILTERS);
+  const statusFilter = values.status as ProjectStatus | null;
 
   // Keyed by the filter+page combination it was fetched for, rather than
   // reset with a plain setProjects(null) at the top of the effect below - see
@@ -75,63 +66,37 @@ export default function ProjectsPage() {
     };
   }, [statusFilter, query, page, filterKey]);
 
-  function updateStatusFilter(value: ProjectStatus | null) {
-    setStatusFilter(value);
-    setPage(1);
-  }
-
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-display text-on-surface">{t("listTitle")}</h1>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mt-2">{t("listDescription")}</p>
-        </div>
-        <div className="flex flex-wrap items-end gap-3 w-full sm:w-auto">
-          {filtersEnabled && (
-            <div className="w-full sm:w-56">
-              <input
-                className={INPUT_CLASS}
-                placeholder={commonT("searchThisList")}
-                value={searchInput}
-                onChange={(e) => setSearchInput(e.target.value)}
-              />
-            </div>
-          )}
-          <div className="flex-1 min-w-36 sm:flex-none sm:w-48">
-            <Combobox
-              placeholder={statusT("all")}
-              options={[
-                { value: "", label: statusT("all") },
-                ...STATUS_VALUES.map((value) => ({ value, label: statusT(value), ...PROJECT_STATUS_ICONS[value] })),
-              ]}
-              value={statusFilter ?? ""}
-              onChange={(value) => updateStatusFilter((value || null) as ProjectStatus | null)}
-            />
-          </div>
+      <PageHeader
+        title={t("listTitle")}
+        description={t("listDescription")}
+        actions={
           <Can permission="project.create">
-            <Link href="/projects/new" className="w-full sm:w-auto">
-              <Button className="w-full sm:w-auto">
+            <Link href="/projects/new">
+              <Button>
                 <Icon name="add" size={18} />
                 {t("newButton")}
               </Button>
             </Link>
           </Can>
-        </div>
-      </div>
+        }
+      />
 
-      {filtersEnabled && query && (
-        <div className="flex items-center gap-2">
-          <ActiveFilterChip
-            label={query}
-            onClear={() => {
-              setSearchInput("");
-              setQuery("");
-              setPage(1);
-            }}
+      <FilterBar onClear={isFiltered ? clearFilters : undefined}>
+        {filtersEnabled && <FilterSearch value={searchInput} onChange={setSearchInput} />}
+        <FilterField>
+          <Combobox
+            placeholder={statusT("all")}
+            options={[
+              { value: "", label: statusT("all") },
+              ...STATUS_VALUES.map((value) => ({ value, label: statusT(value), ...PROJECT_STATUS_ICONS[value] })),
+            ]}
+            value={statusFilter ?? ""}
+            onChange={(value) => setValue("status", value || null)}
           />
-        </div>
-      )}
+        </FilterField>
+      </FilterBar>
 
       {error ? (
         <p className="font-body-md text-body-md text-error" role="alert">
@@ -139,6 +104,8 @@ export default function ProjectsPage() {
         </p>
       ) : projects === null ? (
         <ProjectCardGridSkeleton />
+      ) : projects.length === 0 && isFiltered ? (
+        <NoMatches onClear={clearFilters} />
       ) : projects.length === 0 ? (
         <EmptyState
           icon="architecture"

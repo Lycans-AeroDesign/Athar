@@ -47,7 +47,7 @@ export default function SharedItemPage({ params }: { params: Promise<{ token: st
           <span className="font-headline-md text-headline-md text-on-surface truncate">
             {state.status === "ready" ? state.share.organization_name : t("brand")}
           </span>
-          <span className="ms-auto flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant">
+          <span className="ms-auto flex items-center gap-1 font-label-caps text-label-caps text-on-surface-variant">
             <Icon name="visibility" size={14} />
             {t("readOnly")}
           </span>
@@ -74,7 +74,7 @@ export default function SharedItemPage({ params }: { params: Promise<{ token: st
         {state.status === "ready" && (
           <article className="space-y-6">
             <div className="space-y-2">
-              <span className="flex items-center gap-1 font-label-caps text-label-caps uppercase text-primary">
+              <span className="flex items-center gap-1 font-label-caps text-label-caps text-primary">
                 <Icon name={state.share.type === "sop" ? "description" : "menu_book"} size={14} />
                 {t(state.share.type === "sop" ? "typeSop" : "typeArticle")}
               </span>
@@ -87,7 +87,7 @@ export default function SharedItemPage({ params }: { params: Promise<{ token: st
 
             {state.share.safety_notes && (
               <div className="rounded-xl border border-callout-warning/40 bg-callout-warning/10 p-4 space-y-2">
-                <p className="flex items-center gap-2 font-label-caps text-label-caps uppercase text-callout-warning">
+                <p className="flex items-center gap-2 font-label-caps text-label-caps text-callout-warning">
                   <Icon name="warning" size={16} />
                   {t("safetyNotes")}
                 </p>

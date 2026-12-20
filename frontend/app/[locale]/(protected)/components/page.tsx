@@ -1,8 +1,7 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useSearchParams } from "next/navigation";
-import { Suspense, useEffect, useLayoutEffect, useState } from "react";
+import { useEffect, useLayoutEffect, useState } from "react";
 
 import { Can } from "@/components/auth/Can";
 import { EngineeringStatusPill, StockStatusPill } from "@/components/engineering/ComponentBadges";
@@ -11,12 +10,13 @@ import { ComponentPhotoCell } from "@/components/engineering/ComponentPhotoCell"
 import { ComponentsTable } from "@/components/engineering/ComponentsTable";
 import { ComponentCardGridSkeleton, COMPONENTS_TABLE_COLUMNS } from "@/components/engineering/EngineeringSkeletons";
 import { InventorySummaryPanel } from "@/components/engineering/InventorySummaryPanel";
-import { ActiveFilterChip } from "@/components/ui/ActiveFilterChip";
 import { Button } from "@/components/ui/Button";
 import { Combobox } from "@/components/ui/Combobox";
 import { EmptyState } from "@/components/ui/EmptyState";
+import { FilterBar, FilterField, FilterSearch, NoMatches } from "@/components/ui/FilterBar";
 import { Icon } from "@/components/ui/Icon";
 import { Menu, type MenuEntry } from "@/components/ui/Menu";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { Pagination } from "@/components/ui/Pagination";
 import { TableSkeleton } from "@/components/ui/Skeleton";
 import { useViewMode, ViewModeToggle } from "@/components/ui/ViewModeToggle";
@@ -42,6 +42,7 @@ import { useEngineeringListFiltersEnabled, useHasPermission } from "@/lib/auth/p
 import { errorMessage } from "@/lib/errors";
 import { INVENTORY_TYPE_VALUES, NEEDS_ORDERING_STATUSES, STOCK_STATUS_VALUES } from "@/lib/inventory";
 import { COMPONENT_STATUS_ICONS, INVENTORY_TYPE_ICONS, STOCK_STATUS_ICONS } from "@/lib/optionIcons";
+import { useListFilters } from "@/lib/useListFilters";
 
 const STATUS_VALUES: ComponentStatus[] = ["CERTIFIED", "TESTING", "DEPRECATED"];
 
@@ -61,46 +62,36 @@ const SUMMARY_STORAGE_KEY = "components-summary-open";
 // OrganizationProvider.tsx's useIsomorphicLayoutEffect, which falls back to useEffect during SSR).
 const useIsomorphicLayoutEffect = typeof window !== "undefined" ? useLayoutEffect : useEffect;
 
-// Suspense boundary for useSearchParams - same as the knowledge search page.
-export default function ComponentsPage() {
-  return (
-    <Suspense>
-      <ComponentsPageContent />
-    </Suspense>
-  );
-}
+// A component's location link on its detail page is /components?location=<id>.
+const FILTERS = {
+  category: null,
+  location: null,
+  inventory_type: INVENTORY_TYPE_VALUES,
+  stock_status: [...STOCK_STATUS_VALUES, "NEEDS_ORDERING"],
+  status: STATUS_VALUES,
+  ordering: null,
+};
 
-function ComponentsPageContent() {
+export default function ComponentsPage() {
   const t = useTranslations("engineering.component");
   const statusT = useTranslations("engineering.componentStatus");
   const stockT = useTranslations("engineering.stockStatus");
   const inventoryTypeT = useTranslations("engineering.inventoryType");
   const commonT = useTranslations("common");
-  const searchParams = useSearchParams();
 
   const filtersEnabled = useEngineeringListFiltersEnabled();
   const canReadComponents = useHasPermission("component.read");
   const canCreateComponents = useHasPermission("component.create");
   const [categories, setCategories] = useState<ComponentCategory[]>([]);
   const [locations, setLocations] = useState<StorageLocation[]>([]);
-  // Initial filters can come from the URL - e.g. a component's location
-  // link on its detail page is /components?location=<id>.
-  const [categoryFilter, setCategoryFilter] = useState<string | null>(() => searchParams.get("category"));
-  const [locationFilter, setLocationFilter] = useState<string | null>(() => searchParams.get("location"));
-  const [inventoryTypeFilter, setInventoryTypeFilter] = useState<InventoryType | null>(() => {
-    const value = searchParams.get("inventory_type");
-    return INVENTORY_TYPE_VALUES.includes(value as InventoryType) ? (value as InventoryType) : null;
-  });
-  const [stockFilter, setStockFilter] = useState<StockFilter | null>(() => {
-    const value = searchParams.get("stock_status");
-    return value === "NEEDS_ORDERING" || STOCK_STATUS_VALUES.includes(value as StockStatus)
-      ? (value as StockFilter)
-      : null;
-  });
-  const [statusFilter, setStatusFilter] = useState<ComponentStatus | null>(null);
-  const [searchInput, setSearchInput] = useState("");
-  const [query, setQuery] = useState("");
-  const [page, setPage] = useState(1);
+  const { values, query, page, searchInput, setSearchInput, setValue, setPage, isFiltered, clearFilters } =
+    useListFilters(FILTERS);
+  const categoryFilter = values.category;
+  const locationFilter = values.location;
+  const inventoryTypeFilter = values.inventory_type as InventoryType | null;
+  const stockFilter = values.stock_status as StockFilter | null;
+  const statusFilter = values.status as ComponentStatus | null;
+  const ordering = (values.ordering ?? undefined) as ComponentOrdering | undefined;
   const [isExporting, setIsExporting] = useState(false);
   const [exportError, setExportError] = useState<string | null>(null);
   const [isImportOpen, setIsImportOpen] = useState(false);
@@ -109,7 +100,6 @@ function ComponentsPageContent() {
   const [refreshKey, setRefreshKey] = useState(0);
   const [viewMode, updateViewMode] = useViewMode(VIEW_MODE_STORAGE_KEY);
   const [showSummary, setShowSummary] = useState(false);
-  const [ordering, setOrdering] = useState<ComponentOrdering | undefined>(undefined);
 
   // Read after mount, not as the initial useState value: the server render can't see localStorage.
   // (The grid/table preference is handled the same way inside useViewMode.)
@@ -131,14 +121,6 @@ function ComponentsPageContent() {
       return !open;
     });
   }
-
-  useEffect(() => {
-    const handle = setTimeout(() => {
-      setQuery(searchInput.trim());
-      setPage(1);
-    }, 300);
-    return () => clearTimeout(handle);
-  }, [searchInput]);
 
   // Keyed by the filter+page combination it was fetched for - see projects/page.tsx's
   // matching comment for why this avoids a plain setComponents(null) reset.
@@ -217,19 +199,6 @@ function ComponentsPageContent() {
     );
   }, [categoryFilter, locationFilter, statusFilter, inventoryTypeFilter, query, baseKey, showSummary]);
 
-  function withPageReset<T>(setter: (value: T) => void) {
-    return (value: T) => {
-      setter(value);
-      setPage(1);
-    };
-  }
-  const updateCategoryFilter = withPageReset(setCategoryFilter);
-  const updateLocationFilter = withPageReset(setLocationFilter);
-  const updateInventoryTypeFilter = withPageReset(setInventoryTypeFilter);
-  const updateStockFilter = withPageReset(setStockFilter);
-  const updateStatusFilter = withPageReset(setStatusFilter);
-  const updateOrdering = withPageReset(setOrdering);
-
   // Exports whatever the current filters show, not always the whole
   // library - see backend ComponentExportView's own docstring.
   async function handleExport() {
@@ -262,64 +231,42 @@ function ComponentsPageContent() {
       : []),
   ];
 
-  const activeLocation = locations.find((location) => location.id === locationFilter);
-
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-4">
-        <div>
-          <h1 className="font-display text-display text-on-surface">{t("listTitle")}</h1>
-          <p className="font-body-lg text-body-lg text-on-surface-variant mt-2">{t("listDescription")}</p>
-        </div>
-        <div className="flex flex-wrap items-end gap-3 w-full sm:w-auto">
-          <Button
-            variant={showSummary ? "primary" : "secondary"}
-            className="h-10"
-            aria-pressed={showSummary}
-            onClick={toggleSummary}
-          >
-            <Icon name="inventory" size={18} />
-            {t("summaryButton")}
-          </Button>
-          <ViewModeToggle
-            value={viewMode}
-            onChange={updateViewMode}
-            gridLabel={t("gridViewLabel")}
-            tableLabel={t("tableViewLabel")}
-          />
-          {actionsMenuItems.length > 0 && (
-            <Menu
-              trigger={
-                <Button variant="secondary" aria-label={t("actionsMenuLabel")} className="!px-2 h-10">
-                  <Icon name="more_vert" size={18} />
+      <PageHeader
+        title={t("listTitle")}
+        description={t("listDescription")}
+        actions={
+          <>
+            <Button variant={showSummary ? "primary" : "secondary"} aria-pressed={showSummary} onClick={toggleSummary}>
+              <Icon name="inventory" size={18} />
+              {t("summaryButton")}
+            </Button>
+            {actionsMenuItems.length > 0 && (
+              <Menu
+                trigger={
+                  <Button variant="secondary" aria-label={t("actionsMenuLabel")} className="!px-2">
+                    <Icon name="more_vert" size={18} />
+                  </Button>
+                }
+                items={actionsMenuItems}
+              />
+            )}
+            <Can permission="component.create">
+              <Link href="/components/new">
+                <Button>
+                  <Icon name="add" size={18} />
+                  {t("newButton")}
                 </Button>
-              }
-              items={actionsMenuItems}
-            />
-          )}
-          <Can permission="component.create">
-            <Link href="/components/new" className="w-full sm:w-auto">
-              <Button className="w-full sm:w-auto h-10">
-                <Icon name="add" size={18} />
-                {t("newButton")}
-              </Button>
-            </Link>
-          </Can>
-        </div>
-      </div>
+              </Link>
+            </Can>
+          </>
+        }
+      />
 
-      <div className="flex flex-wrap items-end gap-3 w-full sm:w-auto">
-        {filtersEnabled && (
-          <div className="w-full sm:w-56">
-            <input
-              className="block w-full h-10 px-4 py-2 font-body-md text-body-md text-on-surface bg-surface-container border border-outline-variant rounded-lg focus:ring-1 focus:ring-primary focus:border-primary outline-none transition-colors"
-              placeholder={commonT("searchThisList")}
-              value={searchInput}
-              onChange={(e) => setSearchInput(e.target.value)}
-            />
-          </div>
-        )}
-        <div className="flex-1 min-w-36 sm:flex-none sm:w-44">
+      <FilterBar onClear={isFiltered ? clearFilters : undefined}>
+        {filtersEnabled && <FilterSearch value={searchInput} onChange={setSearchInput} />}
+        <FilterField className="sm:w-44">
           <Combobox
             placeholder={commonT("select")}
             options={[
@@ -331,11 +278,10 @@ function ComponentsPageContent() {
               })),
             ]}
             value={inventoryTypeFilter ?? ""}
-            onChange={(value) => updateInventoryTypeFilter((value || null) as InventoryType | null)}
-            triggerClassName="h-10"
+            onChange={(value) => setValue("inventory_type", value || null)}
           />
-        </div>
-        <div className="flex-1 min-w-36 sm:flex-none sm:w-48">
+        </FilterField>
+        <FilterField>
           <Combobox
             placeholder={commonT("select")}
             options={[
@@ -343,11 +289,10 @@ function ComponentsPageContent() {
               ...categories.map((c) => ({ value: c.id, label: c.name })),
             ]}
             value={categoryFilter ?? ""}
-            onChange={(value) => updateCategoryFilter(value || null)}
-            triggerClassName="h-10"
+            onChange={(value) => setValue("category", value || null)}
           />
-        </div>
-        <div className="flex-1 min-w-36 sm:flex-none sm:w-56">
+        </FilterField>
+        <FilterField className="sm:w-56">
           <Combobox
             placeholder={commonT("select")}
             options={[
@@ -355,11 +300,10 @@ function ComponentsPageContent() {
               ...locations.map((location) => ({ value: location.id, label: location.name, icon: "place" })),
             ]}
             value={locationFilter ?? ""}
-            onChange={(value) => updateLocationFilter(value || null)}
-            triggerClassName="h-10"
+            onChange={(value) => setValue("location", value || null)}
           />
-        </div>
-        <div className="flex-1 min-w-36 sm:flex-none sm:w-52">
+        </FilterField>
+        <FilterField className="sm:w-52">
           <Combobox
             placeholder={commonT("select")}
             options={[
@@ -368,11 +312,10 @@ function ComponentsPageContent() {
               ...STOCK_STATUS_VALUES.map((value) => ({ value, label: stockT(value), ...STOCK_STATUS_ICONS[value] })),
             ]}
             value={stockFilter ?? ""}
-            onChange={(value) => updateStockFilter((value || null) as StockFilter | null)}
-            triggerClassName="h-10"
+            onChange={(value) => setValue("stock_status", value || null)}
           />
-        </div>
-        <div className="flex-1 min-w-36 sm:flex-none sm:w-44">
+        </FilterField>
+        <FilterField className="sm:w-44">
           <Combobox
             placeholder={commonT("select")}
             options={[
@@ -380,11 +323,18 @@ function ComponentsPageContent() {
               ...STATUS_VALUES.map((value) => ({ value, label: statusT(value), ...COMPONENT_STATUS_ICONS[value] })),
             ]}
             value={statusFilter ?? ""}
-            onChange={(value) => updateStatusFilter((value || null) as ComponentStatus | null)}
-            triggerClassName="h-10"
+            onChange={(value) => setValue("status", value || null)}
+          />
+        </FilterField>
+        <div className="sm:ms-auto">
+          <ViewModeToggle
+            value={viewMode}
+            onChange={updateViewMode}
+            gridLabel={t("gridViewLabel")}
+            tableLabel={t("tableViewLabel")}
           />
         </div>
-      </div>
+      </FilterBar>
 
       {exportError && (
         <p className="font-body-md text-body-md text-error" role="alert">
@@ -392,29 +342,11 @@ function ComponentsPageContent() {
         </p>
       )}
 
-      {((filtersEnabled && query) || activeLocation) && (
-        <div className="flex flex-wrap items-center gap-2">
-          {filtersEnabled && query && (
-            <ActiveFilterChip
-              label={query}
-              onClear={() => {
-                setSearchInput("");
-                setQuery("");
-                setPage(1);
-              }}
-            />
-          )}
-          {activeLocation && (
-            <ActiveFilterChip label={activeLocation.name} onClear={() => updateLocationFilter(null)} />
-          )}
-        </div>
-      )}
-
       {showSummary && (
         <InventorySummaryPanel
           summary={summary}
           activeStatus={stockFilter && stockFilter !== "NEEDS_ORDERING" ? stockFilter : null}
-          onStatusSelect={updateStockFilter}
+          onStatusSelect={(status) => setValue("stock_status", status)}
         />
       )}
 
@@ -428,6 +360,8 @@ function ComponentsPageContent() {
         ) : (
           <TableSkeleton rows={6} columns={COMPONENTS_TABLE_COLUMNS} />
         )
+      ) : components.length === 0 && isFiltered ? (
+        <NoMatches onClear={clearFilters} />
       ) : components.length === 0 ? (
         <EmptyState
           icon="settings_input_component"
@@ -448,18 +382,22 @@ function ComponentsPageContent() {
         // instead of an abrupt cut between the grid and table layouts.
         <div key={viewMode} className="animate-fade-in-up">
           {viewMode === "table" ? (
-            <ComponentsTable components={components} ordering={ordering} onOrderingChange={updateOrdering} />
+            <ComponentsTable
+              components={components}
+              ordering={ordering}
+              onOrderingChange={(value) => setValue("ordering", value)}
+            />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
               {components.map((component) => (
                 <Link
                   key={component.id}
                   href={`/components/${component.id}`}
-                  className="flex flex-col bg-surface-container-low border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
+                  className="flex flex-col bg-surface-container-lowest border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
                     {component.category && (
-                      <span className="font-label-caps text-label-caps text-primary uppercase truncate">
+                      <span className="font-label-caps text-label-caps text-primary truncate">
                         {component.category.name}
                       </span>
                     )}

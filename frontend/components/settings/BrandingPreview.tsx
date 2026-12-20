@@ -111,7 +111,7 @@ function PreviewPane({ mode, label, orgName, logo, primary, secondary }: Preview
 
   return (
     <div className="space-y-2">
-      <span className="block font-label-caps text-label-caps text-on-surface-variant uppercase">{label}</span>
+      <span className="block font-label-caps text-label-caps text-on-surface-variant">{label}</span>
       <div
         data-preview-theme={mode}
         style={vars as CSSProperties}
@@ -158,7 +158,7 @@ function PreviewPane({ mode, label, orgName, logo, primary, secondary }: Preview
           </div>
           <div className="flex-1 p-2.5 space-y-2">
             <div className="rounded-lg bg-primary p-2 text-on-primary">
-              <div className="text-[9px] font-semibold uppercase opacity-80">{t("previewFeaturedLabel")}</div>
+              <div className="text-[9px] font-semibold opacity-80">{t("previewFeaturedLabel")}</div>
               <div className="text-[11px] font-bold truncate">{t("previewSampleTitle")}</div>
             </div>
             <div className="rounded-lg border border-outline-variant bg-surface-container-low p-2 space-y-1.5">
@@ -172,10 +172,10 @@ function PreviewPane({ mode, label, orgName, logo, primary, secondary }: Preview
               <div className="h-1.5 w-2/3 rounded bg-surface-container-high" />
             </div>
             <div className="flex gap-1.5">
-              <span className="rounded-md bg-primary text-on-primary px-2 py-1 text-[9px] font-semibold uppercase">
+              <span className="rounded-md bg-primary text-on-primary px-2 py-1 text-[9px] font-semibold">
                 {t("previewPrimaryButton")}
               </span>
-              <span className="rounded-md border border-outline-variant bg-surface text-on-surface px-2 py-1 text-[9px] font-semibold uppercase">
+              <span className="rounded-md border border-outline-variant bg-surface text-on-surface px-2 py-1 text-[9px] font-semibold">
                 {t("previewSecondaryButton")}
               </span>
             </div>

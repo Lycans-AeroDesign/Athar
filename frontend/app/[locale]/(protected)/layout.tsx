@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState } from "react";
+import { Suspense, useCallback, useEffect, useRef, useState } from "react";
 
 import { SubscriptionBanner } from "@/components/billing/SubscriptionBanner";
 import { SideNav } from "@/components/layout/SideNav";
@@ -8,6 +8,7 @@ import { TopBar } from "@/components/layout/TopBar";
 import { ProductTourAutostart } from "@/components/onboarding/ProductTourAutostart";
 import { PolicyGate } from "@/components/policies/PolicyGate";
 import { LoadingScreen } from "@/components/ui/LoadingScreen";
+import { Toaster } from "@/components/ui/Toaster";
 import { WhatsNewDialog } from "@/components/whatsNew/WhatsNewDialog";
 import { usePathname, useRouter } from "@/i18n/navigation";
 import { useAuth } from "@/lib/auth/AuthProvider";
@@ -84,6 +85,7 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
         <div className="bg-background text-on-background flex h-dvh overflow-hidden">
           <ProductTourAutostart openMobileNav={openMobileNav} closeMobileNav={closeMobileNav} />
           <WhatsNewDialog />
+          <Toaster />
           <SideNav
             open={mobileNavOpen}
             onClose={closeMobileNav}
@@ -92,6 +94,8 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
           />
           <div
             ref={pageColumn}
+            // Read by the nav-min: variant (globals.css), which lets pages use the freed width.
+            data-nav-collapsed={navCollapsed || undefined}
             className={`flex-1 flex flex-col overflow-hidden bg-background ${navCollapsed ? "lg:ms-[72px]" : "lg:ms-64"}`}
           >
             <TopBar onOpenMenu={openMobileNav} onCloseMenu={closeMobileNav} navCollapsed={navCollapsed} />
@@ -100,10 +104,11 @@ export default function ProtectedLayout({ children }: { children: React.ReactNod
                 hidden MathML, GFM footnotes' sr-only heading). Without it they
                 resolve against the page, stretch the document past h-dvh and
                 give the window a second scrollbar around main's own. */}
-            <main className="relative flex-1 overflow-y-auto p-4 sm:p-6 lg:p-10 bg-background">
+            <main className="relative flex-1 overflow-y-auto p-4 sm:p-6 lg:p-8 bg-background">
               <div className="max-w-[1600px] w-full mx-auto space-y-8">
                 <SubscriptionBanner />
-                {children}
+                {/* List pages read their filters with useSearchParams, which needs a boundary. */}
+                <Suspense>{children}</Suspense>
               </div>
             </main>
           </div>

@@ -1600,7 +1600,10 @@ def remove_component_attachment(*, attachment: ComponentAttachment, actor, reque
 
 
 def add_failure_attachment(*, failure: Failure, file, actor, request=None) -> FailureAttachment:
-    _require_permission(actor, "failure.update", "You need failure.update to attach files to this failure report.")
+    # Whoever reported it can add a photo of it without failure.update (members
+    # can report but not edit) - only a file they uploaded themselves.
+    if not (actor == failure.created_by and file.uploaded_by_id == actor.id):
+        _require_permission(actor, "failure.update", "You need failure.update to attach files to this failure report.")
     return _add_engineering_attachment(
         owner=failure,
         attachment_model=FailureAttachment,

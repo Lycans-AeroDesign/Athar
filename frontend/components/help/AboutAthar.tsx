@@ -44,14 +44,14 @@ export async function AboutAthar() {
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-3">
           {principles.map((principle) => (
             <div key={principle.title} className="bg-surface rounded-xl border border-outline-variant p-4">
-              <h3 className="font-label-caps text-label-caps text-on-surface uppercase">{principle.title}</h3>
+              <h3 className="font-label-caps text-label-caps text-on-surface">{principle.title}</h3>
               <p className="font-body-md text-body-md text-on-surface-variant mt-2 leading-relaxed">{principle.body}</p>
             </div>
           ))}
         </div>
       </div>
 
-      <div className="bg-surface-container-low rounded-xl border border-outline-variant p-6 mt-6">
+      <div className="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 mt-6">
         <h2 className="font-headline-md text-headline-md text-on-surface">{t("creditTitle")}</h2>
         <p className="font-body-md text-body-md text-on-surface-variant mt-3 leading-relaxed max-w-3xl">
           {t("creditBody")}

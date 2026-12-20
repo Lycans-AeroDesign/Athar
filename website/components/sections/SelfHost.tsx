@@ -1,4 +1,4 @@
-import { links, selfHost, site } from "@/content/site";
+import { hosted, links, selfHost, site } from "@/content/site";
 import { CopyButton } from "../CopyButton";
 import { GitHub } from "../icons";
 import { LinkButton, Section, SectionHeading, TextLink } from "../ui";
@@ -59,6 +59,14 @@ export function SelfHost() {
             Licensed under the <TextLink href={links.license}>{site.license.name}</TextLink>.
           </p>
         </div>
+      </div>
+
+      <div className="mt-16 flex flex-col gap-6 rounded-xl border border-line-strong bg-panel p-6 md:flex-row md:items-center md:justify-between md:gap-12 md:p-8">
+        <div className="max-w-2xl">
+          <h3 className="text-xl font-medium">{hosted.heading}</h3>
+          <p className="mt-2 leading-relaxed text-fg-muted">{hosted.body}</p>
+        </div>
+        <LinkButton href={hosted.cta.href} variant="secondary" className="shrink-0">{hosted.cta.label}</LinkButton>
       </div>
     </Section>
   );

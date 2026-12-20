@@ -32,6 +32,7 @@ import type { Category, KnowledgeAuthor, SopDetail, Visibility } from "@/lib/api
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useHasPermission } from "@/lib/auth/permissions";
 import { errorMessage } from "@/lib/errors";
+import { toast } from "@/lib/toast";
 import { useSaveOnce } from "@/lib/useSaveOnce";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 
@@ -164,6 +165,7 @@ export function SopEditor({ sop, onDirtyChange, initialProjectId = null }: SopEd
           await syncCollectionMembership("sop", saved.id, initialCollections, collectionSelection);
         }
         router.push(`/sops/${saved.id}`);
+        toast({ message: commonT("saved") });
       });
     } catch (err) {
       setError(errorMessage(err));
@@ -171,7 +173,7 @@ export function SopEditor({ sop, onDirtyChange, initialProjectId = null }: SopEd
   }
 
   return (
-    <div className="space-y-4 max-w-[800px] mx-auto">
+    <div className="space-y-4 max-w-[800px] nav-min:max-w-[1100px] mx-auto">
       <div className="space-y-4 border-b border-outline-variant pb-4">
         <ChangedIndicator changed={fieldChanged.title}>
           <TitleInput value={title} onChange={setTitle} placeholder={t("titlePlaceholder")} autoFocus={!sop} />
@@ -244,7 +246,7 @@ export function SopEditor({ sop, onDirtyChange, initialProjectId = null }: SopEd
         )}
         {canManageCollections && (
           <div className="space-y-1">
-            <span className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+            <span className="block font-label-caps text-label-caps text-on-surface-variant">
               {t("collectionsLabel")}
             </span>
             <CollectionMembershipPicker
@@ -258,14 +260,14 @@ export function SopEditor({ sop, onDirtyChange, initialProjectId = null }: SopEd
 
       <div className="space-y-2">
         <div className="flex items-center justify-between">
-          <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+          <label className="block font-label-caps text-label-caps text-on-surface-variant">
             {t("safetyNotesLabel")}
           </label>
           {safetyNotes.trim() && (
             <button
               type="button"
               onClick={() => setShowSafetyPreview((prev) => !prev)}
-              className="font-label-caps text-label-caps uppercase text-primary hover:underline transition-colors flex items-center gap-1 text-xs"
+              className="font-label-caps text-label-caps text-primary hover:underline transition-colors flex items-center gap-1 text-xs"
             >
               <Icon name={showSafetyPreview ? "edit" : "visibility"} size={14} />
               <span>{showSafetyPreview ? commonT("edit") : t("previewTab") || "Preview"}</span>

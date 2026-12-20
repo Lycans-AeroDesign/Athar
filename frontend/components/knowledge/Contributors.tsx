@@ -6,7 +6,7 @@ import { Avatar } from "@/components/ui/Avatar";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { Link } from "@/i18n/navigation";
 import type { KnowledgeAuthor } from "@/lib/api/types";
-import { formatPersonName } from "@/lib/format";
+import { formatPersonName, userHref } from "@/lib/format";
 
 interface ContributorsRowProps {
   contributors: KnowledgeAuthor[];
@@ -23,13 +23,11 @@ export function ContributorsRow({ contributors }: ContributorsRowProps) {
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
-      <span className="font-label-caps text-label-caps uppercase text-on-surface-variant">
-        {t("contributorsLabel")}
-      </span>
+      <span className="font-label-caps text-label-caps text-on-surface-variant">{t("contributorsLabel")}</span>
       <div className="flex items-center gap-1.5 flex-wrap">
         {contributors.map((person) => (
           <Tooltip key={person.id} content={formatPersonName(person) ?? undefined}>
-            <Link href={`/users/${person.id}`} className="hover:opacity-80 transition-opacity">
+            <Link href={userHref(person)} className="hover:opacity-80 transition-opacity">
               <Avatar person={person} size="sm" />
             </Link>
           </Tooltip>

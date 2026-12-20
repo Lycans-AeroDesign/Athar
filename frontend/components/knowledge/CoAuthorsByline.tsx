@@ -5,7 +5,7 @@ import { Fragment } from "react";
 
 import { Link } from "@/i18n/navigation";
 import type { KnowledgeAuthor } from "@/lib/api/types";
-import { formatPersonName } from "@/lib/format";
+import { formatPersonName, userHref } from "@/lib/format";
 
 interface CoAuthorsBylineProps {
   coAuthors: KnowledgeAuthor[];
@@ -22,7 +22,7 @@ export function CoAuthorsByline({ coAuthors }: CoAuthorsBylineProps) {
       {coAuthors.map((person, index) => (
         <Fragment key={person.id}>
           {index > 0 && ", "}
-          <Link href={`/users/${person.id}`} className="hover:text-primary hover:underline transition-colors">
+          <Link href={userHref(person)} className="hover:text-primary hover:underline transition-colors">
             {formatPersonName(person)}
           </Link>
         </Fragment>

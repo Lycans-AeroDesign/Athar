@@ -486,11 +486,15 @@ class UserProfileView(APIView):
 
     @extend_schema(
         tags=["Knowledge"],
-        summary="Get a user's public profile and contribution stats",
+        summary="Get a user's public profile and contribution stats, by id or username",
         responses={200: UserProfileSerializer, 404: NOT_FOUND, **COMMON_ERRORS},
     )
-    def get(self, request, pk):
-        user = org_object_or_404(request, User, pk)
+    def get(self, request, pk=None, username=None):
+        if username is not None:
+            # Usernames are unique regardless of case (accounts/models.py), so match them the same way.
+            user = get_object_or_404(User, username__iexact=username, organization=request.user.organization)
+        else:
+            user = org_object_or_404(request, User, pk)
         handlers = _contribution_handlers(request, user)
         stats = {contribution_type: queryset.count() for contribution_type, (queryset, _) in handlers.items()}
         stats["accepted_answers"] = (
@@ -844,6 +848,9 @@ class ArticleListCreateView(APIView):
             queryset = queryset.filter(status=status_param)
         else:
             queryset = queryset.filter(status=status_param).filter(Q(author=request.user) | Q(pk__in=co_authored_ids))
+        if request.query_params.get("mine") == "true":
+            # A reviewer otherwise gets everyone's drafts with no way to find their own.
+            queryset = queryset.filter(Q(author=request.user) | Q(pk__in=co_authored_ids))
         return paginated_response(
             request,
             queryset.defer(*_LIST_DEFERRED_FIELDS["article"]),
@@ -2168,7 +2175,7 @@ class FailureAttachmentListView(APIView):
 
     @extend_schema(
         tags=["Engineering"],
-        summary="Attach an already-uploaded file to a failure report (requires failure.update)",
+        summary="Attach an already-uploaded file to a failure report (failure.update, or your own file on your own report)",
         request=AddAttachmentSerializer,
         responses={201: FailureAttachmentSerializer, 400: BAD_REQUEST, 404: NOT_FOUND, **COMMON_ERRORS},
     )

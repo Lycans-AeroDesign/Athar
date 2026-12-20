@@ -64,7 +64,7 @@ export function DataPrivacyPanel() {
     <div className="space-y-6">
       <p className="font-body-md text-body-md text-on-surface-variant">{t("description")}</p>
 
-      <div className="bg-surface-container-low border border-outline-variant rounded-xl p-5 space-y-3">
+      <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-5 space-y-3">
         <h2 className="font-headline-md text-headline-md text-on-surface">{t("exportTitle")}</h2>
         <p className="font-body-md text-body-md text-on-surface-variant">{t("exportDescription")}</p>
         <Button variant="secondary" onClick={handleExport} disabled={isExporting}>

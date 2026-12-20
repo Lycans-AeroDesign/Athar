@@ -16,10 +16,12 @@ vi.mock("@/i18n/navigation", () => ({
   usePathname: () => mockPathname,
 }));
 vi.mock("next-intl", () => ({ useTranslations: () => (key: string) => key }));
-vi.mock("@/components/auth/Can", () => ({ Can: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock("@/components/ui/Tooltip", () => ({ Tooltip: ({ children }: { children: ReactNode }) => <>{children}</> }));
 vi.mock("@/lib/api/client", () => ({ apiUrl: (path: string) => path }));
-vi.mock("@/lib/auth/AuthProvider", () => ({ useAuth: () => ({ user: { is_superuser: false } }) }));
+let mockPermissions: string[] = [];
+vi.mock("@/lib/auth/AuthProvider", () => ({
+  useAuth: () => ({ user: { is_superuser: false, permissions: mockPermissions } }),
+}));
 vi.mock("@/lib/organization/OrganizationProvider", () => ({
   useOrganization: () => ({ settings: { name: "Athar", logo_url: null } }),
 }));
@@ -53,6 +55,7 @@ const isRail = (nav: HTMLElement) => nav.className.includes("lg:w-[72px]");
 describe("SideNav (collapsible)", () => {
   beforeEach(() => {
     mockPathname = "/";
+    mockPermissions = ["sop.read", "failure.read", "training.read"];
     vi.useFakeTimers();
   });
   afterEach(() => {
@@ -60,16 +63,23 @@ describe("SideNav (collapsible)", () => {
     vi.useRealTimers();
   });
 
-  it("keeps every item reachable by name and both groups separated when collapsed", () => {
+  it("keeps every item reachable by name and the bottom group apart when collapsed", () => {
     const { nav } = renderNav();
     expect(isRail(nav)).toBe(true);
     for (const name of ["dashboard", "knowledge", "bookmarks", "settings", "help"]) {
       expect(screen.getByRole("link", { name })).toBeInTheDocument();
     }
-    // The divider before Bookmarks, and the bottom group's own block.
-    expect(nav.querySelectorAll('div[aria-hidden="true"].h-px')).toHaveLength(1);
     expect(screen.getByRole("link", { name: "settings" }).closest(".mt-auto")).not.toBeNull();
     expect(screen.queryByRole("link", { name: "platform" })).toBeNull();
+  });
+
+  it("groups the sections and drops a group the user can't see anything in", () => {
+    mockPermissions = ["failure.read"];
+    renderNav({ collapsed: false });
+    const engineering = screen.getByRole("group", { name: "groupEngineering" });
+    expect(engineering).toContainElement(screen.getByRole("link", { name: "failures" }));
+    expect(screen.queryByRole("link", { name: "projects" })).toBeNull();
+    expect(screen.queryByRole("group", { name: "groupLearning" })).toBeNull();
   });
 
   it("toggles with the chevron and labels it for the next action", () => {
@@ -134,10 +144,12 @@ describe("SideNav (collapsible)", () => {
     expect(isRail(nav)).toBe(true);
   });
 
-  it("collapsed: the logo is the expand button and the edge chevron is gone", () => {
-    renderNav();
+  it("collapsed: the edge arrow is the one expand button, and the logo works as a shortcut", () => {
+    const { nav, onCollapsedChange } = renderNav();
     expect(screen.getAllByRole("button", { name: "expandMenu" })).toHaveLength(1);
     expect(screen.queryByRole("button", { name: "collapseMenu" })).toBeNull();
+    fireEvent.click(nav.querySelector(".cursor-pointer")!);
+    expect(onCollapsedChange).toHaveBeenCalledWith(false);
   });
 
   it("shows the preview while the product tour has the menu open", () => {

@@ -85,7 +85,7 @@ function CodeBlock({ children }: { children?: ReactNode }) {
             className="flex items-center gap-1.5 text-on-surface-variant hover:text-on-surface transition-colors"
           >
             <Icon name={copied ? "check" : "content_copy"} size={16} />
-            {copied && <span className="font-label-caps text-label-caps uppercase">{t("copied")}</span>}
+            {copied && <span className="font-label-caps text-label-caps">{t("copied")}</span>}
           </button>
         </Tooltip>
       </div>
@@ -368,7 +368,7 @@ function Blockquote({ children, ...props }: { children?: ReactNode; "data-callou
   const style = CALLOUT_STYLES[type];
   return (
     <div className={`border-s-4 rounded-e-xl px-4 py-3 mb-4 ${style.box}`}>
-      <p className={`flex items-center gap-2 font-label-caps text-label-caps uppercase mb-1.5 ${style.title}`}>
+      <p className={`flex items-center gap-2 font-label-caps text-label-caps mb-1.5 ${style.title}`}>
         <Icon name={style.icon} size={16} />
         {t(`callout.${type}`)}
       </p>
@@ -462,7 +462,7 @@ const COMPONENTS: Components = {
     </div>
   ),
   th: ({ children }) => (
-    <th className="border border-outline-variant bg-surface-container-low px-3 py-2 text-start font-label-caps text-label-caps uppercase text-on-surface-variant">
+    <th className="border border-outline-variant bg-surface-container-low px-3 py-2 text-start font-label-caps text-label-caps text-on-surface-variant">
       {children}
     </th>
   ),

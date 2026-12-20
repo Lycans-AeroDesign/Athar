@@ -10,22 +10,20 @@ import { STOCK_STATUS_ICONS } from "@/lib/optionIcons";
 // pill colors instead of a copy in each.
 
 const ENGINEERING_STATUS_CLASSES: Record<ComponentStatus, string> = {
-  CERTIFIED: "bg-primary-container text-on-primary-container",
-  TESTING: "bg-callout-warning/15 text-callout-warning ring-1 ring-inset ring-callout-warning/40",
+  CERTIFIED: "bg-success-container text-on-success-container",
+  TESTING: "bg-warning-container text-on-warning-container",
   DEPRECATED: "bg-error-container text-on-error-container",
 };
 
-// Not callout-warning (amber) for anything benign - it reads as a caution.
 const STOCK_STATUS_CLASSES: Record<StockStatus, string> = {
-  IN_STOCK: "bg-primary-container text-on-primary-container",
-  LOW_STOCK: "bg-secondary-container text-on-secondary-container",
+  IN_STOCK: "bg-success-container text-on-success-container",
+  LOW_STOCK: "bg-warning-container text-on-warning-container",
   MISSING: "bg-error-container text-on-error-container",
   ON_ORDER: "bg-surface-container-high text-on-surface",
   RETIRED: "bg-surface-container-high text-on-surface-variant",
 };
 
-const PILL =
-  "inline-flex items-center gap-1 font-label-caps text-label-caps uppercase rounded-full px-2.5 py-1 shrink-0";
+const PILL = "inline-flex items-center gap-1 font-label-caps text-label-caps rounded-full px-2.5 py-1 shrink-0";
 
 /** Renders nothing for "" - a component with no engineering status (e.g. a workshop tool). */
 export function EngineeringStatusPill({ status }: { status: ComponentStatus | "" }) {

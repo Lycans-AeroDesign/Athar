@@ -23,7 +23,7 @@ export function CourseCard({ course, progressPercent }: CourseCardProps) {
   return (
     <Link
       href={`/training/courses/${course.id}`}
-      className="block bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
+      className="block bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
     >
       <div className="h-32 bg-surface-container-high flex items-center justify-center">
         {course.cover_image ? (
@@ -40,7 +40,7 @@ export function CourseCard({ course, progressPercent }: CourseCardProps) {
       </div>
       <div className="p-4 space-y-2">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-label-caps text-label-caps uppercase text-on-surface-variant">
+          <span className="font-label-caps text-label-caps text-on-surface-variant">
             {t(`difficulty.${course.difficulty}`)}
           </span>
           <div className="flex items-center gap-1.5">
@@ -103,7 +103,7 @@ export const COURSE_CARD_GRID = "grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 
 /** Mirrors CourseCard above, block for block. */
 export function CourseCardSkeleton({ withProgress = false }: { withProgress?: boolean }) {
   return (
-    <div className="bg-surface-container-low border border-outline-variant rounded-xl overflow-hidden">
+    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl overflow-hidden">
       <Skeleton className="h-32 w-full rounded-none" />
       <div className="p-4 space-y-2">
         <SkeletonText variant="label-caps" width="w-20" />

@@ -13,10 +13,8 @@ export function CategoryPanel({ categories, selectedCategoryId, onSelect }: Cate
   const t = useTranslations("knowledge.landing");
 
   return (
-    <div className="bg-surface-container-low rounded-xl border border-outline-variant p-4 space-y-1">
-      <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase px-2 pb-2">
-        {t("categoriesTitle")}
-      </h3>
+    <div className="bg-surface-container-lowest rounded-xl border border-outline-variant p-4 space-y-1">
+      <h3 className="font-label-caps text-label-caps text-on-surface-variant px-2 pb-2">{t("categoriesTitle")}</h3>
       {categories.map((category) => (
         <button
           key={category.id}

@@ -34,6 +34,12 @@ export interface WhatsNewEntry {
 }
 
 export const WHATS_NEW: readonly WhatsNewEntry[] = [
+  { id: "freshLook", date: "2026-12-20", kind: "improved" },
+  { id: "personalDashboard", date: "2026-12-20", kind: "improved", href: "/" },
+  { id: "commandBar", date: "2026-12-20", kind: "new" },
+  { id: "quickFailure", date: "2026-12-20", kind: "improved", href: "/failures/new", permission: "failure.create" },
+  { id: "filtersAndUndo", date: "2026-12-20", kind: "improved" },
+  { id: "staySignedIn", date: "2026-12-20", kind: "fixed" },
   {
     id: "restoreOnNewServer",
     date: "2026-12-13",

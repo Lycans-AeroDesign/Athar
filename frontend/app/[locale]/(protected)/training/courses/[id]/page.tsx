@@ -20,7 +20,7 @@ import { IconButton } from "@/components/ui/IconButton";
 import { Markdown } from "@/components/ui/Markdown";
 import { Modal } from "@/components/ui/Modal";
 import { UpdatedBadge } from "@/components/ui/UpdatedBadge";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import {
   archiveCourse,
   deleteCourse,
@@ -36,7 +36,9 @@ import type { CourseProgress } from "@/lib/api/types";
 import { useAuth } from "@/lib/auth/AuthProvider";
 import { useHasPermission } from "@/lib/auth/permissions";
 import { errorMessage } from "@/lib/errors";
-import { formatPersonName } from "@/lib/format";
+import { formatPersonName, userHref } from "@/lib/format";
+import { useMoveToTrash } from "@/lib/useMoveToTrash";
+import { useRecordRecent } from "@/lib/useRecentItems";
 import { useResource } from "@/lib/useResource";
 
 export default function CourseDetailPage() {
@@ -48,7 +50,6 @@ export default function CourseDetailPage() {
   const cardT = useTranslations("training.card");
   const difficultyT = useTranslations("training.difficulty");
   const { user } = useAuth();
-  const router = useRouter();
 
   const canUpdateAny = useHasPermission("training.update");
   const canDeleteAny = useHasPermission("training.delete");
@@ -57,6 +58,8 @@ export default function CourseDetailPage() {
   const canArchive = useHasPermission("training.archive");
 
   const { data: course, setData: setCourse, notFound } = useResource(id, getCourse);
+  const moveToTrash = useMoveToTrash();
+  useRecordRecent("course", id, course?.title);
   const [progress, setProgress] = useState<CourseProgress | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
@@ -167,25 +170,28 @@ export default function CourseDetailPage() {
     setActionError(null);
     try {
       const force = Boolean(course!.enrollment_count > 0 && deleteConfirmedOverride);
-      await deleteCourse(course!.id, force);
-      router.push("/training");
+      await moveToTrash({
+        item: { type: "course", id: course!.id, title: course!.title },
+        remove: () => deleteCourse(course!.id, force),
+        returnTo: "/training",
+      });
     } catch (err) {
       setActionError(errorMessage(err));
     }
   }
 
   return (
-    <div className="space-y-6 max-w-[1200px] mx-auto pb-12">
+    <div className="space-y-6 max-w-[1200px] nav-min:max-w-none mx-auto pb-12">
       <Link
         href="/training"
-        className="inline-flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-on-surface transition-colors"
+        className="inline-flex items-center gap-1 font-label-caps text-label-caps text-on-surface-variant hover:text-on-surface transition-colors"
       >
         <Icon name="arrow_back" size={16} />
         {t("backToTraining")}
       </Link>
 
       {isPreview && (
-        <div className="flex items-center gap-2 bg-callout-warning/15 text-callout-warning ring-1 ring-inset ring-callout-warning/40 rounded-xl px-4 py-3 font-body-md text-body-md shadow-xs">
+        <div className="flex items-center gap-2 bg-warning-container text-on-warning-container rounded-xl px-4 py-3 font-body-md text-body-md shadow-xs">
           <Icon name="visibility" size={18} />
           {t("previewBanner")}
         </div>
@@ -203,7 +209,7 @@ export default function CourseDetailPage() {
         <div className="lg:col-span-2 space-y-6">
           <div className="space-y-4">
             <div className="flex flex-wrap items-center gap-2">
-              <span className="flex items-center gap-1 font-label-caps text-label-caps uppercase text-primary">
+              <span className="flex items-center gap-1 font-label-caps text-label-caps text-primary">
                 <Icon name="school" size={14} />
                 {t("badgeLabel")}
               </span>
@@ -211,14 +217,14 @@ export default function CourseDetailPage() {
               <DifficultyPill difficulty={course.difficulty} />
               {course.category && <CategoryBadge name={course.category.name} />}
               {course.visibility === "RESTRICTED" && (
-                <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-caps text-label-caps uppercase">
+                <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-caps text-label-caps">
                   <Icon name="lock" size={12} />
                   {manageT("visibilityRESTRICTED")}
                 </span>
               )}
             </div>
 
-            <h1 className="font-display text-display text-on-surface font-extrabold tracking-tight">{course.title}</h1>
+            <h1 className="font-display text-display text-on-surface">{course.title}</h1>
 
             {course.short_description && (
               <p className="font-body-lg text-body-lg text-on-surface-variant leading-relaxed">
@@ -230,7 +236,7 @@ export default function CourseDetailPage() {
             <div className="flex flex-wrap items-center gap-4 pt-3 border-t border-outline-variant/60 font-body-sm text-body-sm text-on-surface-variant">
               {authorName && course.author?.id ? (
                 <Link
-                  href={`/users/${course.author.id}`}
+                  href={userHref(course.author)}
                   className="flex items-center gap-2 group hover:text-primary transition-colors"
                 >
                   <Avatar person={course.author} size="sm" />
@@ -251,7 +257,7 @@ export default function CourseDetailPage() {
 
           {/* Workflow Actions Banner for Admins/Authors */}
           {(canSubmit || canPublishNow || canRejectNow || canUnarchiveNow || canEdit) && (
-            <div className="flex flex-wrap items-center gap-2.5 p-3 rounded-xl bg-surface-container-low border border-outline-variant">
+            <div className="flex flex-wrap items-center gap-2.5 p-3 rounded-xl bg-surface-container-lowest border border-outline-variant">
               {canEdit && (
                 <Link href={`/training/manage/courses/${course.id}`}>
                   <Button variant="secondary" size="sm">
@@ -305,7 +311,7 @@ export default function CourseDetailPage() {
 
           {/* Course Description Card */}
           {course.description && (
-            <div className="rounded-xl border border-outline-variant bg-surface-container-low p-5 sm:p-6 space-y-3">
+            <div className="rounded-xl border border-outline-variant bg-surface-container-lowest p-5 sm:p-6 space-y-3">
               <h2 className="font-headline-sm text-headline-sm font-bold text-on-surface">
                 {t("overviewTitle") || "About this course"}
               </h2>
@@ -350,7 +356,7 @@ export default function CourseDetailPage() {
 
         {/* Right Column: Sticky Action & Facts Card */}
         <div className="lg:col-span-1 space-y-4 lg:sticky lg:top-6">
-          <div className="rounded-2xl border border-outline-variant bg-surface-container-low shadow-sm overflow-hidden">
+          <div className="rounded-2xl border border-outline-variant bg-surface-container-lowest shadow-sm overflow-hidden">
             {course.cover_image && (
               <div className="aspect-video w-full overflow-hidden bg-surface-container-high border-b border-outline-variant">
                 <AuthenticatedImage
@@ -412,7 +418,7 @@ export default function CourseDetailPage() {
 
               {/* Course Highlights */}
               <div className="space-y-3 pt-3 border-t border-outline-variant/60 font-body-sm text-body-sm">
-                <h4 className="font-label-caps text-label-caps uppercase text-on-surface-variant">
+                <h4 className="font-label-caps text-label-caps text-on-surface-variant">
                   {t("highlightsTitle") || "Course Highlights"}
                 </h4>
                 <ul className="space-y-2.5 text-on-surface">
@@ -522,7 +528,7 @@ export default function CourseDetailPage() {
         }
       >
         <div className="space-y-2">
-          <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+          <label className="block font-label-caps text-label-caps text-on-surface-variant">
             {workflowT("rejectReasonLabel")}
           </label>
           <textarea

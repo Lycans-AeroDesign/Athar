@@ -47,6 +47,8 @@ interface AttachmentsProps {
   /** Same edit rights as the owning item itself - see attachment.add/remove's
    * permission check in backend/knowledge/services.py. */
   canEdit: boolean;
+  /** Can add files but not remove them, e.g. whoever reported a failure. Defaults to canEdit. */
+  canAdd?: boolean;
 }
 
 // One {get, add, remove} triple per relatable type - a lookup table scales
@@ -78,7 +80,7 @@ function formatFileSize(bytes: number): string {
 // The file itself is uploaded standalone first (uploadFile), then associated
 // via its own endpoint (ATTACHMENT_API[type].add) - same two-phase pattern
 // as IdentitySettingsForm.tsx's logo/favicon upload.
-export function Attachments({ type, id, canEdit }: AttachmentsProps) {
+export function Attachments({ type, id, canEdit, canAdd = canEdit }: AttachmentsProps) {
   const t = useTranslations("knowledge.attachments");
   const [attachments, setAttachments] = useState<KnowledgeAttachment[] | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -126,12 +128,12 @@ export function Attachments({ type, id, canEdit }: AttachmentsProps) {
   }
 
   if (!attachments) return null;
-  if (attachments.length === 0 && !canEdit) return null;
+  if (attachments.length === 0 && !canAdd) return null;
 
   return (
     <div className="pt-6 border-t border-outline-variant space-y-3">
       <h3 className="font-headline-md text-headline-md text-on-surface">{t("title")}</h3>
-      {canEdit && (
+      {canAdd && (
         <FileDropzone
           onFileSelected={handleFileSelected}
           progress={uploadProgress}
@@ -189,7 +191,7 @@ export function Attachments({ type, id, canEdit }: AttachmentsProps) {
 
       {/* Viewer case (no dropzone to anchor on) only - editors see the same
           error under the upload box above instead of this detached spot. */}
-      {error && !canEdit && (
+      {error && !canAdd && (
         <p className="font-body-md text-body-md text-error" role="alert">
           {error}
         </p>

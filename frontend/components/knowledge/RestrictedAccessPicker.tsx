@@ -77,7 +77,7 @@ export function RestrictedAccessPicker({ initialGrants, value, onChange }: Restr
 
   return (
     <div className="space-y-3">
-      <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">{t("label")}</label>
+      <label className="block font-label-caps text-label-caps text-on-surface-variant">{t("label")}</label>
 
       {effective.length === 0 ? (
         <p className="font-body-sm text-body-sm text-on-surface-variant">{t("emptyState")}</p>
@@ -88,7 +88,7 @@ export function RestrictedAccessPicker({ initialGrants, value, onChange }: Restr
               key={user.id}
               className={`flex items-center justify-between px-3 py-2 rounded-lg font-body-md text-body-md ${
                 pending === "add"
-                  ? "bg-callout-warning/15 text-callout-warning ring-1 ring-inset ring-callout-warning/40"
+                  ? "bg-warning-container text-on-warning-container"
                   : pending === "remove"
                     ? "bg-surface-container text-on-surface-variant line-through opacity-70"
                     : "bg-secondary-container text-on-secondary-container"
@@ -102,7 +102,7 @@ export function RestrictedAccessPicker({ initialGrants, value, onChange }: Restr
                 <button
                   type="button"
                   onClick={() => handleUndoRemoveExisting(grantId!)}
-                  className="font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-primary transition-colors shrink-0 ms-2"
+                  className="font-label-caps text-label-caps text-on-surface-variant hover:text-primary transition-colors shrink-0 ms-2"
                 >
                   {t("undo")}
                 </button>
@@ -119,7 +119,7 @@ export function RestrictedAccessPicker({ initialGrants, value, onChange }: Restr
                 <button
                   type="button"
                   onClick={() => handleRemoveExisting(grantId!)}
-                  className="font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-error transition-colors shrink-0 ms-2"
+                  className="font-label-caps text-label-caps text-on-surface-variant hover:text-error transition-colors shrink-0 ms-2"
                 >
                   {t("remove")}
                 </button>

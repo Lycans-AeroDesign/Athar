@@ -7,7 +7,7 @@ import { RelationPickerModal, RelationTypeModal } from "@/components/knowledge/R
 import { Icon } from "@/components/ui/Icon";
 import { Tooltip } from "@/components/ui/Tooltip";
 import type { CreationRelationInput, RelatableType } from "@/lib/api/types";
-import { RELATABLE_ICON as ICON_BY_TYPE } from "@/lib/knowledgeTypes";
+import { formatRelationName, RELATABLE_ICON as ICON_BY_TYPE } from "@/lib/knowledgeTypes";
 
 /** A related-content link staged on a creation form - sent with the create
  * request (see CreationRelationInput) and saved in the same transaction as
@@ -40,14 +40,14 @@ export function PendingRelations({ sourceType, value, onChange }: PendingRelatio
   return (
     <div className="space-y-2">
       <div className="flex items-center justify-between gap-2">
-        <label className="flex items-center gap-2 font-label-caps text-label-caps text-on-surface-variant uppercase">
+        <label className="flex items-center gap-2 font-label-caps text-label-caps text-on-surface-variant">
           <Icon name="hub" size={14} />
           {t("title")}
         </label>
         <button
           type="button"
           onClick={() => setPickerOpen(true)}
-          className="flex items-center gap-1 font-label-caps text-label-caps uppercase text-primary hover:opacity-80 transition-opacity"
+          className="flex items-center gap-1 font-label-caps text-label-caps text-primary hover:opacity-80 transition-opacity"
         >
           <Icon name="add" size={14} />
           {t("addButton")}
@@ -68,7 +68,7 @@ export function PendingRelations({ sourceType, value, onChange }: PendingRelatio
                 <span className="block font-body-md text-body-md text-on-surface truncate">{relation.title}</span>
                 {relation.relation_type && relation.relation_type !== "RELATED" && (
                   <span className="block font-label-caps text-label-caps text-on-surface-variant">
-                    {relation.relation_type}
+                    {formatRelationName(relation.relation_type)}
                   </span>
                 )}
               </span>

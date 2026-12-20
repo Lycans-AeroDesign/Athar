@@ -68,7 +68,7 @@ export function BookmarksPanel() {
               key={value}
               type="button"
               onClick={() => selectTab(value)}
-              className={`flex items-center gap-1.5 px-4 py-2 font-label-caps text-label-caps uppercase border-b-2 transition-colors -mb-px ${
+              className={`flex items-center gap-1.5 px-4 py-2 font-label-caps text-label-caps border-b-2 transition-colors -mb-px ${
                 tab === value
                   ? "text-primary border-primary"
                   : "text-on-surface-variant border-transparent hover:text-on-surface"
@@ -90,7 +90,7 @@ export function BookmarksPanel() {
           {entries.map((entry) => (
             <div
               key={entry.id}
-              className="flex items-center gap-3 bg-surface-container-low border border-outline-variant rounded-xl p-4"
+              className="flex items-center gap-3 bg-surface-container-lowest border border-outline-variant rounded-xl p-4"
             >
               <Icon name={RELATABLE_ICON[entry.type]} size={20} className="text-on-surface-variant shrink-0" />
               <Link

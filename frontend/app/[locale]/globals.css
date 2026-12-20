@@ -1,5 +1,15 @@
 @import "tailwindcss";
 
+/* nav-min: - the side menu is minimized (the attribute is set in the protected layout). Pages with
+   a capped reading or form column use it to take the freed width. Below lg the menu is a drawer. */
+@custom-variant nav-min {
+  @media (width >= 64rem) {
+    [data-nav-collapsed] & {
+      @slot;
+    }
+  }
+}
+
 /* Athar design system - see ref/athar_technical_system/DESIGN.md.
    Light palette is the source of truth from the Stitch design; the dark
    palette is derived from it (Material Design 3 tonal-swap convention:
@@ -10,20 +20,20 @@
    the light and dark brand colors side by side. */
 :root,
 [data-preview-theme="light"] {
-  --color-surface: #faf8ff;
-  --color-surface-dim: #dad9e3;
-  --color-surface-bright: #faf8ff;
+  --color-surface: #ffffff;
+  --color-surface-dim: #d9dbe1;
+  --color-surface-bright: #ffffff;
   --color-surface-container-lowest: #ffffff;
-  --color-surface-container-low: #f4f2fd;
-  --color-surface-container: #eeedf7;
-  --color-surface-container-high: #e8e7f2;
-  --color-surface-container-highest: #e2e1ec;
+  --color-surface-container-low: #f7f8fa;
+  --color-surface-container: #f0f1f4;
+  --color-surface-container-high: #e7e9ed;
+  --color-surface-container-highest: #dfe1e6;
   --color-on-surface: #1a1b22;
   --color-on-surface-variant: #444654;
   --color-inverse-surface: #2f3038;
   --color-inverse-on-surface: #f1f0fa;
   --color-outline: #747686;
-  --color-outline-variant: #c4c5d6;
+  --color-outline-variant: #d5d8e0;
   --color-surface-tint: #2151da;
   --color-primary: #00247d;
   --color-on-primary: #ffffff;
@@ -45,6 +55,12 @@
   --color-on-error: #ffffff;
   --color-error-container: #ffdad6;
   --color-on-error-container: #93000a;
+  /* Status pairs, like error-container: green = good/done, amber = needs attention. Kept apart
+     from primary/secondary, which follow the organization's brand colors. */
+  --color-success-container: #d9f2e0;
+  --color-on-success-container: #0f5a27;
+  --color-warning-container: #fcebc5;
+  --color-on-warning-container: #6b4700;
   --color-primary-fixed: #dce1ff;
   --color-primary-fixed-dim: #b7c4ff;
   --color-on-primary-fixed: #001551;
@@ -57,9 +73,9 @@
   --color-tertiary-fixed-dim: #ffb4a2;
   --color-on-tertiary-fixed: #3c0800;
   --color-on-tertiary-fixed-variant: #872004;
-  --color-background: #faf8ff;
+  --color-background: #f4f5f7;
   --color-on-background: #1a1b22;
-  --color-surface-variant: #e2e1ec;
+  --color-surface-variant: #e7e9ee;
   /* Markdown callouts (> [!NOTE] etc.) and code syntax highlighting - see
      components/ui/Markdown.tsx. GitHub's own palette, so the five callout
      kinds stay recognizably distinct from each other in both themes. */
@@ -83,20 +99,20 @@
    "system" default (no data-theme) falls through to prefers-color-scheme. */
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --color-surface: #121317;
-    --color-surface-dim: #121317;
+    --color-surface: #1a1b20;
+    --color-surface-dim: #111216;
     --color-surface-bright: #38393f;
-    --color-surface-container-lowest: #0d0e12;
-    --color-surface-container-low: #1a1b20;
-    --color-surface-container: #1e1f25;
-    --color-surface-container-high: #282a30;
-    --color-surface-container-highest: #33343b;
+    --color-surface-container-lowest: #1a1b20;
+    --color-surface-container-low: #202127;
+    --color-surface-container: #25262d;
+    --color-surface-container-high: #2d2f36;
+    --color-surface-container-highest: #383a42;
     --color-on-surface: #e4e2ec;
     --color-on-surface-variant: #c5c6d6;
     --color-inverse-surface: #e4e2ec;
     --color-inverse-on-surface: #2f3038;
     --color-outline: #8e8fa0;
-    --color-outline-variant: #444654;
+    --color-outline-variant: #3a3c47;
     --color-surface-tint: #b7c4ff;
     --color-primary: #b7c4ff;
     --color-on-primary: #001551;
@@ -118,6 +134,12 @@
     --color-on-error: #690005;
     --color-error-container: #93000a;
     --color-on-error-container: #ffdad6;
+    /* Status pairs, like error-container: green = good/done, amber = needs attention. Kept apart
+       from primary/secondary, which follow the organization's brand colors. */
+    --color-success-container: #143d22;
+    --color-on-success-container: #97e2ab;
+    --color-warning-container: #453306;
+    --color-on-warning-container: #f3cd7b;
     --color-primary-fixed: #dce1ff;
     --color-primary-fixed-dim: #b7c4ff;
     --color-on-primary-fixed: #001551;
@@ -130,9 +152,9 @@
     --color-tertiary-fixed-dim: #ffb4a2;
     --color-on-tertiary-fixed: #3c0800;
     --color-on-tertiary-fixed-variant: #872004;
-    --color-background: #121317;
+    --color-background: #111216;
     --color-on-background: #e4e2ec;
-    --color-surface-variant: #444654;
+    --color-surface-variant: #34363f;
     --color-callout-note: #4493f8;
     --color-callout-tip: #3fb950;
     --color-callout-important: #ab7df8;
@@ -153,20 +175,20 @@
    prefers light but the user picked "dark" in the account menu). */
 :root[data-theme="dark"],
 [data-preview-theme="dark"] {
-  --color-surface: #121317;
-  --color-surface-dim: #121317;
+  --color-surface: #1a1b20;
+  --color-surface-dim: #111216;
   --color-surface-bright: #38393f;
-  --color-surface-container-lowest: #0d0e12;
-  --color-surface-container-low: #1a1b20;
-  --color-surface-container: #1e1f25;
-  --color-surface-container-high: #282a30;
-  --color-surface-container-highest: #33343b;
+  --color-surface-container-lowest: #1a1b20;
+  --color-surface-container-low: #202127;
+  --color-surface-container: #25262d;
+  --color-surface-container-high: #2d2f36;
+  --color-surface-container-highest: #383a42;
   --color-on-surface: #e4e2ec;
   --color-on-surface-variant: #c5c6d6;
   --color-inverse-surface: #e4e2ec;
   --color-inverse-on-surface: #2f3038;
   --color-outline: #8e8fa0;
-  --color-outline-variant: #444654;
+  --color-outline-variant: #3a3c47;
   --color-surface-tint: #b7c4ff;
   --color-primary: #b7c4ff;
   --color-on-primary: #001551;
@@ -188,6 +210,12 @@
   --color-on-error: #690005;
   --color-error-container: #93000a;
   --color-on-error-container: #ffdad6;
+  /* Status pairs, like error-container: green = good/done, amber = needs attention. Kept apart
+     from primary/secondary, which follow the organization's brand colors. */
+  --color-success-container: #143d22;
+  --color-on-success-container: #97e2ab;
+  --color-warning-container: #453306;
+  --color-on-warning-container: #f3cd7b;
   --color-primary-fixed: #dce1ff;
   --color-primary-fixed-dim: #b7c4ff;
   --color-on-primary-fixed: #001551;
@@ -200,9 +228,9 @@
   --color-tertiary-fixed-dim: #ffb4a2;
   --color-on-tertiary-fixed: #3c0800;
   --color-on-tertiary-fixed-variant: #872004;
-  --color-background: #121317;
+  --color-background: #111216;
   --color-on-background: #e4e2ec;
-  --color-surface-variant: #444654;
+  --color-surface-variant: #34363f;
   --color-callout-note: #4493f8;
   --color-callout-tip: #3fb950;
   --color-callout-important: #ab7df8;
@@ -259,6 +287,10 @@
   --color-on-error: var(--color-on-error);
   --color-error-container: var(--color-error-container);
   --color-on-error-container: var(--color-on-error-container);
+  --color-success-container: var(--color-success-container);
+  --color-on-success-container: var(--color-on-success-container);
+  --color-warning-container: var(--color-warning-container);
+  --color-on-warning-container: var(--color-on-warning-container);
   --color-primary-fixed: var(--color-primary-fixed);
   --color-primary-fixed-dim: var(--color-primary-fixed-dim);
   --color-on-primary-fixed: var(--color-on-primary-fixed);
@@ -304,15 +336,15 @@
      applied to Arabic copy. */
   --font-accent: var(--font-newsreader), ui-serif, Georgia, "Times New Roman", serif;
 
-  --text-display: 36px;
-  --text-display--line-height: 44px;
-  --text-display--letter-spacing: -0.02em;
+  --text-display: 26px;
+  --text-display--line-height: 34px;
+  --text-display--letter-spacing: -0.015em;
   --text-display--font-weight: 700;
-  --text-headline-lg: 28px;
-  --text-headline-lg--line-height: 36px;
+  --text-headline-lg: 22px;
+  --text-headline-lg--line-height: 30px;
   --text-headline-lg--font-weight: 600;
-  --text-headline-md: 20px;
-  --text-headline-md--line-height: 28px;
+  --text-headline-md: 18px;
+  --text-headline-md--line-height: 26px;
   --text-headline-md--font-weight: 600;
   --text-body-lg: 16px;
   --text-body-lg--line-height: 26px;
@@ -322,7 +354,7 @@
   --text-body-md--font-weight: 400;
   --text-label-caps: 12px;
   --text-label-caps--line-height: 16px;
-  --text-label-caps--letter-spacing: 0.05em;
+  --text-label-caps--letter-spacing: 0;
   --text-label-caps--font-weight: 600;
   --text-mono-sm: 13px;
   --text-mono-sm--line-height: 18px;

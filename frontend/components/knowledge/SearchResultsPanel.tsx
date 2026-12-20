@@ -128,7 +128,7 @@ export function SearchResultsPanel({
   return (
     <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
       <aside className="lg:col-span-3 space-y-4">
-        <h2 className="font-label-caps text-label-caps uppercase text-on-surface-variant px-3">{t("filtersTitle")}</h2>
+        <h2 className="font-label-caps text-label-caps text-on-surface-variant px-3">{t("filtersTitle")}</h2>
         <div className="space-y-2">
           <h3 className="font-body-md text-body-md font-bold text-on-surface px-3">{t("contentTypeTitle")}</h3>
           <ul className="space-y-1">
@@ -173,9 +173,9 @@ export function SearchResultsPanel({
               <li key={`${result.type}-${result.id}`}>
                 <Link
                   href={`${RELATABLE_ROUTE_PREFIX[result.type]}/${result.id}`}
-                  className="block bg-surface-container-low border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
+                  className="block bg-surface-container-lowest border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
                 >
-                  <span className="flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant mb-1">
+                  <span className="flex items-center gap-1 font-label-caps text-label-caps text-on-surface-variant mb-1">
                     <Icon name={RELATABLE_ICON[result.type]} size={14} />
                     {t(BADGE_LABEL_KEYS[result.type])}
                   </span>

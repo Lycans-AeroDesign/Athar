@@ -117,7 +117,7 @@ export default function LessonViewerPage() {
   return (
     <div className="flex flex-col lg:flex-row gap-8 items-start w-full">
       {/* Responsive: expanded sidebar at lg/xl+, collapses out of flow below it */}
-      <aside className="hidden lg:block w-80 xl:w-[380px] shrink-0 sticky top-6 bg-surface-container-low border border-outline-variant rounded-2xl p-4 sm:p-5 max-h-[calc(100vh-6rem)] overflow-y-auto space-y-4 shadow-xs">
+      <aside className="hidden lg:block w-80 xl:w-[380px] shrink-0 sticky top-6 bg-surface-container-lowest border border-outline-variant rounded-2xl p-4 sm:p-5 max-h-[calc(100vh-6rem)] overflow-y-auto space-y-4 shadow-xs">
         <div className="space-y-2 pb-3 border-b border-outline-variant">
           <Link
             href={`/training/courses/${course.id}`}
@@ -156,20 +156,20 @@ export default function LessonViewerPage() {
         />
       </aside>
 
-      <div className="flex-1 w-full min-w-0 max-w-5xl space-y-6">
+      <div className="flex-1 w-full min-w-0 max-w-5xl nav-min:max-w-none space-y-6">
         {!lesson ? (
           <LessonBodySkeleton />
         ) : (
           <>
             {isPreview && (
-              <div className="flex items-center justify-between gap-2 bg-callout-warning/15 text-callout-warning ring-1 ring-inset ring-callout-warning/40 rounded-xl px-4 py-3 font-body-md text-body-md">
+              <div className="flex items-center justify-between gap-2 bg-warning-container text-on-warning-container rounded-xl px-4 py-3 font-body-md text-body-md">
                 <span className="flex items-center gap-2">
                   <Icon name="visibility" size={18} />
                   {t("previewBanner")}
                 </span>
                 <Link
                   href={`/training/manage/courses/${course.id}/lessons/${lesson.id}`}
-                  className="flex items-center gap-1 font-label-caps text-label-caps uppercase hover:underline shrink-0"
+                  className="flex items-center gap-1 font-label-caps text-label-caps hover:underline shrink-0"
                 >
                   <Icon name="edit" size={16} />
                   {t("editLessonLink")}
@@ -177,7 +177,7 @@ export default function LessonViewerPage() {
               </div>
             )}
 
-            <div className="font-label-caps text-label-caps uppercase text-on-surface-variant flex items-center gap-2">
+            <div className="font-label-caps text-label-caps text-on-surface-variant flex items-center gap-2">
               <Link href={`/training/courses/${course.id}`} className="hover:text-primary transition-colors">
                 {course.title}
               </Link>
@@ -193,7 +193,7 @@ export default function LessonViewerPage() {
               <div className="flex items-center gap-2">
                 <h1 className="font-display text-display text-on-surface">{lesson.title}</h1>
                 {!lesson.is_required && (
-                  <span className="font-label-caps text-label-caps uppercase text-on-surface-variant border border-outline-variant rounded-full px-2.5 py-1">
+                  <span className="font-label-caps text-label-caps text-on-surface-variant border border-outline-variant rounded-full px-2.5 py-1">
                     {t("optionalBadge")}
                   </span>
                 )}
@@ -244,7 +244,7 @@ export default function LessonViewerPage() {
 
               {progress?.enrolled ? (
                 isCompleted ? (
-                  <span className="order-first sm:order-none w-full sm:w-auto flex items-center justify-center gap-1 font-label-caps text-label-caps uppercase text-primary">
+                  <span className="order-first sm:order-none w-full sm:w-auto flex items-center justify-center gap-1 font-label-caps text-label-caps text-primary">
                     <Icon name="check_circle" size={18} />
                     {t("completedLabel")}
                   </span>

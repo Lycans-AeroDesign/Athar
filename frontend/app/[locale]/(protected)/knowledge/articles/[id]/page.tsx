@@ -14,20 +14,19 @@ import { SeriesStepper } from "@/components/knowledge/SeriesStepper";
 import { StatusPill } from "@/components/knowledge/StatusPill";
 import { TableOfContents } from "@/components/knowledge/TableOfContents";
 import { Avatar } from "@/components/ui/Avatar";
-import { BookmarkButton } from "@/components/ui/BookmarkButton";
+import { BackLink } from "@/components/ui/BackLink";
 import { Button } from "@/components/ui/Button";
 import { CategoryBadge } from "@/components/ui/CategoryBadge";
 import { ConfirmModal } from "@/components/ui/ConfirmModal";
+import { DetailActions } from "@/components/ui/DetailActions";
 import { DetailMessage } from "@/components/ui/DetailMessage";
 import { Icon } from "@/components/ui/Icon";
-import { IconButton } from "@/components/ui/IconButton";
 import { Markdown } from "@/components/ui/Markdown";
 import { Modal } from "@/components/ui/Modal";
-import { ShareButton } from "@/components/ui/ShareButton";
 import { DetailPageSkeleton } from "@/components/ui/Skeleton";
 import { TagChip } from "@/components/ui/TagChip";
 import { UpdatedBadge } from "@/components/ui/UpdatedBadge";
-import { Link, useRouter } from "@/i18n/navigation";
+import { Link } from "@/i18n/navigation";
 import {
   archiveArticle,
   deleteArticle,
@@ -43,9 +42,11 @@ import { useAuth } from "@/lib/auth/AuthProvider";
 import { useHasPermission } from "@/lib/auth/permissions";
 import { formatDateTime } from "@/lib/datetime";
 import { errorMessage } from "@/lib/errors";
-import { formatPersonName } from "@/lib/format";
+import { formatPersonName, userHref } from "@/lib/format";
 import { extractHeadings } from "@/lib/toc";
+import { useMoveToTrash } from "@/lib/useMoveToTrash";
 import { RELATED_COLLAPSED_KEY, TOC_COLLAPSED_KEY, usePersistentFlag } from "@/lib/usePersistentFlag";
+import { useRecordRecent } from "@/lib/useRecentItems";
 import { useResource } from "@/lib/useResource";
 import { useMeasuredSlide } from "@/lib/useSlideTransition";
 
@@ -54,7 +55,6 @@ export default function ArticleDetailPage() {
   const t = useTranslations("knowledge.article");
   const tRevisions = useTranslations("knowledge.article.revisions");
   const { user } = useAuth();
-  const router = useRouter();
   const canUpdateAny = useHasPermission("article.update");
   const canDeleteAny = useHasPermission("article.delete");
   const canPublish = useHasPermission("article.publish");
@@ -62,6 +62,8 @@ export default function ArticleDetailPage() {
   const canArchive = useHasPermission("article.archive");
 
   const { data: article, setData: setArticle, notFound } = useResource(id, getArticle);
+  useRecordRecent("article", id, article?.title);
+  const moveToTrash = useMoveToTrash();
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [archiveOpen, setArchiveOpen] = useState(false);
   const [rejectOpen, setRejectOpen] = useState(false);
@@ -194,8 +196,11 @@ export default function ArticleDetailPage() {
   async function handleDelete() {
     setActionError(null);
     try {
-      await deleteArticle(article!.id);
-      router.push("/knowledge");
+      await moveToTrash({
+        item: { type: "article", id: article!.id, title: article!.title },
+        remove: () => deleteArticle(article!.id),
+        returnTo: "/knowledge",
+      });
     } catch (err) {
       setActionError(errorMessage(err));
     }
@@ -205,58 +210,45 @@ export default function ArticleDetailPage() {
     <div className="flex flex-col lg:flex-row gap-8 items-start">
       <TableOfContents headings={headings} collapsed={tocCollapsed} onCollapsedChange={changeTocCollapsed} />
 
-      <div ref={bodyColumn} className={`flex-1 w-full min-w-0 space-y-6 ${isWide ? "" : "max-w-[800px]"}`}>
-        <Link
-          href="/knowledge"
-          className="inline-flex items-center gap-1 font-label-caps text-label-caps uppercase text-on-surface-variant hover:text-on-surface transition-colors"
-        >
-          <Icon name="arrow_back" size={16} />
-          {t("backToKnowledge")}
-        </Link>
+      <div
+        ref={bodyColumn}
+        className={`flex-1 w-full min-w-0 space-y-6 ${isWide ? "" : "max-w-[800px] nav-min:max-w-none"}`}
+      >
+        <BackLink href="/knowledge">{t("backToKnowledge")}</BackLink>
 
-        <div className="border-t-4 border-primary rounded-t-xl bg-surface pt-6 space-y-3">
+        <div className="space-y-3">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="flex items-center gap-1 font-label-caps text-label-caps uppercase text-primary">
+              <span className="flex items-center gap-1 font-label-caps text-label-caps text-primary">
                 <Icon name="menu_book" size={14} />
                 {t("badgeLabel")}
               </span>
               <span className="font-mono-sm text-mono-sm text-on-surface-variant">{docId}</span>
             </div>
-            <div className="flex items-center gap-2">
-              <BookmarkButton key={article.id} type="article" objectId={article.id} bookmarkId={article.bookmark_id} />
-              <ShareButton
-                title={article.title}
-                publicLink={{
+            <DetailActions
+              key={article.id}
+              bookmark={{ type: "article", objectId: article.id, bookmarkId: article.bookmark_id }}
+              share={{
+                title: article.title,
+                publicLink: {
                   type: "article",
                   objectId: article.id,
                   isPublished: article.status === "PUBLISHED",
                   isRestricted: article.visibility === "RESTRICTED",
-                }}
-              />
-              {canEditContent && (
-                <Link href={`/knowledge/articles/${article.id}/edit`}>
-                  <IconButton icon="edit" variant="secondary" aria-label={t("editButton")} />
-                </Link>
-              )}
-              {canArchiveNow && (
-                <IconButton
-                  icon="archive"
-                  variant="secondary"
-                  aria-label={t("archiveButton")}
-                  disabled={isWorking}
-                  onClick={() => setArchiveOpen(true)}
-                />
-              )}
-              {canDelete && (
-                <IconButton
-                  icon="delete"
-                  variant="danger"
-                  aria-label={t("deleteButton")}
-                  onClick={() => setDeleteOpen(true)}
-                />
-              )}
-            </div>
+                },
+              }}
+              edit={
+                canEditContent ? { label: t("editButton"), href: `/knowledge/articles/${article.id}/edit` } : undefined
+              }
+              menuItems={[
+                ...(canArchiveNow
+                  ? [{ label: t("archiveButton"), icon: "archive", onSelect: () => setArchiveOpen(true) }]
+                  : []),
+                ...(canDelete
+                  ? [{ label: t("deleteButton"), icon: "delete", danger: true, onSelect: () => setDeleteOpen(true) }]
+                  : []),
+              ]}
+            />
           </div>
           <h1 className="font-display text-display text-on-surface">{article.title}</h1>
           {/* Tier 1: status + category - the two things worth a glance,
@@ -273,16 +265,13 @@ export default function ArticleDetailPage() {
           )}
           <div className="flex flex-wrap items-center gap-3 font-mono-sm text-mono-sm text-on-surface-variant">
             {article.visibility === "RESTRICTED" && (
-              <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-caps text-label-caps uppercase">
+              <span className="flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-caps text-label-caps">
                 <Icon name="lock" size={12} />
                 {t("visibilityRESTRICTED")}
               </span>
             )}
             {authorName && article.author && (
-              <Link
-                href={`/users/${article.author.id}`}
-                className="hover:text-primary hover:underline transition-colors"
-              >
+              <Link href={userHref(article.author)} className="hover:text-primary hover:underline transition-colors">
                 {t("byAuthor", { name: authorName })}
               </Link>
             )}
@@ -347,7 +336,7 @@ export default function ArticleDetailPage() {
               {revisions.map((revision, index) => (
                 <div key={revision.id} className="flex gap-3 bg-surface p-4 rounded-xl border border-outline-variant">
                   {revision.edited_by ? (
-                    <Link href={`/users/${revision.edited_by.id}`} className="shrink-0">
+                    <Link href={userHref(revision.edited_by)} className="shrink-0">
                       <Avatar person={revision.edited_by} />
                     </Link>
                   ) : (
@@ -357,7 +346,7 @@ export default function ArticleDetailPage() {
                     <div className="flex flex-wrap items-center justify-between gap-x-2 mb-1">
                       {revision.edited_by ? (
                         <Link
-                          href={`/users/${revision.edited_by.id}`}
+                          href={userHref(revision.edited_by)}
                           className="font-body-md text-body-md font-bold text-on-surface hover:text-primary hover:underline transition-colors"
                         >
                           {formatPersonName(revision.edited_by)}
@@ -373,7 +362,7 @@ export default function ArticleDetailPage() {
                       <p className="font-body-md text-body-md text-on-surface-variant min-w-0">
                         {revision.title}
                         {index === 0 && (
-                          <span className="ms-2 px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label-caps text-label-caps uppercase">
+                          <span className="ms-2 px-2 py-0.5 rounded-full bg-primary-container text-on-primary-container font-label-caps text-label-caps">
                             {tRevisions("current")}
                           </span>
                         )}
@@ -432,7 +421,7 @@ export default function ArticleDetailPage() {
           }
         >
           <div className="space-y-2">
-            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+            <label className="block font-label-caps text-label-caps text-on-surface-variant">
               {t("rejectReasonLabel")}
             </label>
             <textarea

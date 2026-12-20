@@ -63,8 +63,8 @@ function RecentActivity({ userId }: { userId: string }) {
   }, [userId]);
 
   return (
-    <div className="bg-surface-container-low border border-outline-variant rounded-xl p-4 space-y-3">
-      <h3 className="flex items-center gap-2 font-label-caps text-label-caps font-bold text-on-surface uppercase">
+    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-3">
+      <h3 className="flex items-center gap-2 font-label-caps text-label-caps font-bold text-on-surface">
         <Icon name="schedule" size={16} className="text-primary" />
         {t("recentActivityTitle")}
       </h3>
@@ -170,7 +170,7 @@ function CourseRow({ course, profileUserId }: { course: CourseSummary; profileUs
   return (
     <Link
       href={`/training/courses/${course.id}`}
-      className="flex items-center gap-3 bg-surface-container-low border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
+      className="flex items-center gap-3 bg-surface-container-lowest border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
     >
       <Icon name="school" size={20} className="text-primary shrink-0" />
       <div className="min-w-0 flex-1">
@@ -197,11 +197,11 @@ function AnswerRow({ answer }: { answer: Answer }) {
   return (
     <Link
       href={`/knowledge/questions/${answer.question_id}`}
-      className="block bg-surface-container-low border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
+      className="block bg-surface-container-lowest border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
     >
       <div className="flex items-center justify-between mb-2">
         {answer.is_accepted && (
-          <span className="flex items-center gap-1 text-primary font-label-caps text-label-caps uppercase">
+          <span className="flex items-center gap-1 text-primary font-label-caps text-label-caps">
             <Icon name="check_circle" size={14} />
             {t("acceptedBadge")}
           </span>
@@ -222,7 +222,7 @@ function EngineeringRow({ type, item }: { type: RelatableType; item: { id: strin
   return (
     <Link
       href={`${RELATABLE_ROUTE_PREFIX[type]}/${item.id}`}
-      className="flex items-center gap-3 bg-surface-container-low border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
+      className="flex items-center gap-3 bg-surface-container-lowest border border-outline-variant rounded-xl p-4 hover:shadow-[0_1px_3px_0_rgba(0,0,0,0.08)] transition-shadow"
     >
       <Icon name={RELATABLE_ICON[type]} size={20} className="text-on-surface-variant shrink-0" />
       <span className="font-body-md text-body-md text-on-surface truncate">{item.name ?? item.title}</span>
@@ -375,7 +375,7 @@ export function ContributionsPanel({ profile }: ContributionsPanelProps) {
         <div className="bg-primary-container rounded-xl border border-outline-variant p-4 space-y-3">
           <div className="flex items-center justify-between gap-4">
             <div>
-              <p className="font-label-caps text-label-caps text-on-primary-container uppercase">{t("scoreLabel")}</p>
+              <p className="font-label-caps text-label-caps text-on-primary-container">{t("scoreLabel")}</p>
               <p className="font-display text-display text-on-primary-container">{periodStat.score}</p>
               <p className="font-body-md text-body-md text-on-primary-container/80">
                 {periodStat.rank !== null
@@ -391,7 +391,7 @@ export function ContributionsPanel({ profile }: ContributionsPanelProps) {
                 key={period}
                 type="button"
                 onClick={() => setScorePeriod(period)}
-                className={`flex-1 px-2 py-1 rounded-md font-label-caps text-label-caps uppercase transition-colors ${
+                className={`flex-1 px-2 py-1 rounded-md font-label-caps text-label-caps transition-colors ${
                   scorePeriod === period
                     ? "bg-surface-container-lowest text-primary"
                     : "text-on-primary-container/70 hover:text-on-primary-container"

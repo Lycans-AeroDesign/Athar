@@ -23,6 +23,7 @@ import { createProject, updateProject, type ProjectWritePayload } from "@/lib/ap
 import type { ProjectDetail, ProjectStatus, Visibility } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
 import { PROJECT_STATUS_ICONS } from "@/lib/optionIcons";
+import { toast } from "@/lib/toast";
 import { useSaveOnce } from "@/lib/useSaveOnce";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 
@@ -105,6 +106,7 @@ export function ProjectEditor({ project, onDirtyChange }: ProjectEditorProps) {
         markCreated(saved.id);
         await syncRestrictedAccess(saved.id);
         router.push(`/projects/${saved.id}`);
+        toast({ message: commonT("saved") });
       });
     } catch (err) {
       setError(errorMessage(err));
@@ -112,7 +114,7 @@ export function ProjectEditor({ project, onDirtyChange }: ProjectEditorProps) {
   }
 
   return (
-    <div className="space-y-4 max-w-[800px] mx-auto">
+    <div className="space-y-4 max-w-[800px] nav-min:max-w-[1100px] mx-auto">
       <div className="space-y-4 border-b border-outline-variant pb-4">
         <ChangedIndicator changed={fieldChanged.name}>
           <TitleInput value={name} onChange={setName} placeholder={t("namePlaceholder")} autoFocus={!project} />

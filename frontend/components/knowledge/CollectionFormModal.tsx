@@ -12,6 +12,7 @@ import { createCollection, updateCollection } from "@/lib/api/collections";
 import type { CollectionDetail, CollectionScope } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
 import { COLLECTION_SCOPE_ICONS } from "@/lib/optionIcons";
+import { toast } from "@/lib/toast";
 
 const SCOPES: CollectionScope[] = ["SOP", "ARTICLE", "MIXED"];
 
@@ -41,6 +42,7 @@ export function CollectionFormModal({
   onSaved,
 }: CollectionFormModalProps) {
   const t = useTranslations("knowledge.collections");
+  const commonT = useTranslations("common");
   const isEdit = collection !== undefined;
   const initial = {
     title: collection?.title ?? "",
@@ -77,6 +79,7 @@ export function CollectionFormModal({
       const payload = { title: title.trim(), description: description.trim(), mode, content_scope: scope };
       const saved = isEdit ? await updateCollection(collection.id, payload) : await createCollection(payload);
       onSaved(saved);
+      toast({ message: commonT("saved") });
       if (!isEdit) reset();
       onOpenChange(false);
     } catch (err) {
@@ -100,7 +103,7 @@ export function CollectionFormModal({
     >
       <div className="space-y-4">
         <div className="space-y-1">
-          <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+          <label className="block font-label-caps text-label-caps text-on-surface-variant">
             {t("create.nameLabel")}
           </label>
           <input
@@ -114,7 +117,7 @@ export function CollectionFormModal({
           />
         </div>
         <div className="space-y-1">
-          <span className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+          <span className="block font-label-caps text-label-caps text-on-surface-variant">
             {t("create.descriptionLabel")}
           </span>
           <MarkdownEditor
@@ -124,9 +127,7 @@ export function CollectionFormModal({
           />
         </div>
         <div className="space-y-1">
-          <span className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
-            {t("create.typeLabel")}
-          </span>
+          <span className="block font-label-caps text-label-caps text-on-surface-variant">{t("create.typeLabel")}</span>
           <div className="flex gap-2">
             {(["SERIES", "FOLDER"] as const).map((option) => (
               <button

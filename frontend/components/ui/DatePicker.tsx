@@ -28,7 +28,7 @@ const DAY_PICKER_CLASS_NAMES = {
   button_next:
     "h-8 w-8 flex items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-variant transition-colors",
   weekdays: "flex",
-  weekday: "w-9 h-9 flex items-center justify-center font-label-caps text-label-caps text-on-surface-variant uppercase",
+  weekday: "w-9 h-9 flex items-center justify-center font-label-caps text-label-caps text-on-surface-variant",
   week: "flex",
   day: "w-9 h-9 flex items-center justify-center",
   day_button:
@@ -67,9 +67,7 @@ export function DatePicker({ label, value, onChange, includeTime = false }: Date
 
   return (
     <div className="space-y-2">
-      {label && (
-        <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">{label}</label>
-      )}
+      {label && <label className="block font-label-caps text-label-caps text-on-surface-variant">{label}</label>}
       <Popover.Root open={open} onOpenChange={setOpen}>
         <Popover.Trigger asChild>
           <button

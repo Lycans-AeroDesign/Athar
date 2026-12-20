@@ -14,6 +14,7 @@ import { SettingsListSkeleton } from "@/components/ui/Skeleton";
 import { createCategory, deleteCategory, getCategories, updateCategory } from "@/lib/api/knowledge";
 import type { Category } from "@/lib/api/types";
 import { errorMessage } from "@/lib/errors";
+import { toast } from "@/lib/toast";
 
 // Rendered only when the viewer has category.manage (see settings/page.tsx),
 // which also gates the underlying POST/PATCH/DELETE endpoints - see
@@ -70,6 +71,7 @@ export function CategorySettingsForm() {
         setCategories((prev) => (prev ?? []).map((category) => (category.id === updated.id ? updated : category)));
       }
       setEditTarget(null);
+      toast({ message: commonT("saved") });
     } catch (err) {
       setSaveError(errorMessage(err));
     } finally {
@@ -161,13 +163,11 @@ export function CategorySettingsForm() {
       >
         <div className="space-y-4">
           <div className="space-y-2">
-            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
-              {t("nameLabel")}
-            </label>
+            <label className="block font-label-caps text-label-caps text-on-surface-variant">{t("nameLabel")}</label>
             <input className={INPUT_CLASS} value={name} onChange={(e) => setName(e.target.value)} />
           </div>
           <div className="space-y-2">
-            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
+            <label className="block font-label-caps text-label-caps text-on-surface-variant">
               {t("descriptionLabel")}
             </label>
             <input className={INPUT_CLASS} value={description} onChange={(e) => setDescription(e.target.value)} />

@@ -85,7 +85,7 @@ export function SeriesStepper({ context }: { context: CollectionContext }) {
       : t("stepper.inFolder", { position: context.total });
 
   return (
-    <div className="bg-surface-container-low border border-outline-variant rounded-xl p-4 space-y-3">
+    <div className="bg-surface-container-lowest border border-outline-variant rounded-xl p-4 space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <Link
           href={`/collections/${context.id}`}
@@ -100,9 +100,7 @@ export function SeriesStepper({ context }: { context: CollectionContext }) {
             {context.title}
           </span>
         </Link>
-        <span className="shrink-0 font-label-caps text-label-caps uppercase text-on-surface-variant">
-          {positionLabel}
-        </span>
+        <span className="shrink-0 font-label-caps text-label-caps text-on-surface-variant">{positionLabel}</span>
       </div>
 
       {context.phase_title && <p className="font-body-md text-body-md text-on-surface">{context.phase_title}</p>}
@@ -126,7 +124,7 @@ export function SeriesStepper({ context }: { context: CollectionContext }) {
             >
               <Icon name="arrow_back" size={18} className="text-on-surface-variant group-hover:text-primary shrink-0" />
               <span className="min-w-0">
-                <span className="block font-label-caps text-label-caps uppercase text-on-surface-variant">
+                <span className="block font-label-caps text-label-caps text-on-surface-variant">
                   {t("stepper.previous")}
                 </span>
                 <span className="block font-body-md text-body-md text-on-surface truncate">
@@ -143,7 +141,7 @@ export function SeriesStepper({ context }: { context: CollectionContext }) {
               className="flex-1 min-w-0 flex items-center justify-end gap-2 bg-surface-container border border-outline-variant rounded-lg p-3 hover:border-primary transition-colors group text-end"
             >
               <span className="min-w-0 text-end">
-                <span className="block font-label-caps text-label-caps uppercase text-on-surface-variant">
+                <span className="block font-label-caps text-label-caps text-on-surface-variant">
                   {t("stepper.next")}
                 </span>
                 <span className="block font-body-md text-body-md text-on-surface truncate">

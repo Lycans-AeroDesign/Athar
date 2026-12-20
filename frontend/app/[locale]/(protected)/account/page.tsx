@@ -60,7 +60,7 @@ export default function AccountPage() {
       {/* Sourced from `user` (available synchronously from AuthProvider)
           rather than waiting on the async `profile` fetch, so this never
           flashes empty - same header treatment as /users/[id]. */}
-      <div className="flex flex-col sm:flex-row sm:items-center gap-4 bg-surface-container-low border border-outline-variant rounded-xl p-5 sm:p-6">
+      <div className="flex flex-col sm:flex-row sm:items-center gap-4 bg-surface-container-lowest border border-outline-variant rounded-xl p-5 sm:p-6">
         <div className="flex items-center gap-4 min-w-0 flex-1">
           <Avatar person={user} size="md" />
           <div className="min-w-0">
@@ -81,7 +81,7 @@ export default function AccountPage() {
                 {user.roles.map((role) => (
                   <span
                     key={role}
-                    className="px-2 py-0.5 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant font-label-caps text-label-caps uppercase"
+                    className="px-2 py-0.5 rounded-full bg-surface-container border border-outline-variant text-on-surface-variant font-label-caps text-label-caps"
                   >
                     {role}
                   </span>
@@ -104,7 +104,7 @@ export default function AccountPage() {
             role="tab"
             aria-selected={tab === id}
             onClick={() => setTab(id)}
-            className={`flex shrink-0 items-center gap-1.5 pb-3 font-label-caps text-label-caps uppercase border-b-2 transition-colors -mb-px ${
+            className={`flex shrink-0 items-center gap-1.5 pb-3 font-label-caps text-label-caps border-b-2 transition-colors -mb-px ${
               tab === id
                 ? "border-primary text-primary"
                 : "border-transparent text-on-surface-variant hover:text-on-surface"

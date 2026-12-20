@@ -13,29 +13,36 @@ import { effectiveVisibility, VisibilitySelect } from "@/components/knowledge/Vi
 import { Button } from "@/components/ui/Button";
 import { ChangedIndicator } from "@/components/ui/ChangedIndicator";
 import { Combobox } from "@/components/ui/Combobox";
+import { Icon } from "@/components/ui/Icon";
 import { INPUT_CLASS } from "@/components/ui/inputStyles";
 import { MarkdownEditor } from "@/components/ui/MarkdownEditor";
+import { PhotoDropzone } from "@/components/ui/PhotoDropzone";
 import { SavingOverlay } from "@/components/ui/SavingOverlay";
 import { TitleInput } from "@/components/ui/TitleInput";
 import { useRouter } from "@/i18n/navigation";
 import { addAccessGrant, removeAccessGrant } from "@/lib/api/accessGrants";
 import {
+  addFailureAttachment,
   createFailure,
   getComponents,
   getProjects,
   updateFailure,
   type FailureWritePayload,
 } from "@/lib/api/engineering";
+import { uploadFile } from "@/lib/api/files";
 import type {
   ComponentSummary,
   FailureDetail,
   FailureSeverity,
   FailureStatus,
   ProjectSummary,
+  StoredFileRef,
   Visibility,
 } from "@/lib/api/types";
+import { toCalendarDate } from "@/lib/datetime";
 import { errorMessage } from "@/lib/errors";
 import { FAILURE_SEVERITY_ICONS, FAILURE_STATUS_ICONS } from "@/lib/optionIcons";
+import { toast } from "@/lib/toast";
 import { useSaveOnce } from "@/lib/useSaveOnce";
 import { useUnsavedChangesGuard } from "@/lib/useUnsavedChangesGuard";
 
@@ -49,6 +56,10 @@ interface FailureEditorProps {
   onDirtyChange?: (dirty: boolean) => void;
 }
 
+// A new report asks only for what the person standing next to the broken part knows: what failed,
+// how bad, a photo and a few words. Everything else waits behind "Add more details", or for a
+// later edit, where every field is shown.
+//
 // Structured like ArticleEditor.tsx - no draft/review workflow (see
 // backend/knowledge/models.py's Failure docstring), so one Save action.
 // Four separate markdown bodies (summary/root cause/corrective/preventive)
@@ -65,9 +76,17 @@ export function FailureEditor({ failure, onDirtyChange, initialProjectId = null 
   const [projects, setProjects] = useState<ProjectSummary[]>([]);
   const [title, setTitle] = useState(failure?.title ?? "");
   const [componentId, setComponentId] = useState<string | null>(failure?.component?.id ?? null);
+  const [componentName, setComponentName] = useState(failure?.component?.name ?? "");
   const [projectId, setProjectId] = useState<string | null>(failure?.project?.id ?? initialProjectId);
   const [aircraft, setAircraft] = useState(failure?.aircraft ?? "");
-  const [date, setDate] = useState<string | null>(failure?.date ?? null);
+  const [initialDate] = useState<string | null>(() => (failure ? failure.date : toCalendarDate(new Date())));
+  const [date, setDate] = useState<string | null>(initialDate);
+  const [photo, setPhoto] = useState<StoredFileRef | null>(null);
+  const [photoProgress, setPhotoProgress] = useState<number | null>(null);
+  const [photoError, setPhotoError] = useState<string | null>(null);
+  const [showDetails, setShowDetails] = useState(false);
+  const [detailsOpened, setDetailsOpened] = useState(false);
+  const [componentQuery, setComponentQuery] = useState("");
   const [severity, setSeverity] = useState<FailureSeverity>(failure?.severity ?? "MEDIUM");
   const [status, setStatus] = useState<FailureStatus>(failure?.status ?? "UNDER_INVESTIGATION");
   const [summary, setSummary] = useState(failure?.summary ?? "");
@@ -85,22 +104,55 @@ export function FailureEditor({ failure, onDirtyChange, initialProjectId = null 
   const inheritVisibilityFrom: Visibility | null = failure
     ? null
     : (projects.find((p) => p.id === projectId)?.visibility ?? null);
+  // A report started from a project says so up front, without opening the details.
+  const projectInQuickForm = !failure && initialProjectId !== null;
   const resolvedVisibility = effectiveVisibility(visibility, inheritVisibilityFrom);
 
   useEffect(() => {
-    // First page only (20 items) for these picker dropdowns - same known
-    // limitation as the Components/Projects list pages before their own
-    // Pagination controls were added, just not worth a paged combobox here too.
-    getComponents().then((data) => setComponents(data.results));
     getProjects({ page_size: 100 }).then((data) => setProjects(data.results));
   }, []);
+
+  // Searched on the server: a parts library is far longer than one page of results.
+  useEffect(() => {
+    let active = true;
+    const handle = setTimeout(
+      () => {
+        getComponents({ q: componentQuery.trim() || undefined }).then((data) => {
+          if (active) setComponents(data.results);
+        });
+      },
+      componentQuery ? 300 : 0,
+    );
+    return () => {
+      active = false;
+      clearTimeout(handle);
+    };
+  }, [componentQuery]);
+
+  function selectComponent(id: string) {
+    setComponentId(id);
+    setComponentName(components.find((component) => component.id === id)?.name ?? "");
+  }
+
+  async function handlePhotoSelected(file: File) {
+    setPhotoProgress(0);
+    setPhotoError(null);
+    try {
+      setPhoto(await uploadFile(file, { onProgress: setPhotoProgress }));
+    } catch (err) {
+      setPhotoError(errorMessage(err));
+    } finally {
+      setPhotoProgress(null);
+    }
+  }
 
   const fieldChanged = {
     title: title !== (failure?.title ?? ""),
     component: componentId !== (failure?.component?.id ?? null),
-    project: projectId !== (failure?.project?.id ?? null),
+    project: projectId !== (failure?.project?.id ?? initialProjectId),
     aircraft: aircraft !== (failure?.aircraft ?? ""),
-    date: date !== (failure?.date ?? null),
+    date: date !== initialDate,
+    photo: photo !== null,
     severity: severity !== (failure?.severity ?? "MEDIUM"),
     status: status !== (failure?.status ?? "UNDER_INVESTIGATION"),
     summary: summary !== (failure?.summary ?? ""),
@@ -161,6 +213,13 @@ export function FailureEditor({ failure, onDirtyChange, initialProjectId = null 
             });
         markCreated(saved.id);
         await syncRestrictedAccess(saved.id);
+        try {
+          if (photo) await addFailureAttachment(saved.id, photo.id);
+          toast({ message: commonT("saved") });
+        } catch (err) {
+          // The report itself is safe, and a photo can still be added from its page.
+          toast({ message: t("photoAttachFailed", { message: errorMessage(err) }), tone: "error" });
+        }
         router.push(`/failures/${saved.id}`);
       });
     } catch (err) {
@@ -168,110 +227,95 @@ export function FailureEditor({ failure, onDirtyChange, initialProjectId = null 
     }
   }
 
-  return (
-    <div className="space-y-4 max-w-[800px] mx-auto">
-      <div className="space-y-4 border-b border-outline-variant pb-4">
-        <ChangedIndicator changed={fieldChanged.title}>
-          <TitleInput value={title} onChange={setTitle} placeholder={t("titlePlaceholder")} autoFocus={!failure} />
-        </ChangedIndicator>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <ChangedIndicator changed={fieldChanged.component}>
-            <Combobox
-              label={t("componentLabel")}
-              options={components.map((c) => ({ value: c.id, label: c.name }))}
-              value={componentId}
-              onChange={setComponentId}
-            />
-          </ChangedIndicator>
-          <ChangedIndicator changed={fieldChanged.project}>
-            <Combobox
-              label={t("projectLabel")}
-              options={projects.map((p) => ({ value: p.id, label: p.name }))}
-              value={projectId}
-              onChange={setProjectId}
-            />
-          </ChangedIndicator>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <ChangedIndicator changed={fieldChanged.aircraft}>
-            <input
-              className={INPUT_CLASS}
-              placeholder={t("aircraftPlaceholder")}
-              value={aircraft}
-              onChange={(e) => setAircraft(e.target.value)}
-            />
-          </ChangedIndicator>
-          {/* Native date input, not DatePicker - DatePicker's value/onChange
-              speak UTC timestamps (see its own JSDoc), but Failure.date is a
-              plain "YYYY-MM-DD" calendar date (Django DateField). A native
-              <input type="date"> already speaks that exact format with no
-              timezone conversion in either direction. */}
-          <ChangedIndicator changed={fieldChanged.date} className="space-y-2">
-            <label className="block font-label-caps text-label-caps text-on-surface-variant uppercase">
-              {t("dateLabel")}
-            </label>
-            <input
-              type="date"
-              className={INPUT_CLASS}
-              value={date ?? ""}
-              onChange={(e) => setDate(e.target.value || null)}
-            />
-          </ChangedIndicator>
-        </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <ChangedIndicator changed={fieldChanged.severity}>
-            <Combobox
-              label={t("severityLabel")}
-              options={SEVERITY_VALUES.map((value) => ({
-                value,
-                label: severityT(value),
-                ...FAILURE_SEVERITY_ICONS[value],
-              }))}
-              value={severity}
-              onChange={(value) => setSeverity(value as FailureSeverity)}
-            />
-          </ChangedIndicator>
-          <ChangedIndicator changed={fieldChanged.status}>
-            <Combobox
-              label={t("statusLabel")}
-              options={STATUS_VALUES.map((value) => ({ value, label: statusT(value), ...FAILURE_STATUS_ICONS[value] }))}
-              value={status}
-              onChange={(value) => setStatus(value as FailureStatus)}
-            />
-          </ChangedIndicator>
-        </div>
-        <ChangedIndicator changed={fieldChanged.visibility} className="w-56">
-          <VisibilitySelect
-            placeholder={t("visibilityLabel")}
-            value={visibility}
-            onChange={setVisibility}
-            inheritFrom={inheritVisibilityFrom}
+  const severityField = (
+    <ChangedIndicator changed={fieldChanged.severity}>
+      <Combobox
+        label={t("severityLabel")}
+        options={SEVERITY_VALUES.map((value) => ({
+          value,
+          label: severityT(value),
+          ...FAILURE_SEVERITY_ICONS[value],
+        }))}
+        value={severity}
+        onChange={(value) => setSeverity(value as FailureSeverity)}
+      />
+    </ChangedIndicator>
+  );
+  const componentField = (
+    <ChangedIndicator changed={fieldChanged.component}>
+      <Combobox
+        label={t("componentLabel")}
+        options={components.map((c) => ({ value: c.id, label: c.name }))}
+        value={componentId}
+        selectedLabel={componentName}
+        onChange={selectComponent}
+        onSearch={setComponentQuery}
+      />
+    </ChangedIndicator>
+  );
+  const projectField = (
+    <ChangedIndicator changed={fieldChanged.project}>
+      <Combobox
+        label={t("projectLabel")}
+        options={projects.map((p) => ({ value: p.id, label: p.name }))}
+        value={projectId}
+        onChange={setProjectId}
+      />
+    </ChangedIndicator>
+  );
+  const detailFields = (
+    <>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 items-end">
+        <ChangedIndicator changed={fieldChanged.status}>
+          <Combobox
+            label={t("statusLabel")}
+            options={STATUS_VALUES.map((value) => ({ value, label: statusT(value), ...FAILURE_STATUS_ICONS[value] }))}
+            value={status}
+            onChange={(value) => setStatus(value as FailureStatus)}
           />
         </ChangedIndicator>
-        {resolvedVisibility === "RESTRICTED" && (
-          <ChangedIndicator changed={fieldChanged.restrictedAccess}>
-            <RestrictedAccessPicker
-              initialGrants={failure?.restricted_to ?? []}
-              value={restrictedAccessDraft}
-              onChange={setRestrictedAccessDraft}
-            />
-          </ChangedIndicator>
-        )}
-      </div>
-
-      <div className="space-y-2">
-        <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">{t("summaryLabel")}</h3>
-        <ChangedIndicator changed={fieldChanged.summary}>
-          <MarkdownEditor
-            value={summary}
-            onChange={setSummary}
-            placeholder={t("summaryPlaceholder")}
-            relateFrom={failure ? { type: "failure", id: failure.id } : undefined}
+        {!projectInQuickForm && projectField}
+        <ChangedIndicator changed={fieldChanged.date} className="space-y-2">
+          <label className="block font-label-caps text-label-caps text-on-surface-variant">{t("dateLabel")}</label>
+          <input
+            type="date"
+            className={INPUT_CLASS}
+            value={date ?? ""}
+            onChange={(e) => setDate(e.target.value || null)}
+          />
+        </ChangedIndicator>
+        <ChangedIndicator changed={fieldChanged.aircraft}>
+          <input
+            className={INPUT_CLASS}
+            placeholder={t("aircraftPlaceholder")}
+            value={aircraft}
+            onChange={(e) => setAircraft(e.target.value)}
           />
         </ChangedIndicator>
       </div>
+      <ChangedIndicator changed={fieldChanged.visibility} className="w-56">
+        <VisibilitySelect
+          placeholder={t("visibilityLabel")}
+          value={visibility}
+          onChange={setVisibility}
+          inheritFrom={inheritVisibilityFrom}
+        />
+      </ChangedIndicator>
+      {resolvedVisibility === "RESTRICTED" && (
+        <ChangedIndicator changed={fieldChanged.restrictedAccess}>
+          <RestrictedAccessPicker
+            initialGrants={failure?.restricted_to ?? []}
+            value={restrictedAccessDraft}
+            onChange={setRestrictedAccessDraft}
+          />
+        </ChangedIndicator>
+      )}
+    </>
+  );
+  const analysisFields = (
+    <>
       <div className="space-y-2">
-        <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">{t("rootCauseLabel")}</h3>
+        <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("rootCauseLabel")}</h3>
         <ChangedIndicator changed={fieldChanged.rootCause}>
           <MarkdownEditor
             value={rootCause}
@@ -282,9 +326,7 @@ export function FailureEditor({ failure, onDirtyChange, initialProjectId = null 
         </ChangedIndicator>
       </div>
       <div className="space-y-2">
-        <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">
-          {t("correctiveActionLabel")}
-        </h3>
+        <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("correctiveActionLabel")}</h3>
         <ChangedIndicator changed={fieldChanged.correctiveAction}>
           <MarkdownEditor
             value={correctiveAction}
@@ -295,9 +337,7 @@ export function FailureEditor({ failure, onDirtyChange, initialProjectId = null 
         </ChangedIndicator>
       </div>
       <div className="space-y-2">
-        <h3 className="font-label-caps text-label-caps text-on-surface-variant uppercase">
-          {t("preventiveActionLabel")}
-        </h3>
+        <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("preventiveActionLabel")}</h3>
         <ChangedIndicator changed={fieldChanged.preventiveAction}>
           <MarkdownEditor
             value={preventiveAction}
@@ -307,11 +347,100 @@ export function FailureEditor({ failure, onDirtyChange, initialProjectId = null 
           />
         </ChangedIndicator>
       </div>
+    </>
+  );
 
-      {!failure && (
-        <ChangedIndicator changed={fieldChanged.relations}>
-          <PendingRelations sourceType="failure" value={pendingRelations} onChange={setPendingRelations} />
-        </ChangedIndicator>
+  return (
+    <div className="space-y-4 max-w-[800px] nav-min:max-w-[1100px] mx-auto">
+      <ChangedIndicator changed={fieldChanged.title}>
+        <TitleInput value={title} onChange={setTitle} placeholder={t("titlePlaceholder")} autoFocus={!failure} />
+      </ChangedIndicator>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        {severityField}
+        {componentField}
+        {projectInQuickForm && projectField}
+      </div>
+
+      {failure ? (
+        <>
+          {detailFields}
+          <div className="space-y-2">
+            <h3 className="font-label-caps text-label-caps text-on-surface-variant">{t("summaryLabel")}</h3>
+            <ChangedIndicator changed={fieldChanged.summary}>
+              <MarkdownEditor
+                value={summary}
+                onChange={setSummary}
+                placeholder={t("summaryPlaceholder")}
+                relateFrom={failure ? { type: "failure", id: failure.id } : undefined}
+              />
+            </ChangedIndicator>
+          </div>
+          {analysisFields}
+        </>
+      ) : (
+        <>
+          <div className="space-y-2">
+            <span className="block font-label-caps text-label-caps text-on-surface-variant">{t("photoLabel")}</span>
+            <PhotoDropzone
+              value={photo}
+              onFileSelected={handlePhotoSelected}
+              onUnsupportedFile={() => setPhotoError(commonT("unsupportedImageType"))}
+              onRemove={photo ? () => setPhoto(null) : undefined}
+              progress={photoProgress}
+              alt={t("photoLabel")}
+              shape="wide"
+              className="h-40 w-full sm:w-80"
+            />
+            {photoError && (
+              <p className="font-body-md text-body-md text-error" role="alert">
+                {photoError}
+              </p>
+            )}
+          </div>
+          <div className="space-y-2">
+            <label htmlFor="failure-summary" className="block font-label-caps text-label-caps text-on-surface-variant">
+              {t("whatHappenedLabel")}
+            </label>
+            <textarea
+              id="failure-summary"
+              className={INPUT_CLASS}
+              rows={4}
+              placeholder={t("summaryPlaceholder")}
+              value={summary}
+              onChange={(e) => setSummary(e.target.value)}
+            />
+          </div>
+
+          <button
+            type="button"
+            aria-expanded={showDetails}
+            aria-controls="failure-details"
+            onClick={() => {
+              setShowDetails(!showDetails);
+              setDetailsOpened(true);
+            }}
+            className="flex w-full items-center justify-between gap-3 rounded-xl border border-outline-variant bg-surface-container-lowest px-4 py-3 text-start hover:bg-surface-container-low transition-colors"
+          >
+            <span>
+              <span className="block font-body-md text-body-md font-semibold text-on-surface">{t("moreDetails")}</span>
+              <span className="block font-body-md text-body-md text-on-surface-variant">{t("moreDetailsHint")}</span>
+            </span>
+            <Icon name={showDetails ? "expand_less" : "expand_more"} className="shrink-0 text-on-surface-variant" />
+          </button>
+          {/* Not rendered until first opened: a first-time user's markdown tips would pop up over the
+              quick form. After that, hidden rather than unmounted, to keep the editors' undo history. */}
+          <div id="failure-details" hidden={!showDetails} className="space-y-4">
+            {detailsOpened && (
+              <>
+                {detailFields}
+                {analysisFields}
+                <ChangedIndicator changed={fieldChanged.relations}>
+                  <PendingRelations sourceType="failure" value={pendingRelations} onChange={setPendingRelations} />
+                </ChangedIndicator>
+              </>
+            )}
+          </div>
+        </>
       )}
       <SavingOverlay open={isSaving} />
 
@@ -322,8 +451,12 @@ export function FailureEditor({ failure, onDirtyChange, initialProjectId = null 
       )}
 
       <div className="flex items-center gap-3">
-        <Button onClick={handleSave} loading={isSaving} disabled={!title.trim() || (!!failure && !isDirty)}>
-          {isSaving ? commonT("saving") : commonT("save")}
+        <Button
+          onClick={handleSave}
+          loading={isSaving}
+          disabled={!title.trim() || photoProgress !== null || (!!failure && !isDirty)}
+        >
+          {isSaving ? commonT("saving") : failure ? commonT("save") : t("submitReport")}
         </Button>
       </div>
     </div>

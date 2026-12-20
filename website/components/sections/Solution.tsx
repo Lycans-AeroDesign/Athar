@@ -38,7 +38,7 @@ function Node({ x, y, w, h, n, main = false }: { x: number; y: number; w: number
       />
       <Icon name={n.icon} x={x + PAD} y={y + h / 2 - icon / 2} width={icon} height={icon} style={{ color: "var(--accent)" }} />
       <text x={x + (main ? PAD + icon + 12 : TEXT_X)} y={y + h / 2 - (main ? 8 : 6)} fontFamily="var(--font-sans)" fontSize={main ? 12 : 11} fill="var(--fg-subtle)">
-        {main ? `${n.type} · ART-FFB3B66F` : n.type}
+        {main ? `${n.type} · ART-01A2940C` : n.type}
       </text>
       <text x={x + (main ? PAD + icon + 12 : TEXT_X)} y={y + h / 2 + (main ? 14 : 12)} fontFamily="var(--font-sans)" fontSize={main ? 15 : 13} fontWeight={main ? 500 : 400} fill="var(--fg)">
         {n.title}
