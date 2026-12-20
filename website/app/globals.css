@@ -1,0 +1,94 @@
+@import "tailwindcss";
+
+/* Athar landing page tokens.
+   Light is the default: warm paper neutrals with ink in the app's navy
+   (#00247d, frontend/app/[locale]/globals.css). [data-theme="dark"] uses
+   the app's dark accent, periwinkle #b7c4ff, on ink-blue surfaces. */
+:root {
+  color-scheme: light;
+  --bg: #f7f5f0;
+  --bg-raised: #fbfaf7;
+  --panel: #ffffff;
+  --line: rgb(31 27 22 / 0.09);
+  --line-strong: rgb(31 27 22 / 0.16);
+  --fg: #191b22;
+  --fg-muted: #4c4f5c;
+  --fg-subtle: #686b76;
+  --accent: #00247d;
+  --accent-fg: #ffffff;
+  --accent-hover: #001a5c;
+  --accent-soft: rgb(0 36 125 / 0.06);
+  --signal: #b3391a; /* failure/loss line in the handover diagram only */
+  --shot-shadow: 0 1px 2px rgb(31 27 22 / 0.05), 0 16px 40px -16px rgb(31 27 22 / 0.18);
+}
+
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0b0d14;
+  --bg-raised: #11141c;
+  --panel: #1a1e28;
+  --line: rgb(238 240 245 / 0.08);
+  --line-strong: rgb(238 240 245 / 0.15);
+  --fg: #eef0f5;
+  --fg-muted: #a3a9b8;
+  --fg-subtle: #858b9b;
+  --accent: #b7c4ff;
+  --accent-fg: #0a1440;
+  --accent-hover: #cdd6ff;
+  --accent-soft: rgb(183 196 255 / 0.08);
+  --signal: #ff967b;
+  --shot-shadow: 0 0 0 1px rgb(238 240 245 / 0.06), 0 24px 48px -24px rgb(0 0 0 / 0.6);
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-raised: var(--bg-raised);
+  --color-panel: var(--panel);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-accent: var(--accent);
+  --color-accent-fg: var(--accent-fg);
+  --color-accent-hover: var(--accent-hover);
+  --color-accent-soft: var(--accent-soft);
+  --color-signal: var(--signal);
+
+  --font-sans: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-jetbrains-mono), ui-monospace, "SFMono-Regular", monospace;
+  --font-accent: var(--font-newsreader), Georgia, serif;
+  --font-arabic: var(--font-plex-arabic), "Segoe UI", Tahoma, sans-serif;
+}
+
+html {
+  scroll-behavior: smooth;
+  scroll-padding-top: 5rem;
+}
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
+
+body {
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+::selection { background: var(--accent); color: var(--accent-fg); }
+
+:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+  border-radius: 4px;
+}
+
+/* "Fig. 1" figure number in front of a caption. */
+.fig {
+  font-family: var(--font-mono);
+  font-size: 0.75rem;
+  color: var(--fg-subtle);
+  margin-right: 0.75rem;
+}

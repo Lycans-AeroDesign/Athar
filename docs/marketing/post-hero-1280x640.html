@@ -1,0 +1,102 @@
+<!doctype html>
+<!--
+  Marketing hero post (1280x640). Rendered to PNG with headless Chrome.
+  Screenshot source: screenshots/light-hero.png (3200x2000); the left app nav
+  is cropped away so the article, TOC and Related Content panel carry the image.
+-->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Athar - hero post 1280x640</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #00247d;        /* app --color-primary (light) */
+    --blue: #1d4ed8;        /* app --color-primary-container */
+    --accent: #b7c4ff;      /* app --color-primary (dark) */
+  }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { width: 1280px; height: 640px; overflow: hidden; background: var(--navy); }
+  body { position: relative; font-family: "Inter", system-ui, sans-serif; color: #fff; }
+
+  /* Screenshot enlarged ~1.7x around article/related-panel and blurred */
+  .bg { position: absolute; inset: -50px; background: url("screenshots/light-hero.png") 62% 30% / 170% auto no-repeat; filter: blur(7px) saturate(1.15); }
+  .tint { position: absolute; inset: 0; background: linear-gradient(90deg, rgba(0,36,125,.94) 0%, rgba(0,36,125,.88) 36%, rgba(0,36,125,.55) 60%, rgba(0,36,125,.28) 100%); }
+
+  /* ---- copy ---- */
+  .copy { position: absolute; left: 64px; top: 0; bottom: 0; width: 400px; display: flex; flex-direction: column; justify-content: center; }
+  .brand { display: flex; align-items: center; gap: 16px; }
+  .name { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; font-size: 64px; font-weight: 700; letter-spacing: -1px; line-height: 1; }
+  .name-ar { font-family: system-ui, -apple-system, "Segoe UI", Tahoma, sans-serif; font-size: 40px; font-weight: 700; color: var(--accent); }
+  .slogan { margin-top: 30px; font-size: 34px; font-weight: 600; line-height: 1.15; letter-spacing: -0.5px; }
+  .support { margin-top: 15px; font-size: 16px; line-height: 1.45; color: rgba(255,255,255,.78); max-width: 380px; }
+  .meta { margin-top: 26px; display: flex; gap: 8px; flex-wrap: wrap; }
+  .chip { font-size: 13px; font-weight: 600; letter-spacing: .3px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.12); border: 1px solid rgba(255,255,255,.22); color: rgba(255,255,255,.9); }
+  .repo { margin-top: 20px; font-size: 14px; color: rgba(255,255,255,.6); display: flex; align-items: center; gap: 7px; }
+  .repo svg { width: 16px; height: 16px; }
+
+  /* ---- screenshot ---- */
+  .frame { position: absolute; left: 490px; top: 110px; width: 800px; border-radius: 14px 0 0 0; overflow: hidden; background: #fff;
+           box-shadow: 0 30px 80px rgba(0,0,0,.45), 0 0 0 1px rgba(255,255,255,.25); }
+  .bar { height: 32px; background: #eceef5; display: flex; align-items: center; gap: 6px; padding: 0 14px; border-bottom: 1px solid #d9dbe6; }
+  .dot { width: 9px; height: 9px; border-radius: 50%; }
+  .bar .url { margin-left: 14px; height: 20px; width: 280px; border-radius: 5px; background: #fff; border: 1px solid #d9dbe6; }
+  .shot { width: 800px; height: 530px; overflow: hidden; }
+  .shot img { display: block; width: 952.4px; margin-left: -152.4px; } /* crop the app nav */
+
+  /* ---- callouts ---- */
+  .callout { position: absolute; display: flex; flex-direction: column; align-items: flex-start; }
+  .callout .pill { font-size: 13px; font-weight: 600; padding: 7px 13px; border-radius: 999px; background: #fff; color: var(--navy); box-shadow: 0 6px 20px rgba(0,0,0,.25); white-space: nowrap; }
+  .callout .line { width: 2.5px; background: var(--navy); margin-left: 18px; box-shadow: 0 0 0 1px rgba(255,255,255,.55); }
+  .callout .end { width: 10px; height: 10px; border-radius: 50%; background: var(--navy); margin-left: 14.5px; box-shadow: 0 0 0 2.5px #fff, 0 2px 6px rgba(0,0,0,.3); }
+</style>
+</head>
+<body>
+  <div class="bg"></div>
+  <div class="tint"></div>
+
+  <div class="copy">
+    <div class="brand">
+      <div class="name">Athar</div>
+      <div class="name-ar">أثر</div>
+    </div>
+
+    <div class="slogan">Knowledge that<br>never graduates.</div>
+    <div class="support">A self-hosted knowledge base for student engineering teams, with articles, parts, tests and failures all linked together.</div>
+
+    <div class="meta">
+      <span class="chip">Open source</span>
+      <span class="chip">Self-hosted</span>
+      <span class="chip">Multilingual</span>
+    </div>
+
+    <div class="repo">
+      <svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 .5C5.65.5.5 5.65.5 12a11.5 11.5 0 0 0 7.86 10.92c.58.1.79-.25.79-.56v-2c-3.2.7-3.87-1.37-3.87-1.37-.52-1.33-1.28-1.69-1.28-1.69-1.05-.72.08-.7.08-.7 1.16.08 1.77 1.19 1.77 1.19 1.03 1.77 2.7 1.26 3.36.96.1-.75.4-1.26.73-1.55-2.55-.29-5.24-1.28-5.24-5.69 0-1.26.45-2.29 1.19-3.1-.12-.29-.52-1.46.11-3.05 0 0 .97-.31 3.17 1.18a11 11 0 0 1 5.77 0c2.2-1.49 3.17-1.18 3.17-1.18.63 1.59.23 2.76.11 3.05.74.81 1.19 1.84 1.19 3.1 0 4.42-2.69 5.39-5.26 5.68.41.36.78 1.06.78 2.14v3.17c0 .31.21.67.8.56A11.5 11.5 0 0 0 23.5 12C23.5 5.65 18.35.5 12 .5z"/></svg>
+      github.com/Lycans-AeroDesign/Athar
+    </div>
+  </div>
+
+  <div class="frame">
+    <div class="bar">
+      <span class="dot" style="background:#ff5f57"></span>
+      <span class="dot" style="background:#febc2e"></span>
+      <span class="dot" style="background:#28c840"></span>
+      <span class="url"></span>
+    </div>
+    <div class="shot"><img src="screenshots/light-hero.png" alt=""></div>
+  </div>
+
+  <!-- Callouts: pill sits above the frame, line drops onto the feature it names. -->
+  <div class="callout" style="left:514px; top:54px;">
+    <span class="pill">Auto table of contents</span>
+    <span class="line" style="height:116px"></span>
+    <span class="end"></span>
+  </div>
+  <div class="callout" style="left:1048px; top:54px;">
+    <span class="pill">9 linked parts, tests &amp; SOPs</span>
+    <span class="line" style="height:120px"></span>
+    <span class="end"></span>
+  </div>
+</body>
+</html>
